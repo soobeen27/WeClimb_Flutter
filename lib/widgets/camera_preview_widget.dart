@@ -1,72 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
-import 'package:camera_practice/viewmodels/camera_view_model.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:camera_practice/main.dart';
 
 /// 카메라 미리보기 위젯
-class CameraPreviewWidget extends StatelessWidget {
-  final CameraViewModel viewModel;
-  final double topPadding;
-  final double bottomPadding;
-  final double titleFontSize;
+class CameraPreviewWidget extends ConsumerWidget {
+  final CameraController controller;
+  final Future<void>? initializeControllerFuture;
 
   const CameraPreviewWidget({
     super.key,
-    required this.viewModel,
-    required this.topPadding,
-    required this.bottomPadding,
-    required this.titleFontSize,
+    required this.controller,
+    required this.initializeControllerFuture,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
-      top: topPadding,
-      bottom: bottomPadding,
-      child: Center(
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.3),
-              width: 1,
-            ),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: AspectRatio(
-              aspectRatio: viewModel.aspectRatioValue,
-              child: CameraPreview(
-                viewModel.cameraController,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // 에러 발생 시 재설정 버튼
-                    if (viewModel.cameraController.value.hasError) {
-                      return _buildErrorWidget(context);
-                    }
-                    return const SizedBox.shrink();
-                  },
+  Widget build(BuildContext context, WidgetRef ref) {
+    return FutureBuilder<void>(
+      future: initializeControllerFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.done) {
+          return Container(
+            width: double.infinity,
+            height: double.infinity,
+            color: Colors.black,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 9 / 16, // 16:9 비율 고정
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: CameraPreview(
+                    controller,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // 에러 발생 시 재설정 버튼
+                        if (controller.value.hasError) {
+                          return _buildErrorWidget(context, ref);
+                        }
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
-      ),
+          );
+        } else {
+          return const Center(child: CircularProgressIndicator());
+        }
+      },
     );
   }
 
   /// 카메라 오류 발생 시 표시할 위젯
-  Widget _buildErrorWidget(BuildContext context) {
+  Widget _buildErrorWidget(BuildContext context, WidgetRef ref) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.error_outline, color: Colors.white, size: 48),
+          const Icon(
+            Icons.error_outline,
+            color: Colors.white,
+            size: 48,
+          ),
           const SizedBox(height: 16),
-          Text(
+          const Text(
             '카메라 오류가 발생했습니다.',
             style: TextStyle(
               color: Colors.white,
-              fontSize: titleFontSize,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -74,6 +76,9 @@ class CameraPreviewWidget extends StatelessWidget {
           ElevatedButton(
             onPressed: () async {
               try {
+                final viewModel = ref.read(
+                  cameraViewModelProvider.notifier,
+                );
                 await viewModel.initialize();
               } catch (e) {
                 ScaffoldMessenger.of(context).showSnackBar(
