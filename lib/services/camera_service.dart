@@ -1,0 +1,205 @@
+import 'dart:io';
+import 'package:camera/camera.dart';
+import 'package:gallery_saver/gallery_saver.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:photo_manager/photo_manager.dart';
+import 'package:video_thumbnail/video_thumbnail.dart' as vt;
+
+class CameraService {
+  late CameraController _controller;
+  late List<CameraDescription> cameras;
+  final ResolutionPreset _currentResolution =
+      ResolutionPreset.veryHigh;
+
+  // 비율 관련 설정 - 고정된 9:16 비율 사용
+  final double _targetAspectRatio = 9 / 16; // 16:9 세로모드
+
+  // 상태 추적 변수
+  final bool _isChangingAspectRatio = false;
+
+  Future<void> initialize() async {
+    cameras = await availableCameras();
+    _controller = CameraController(
+      cameras[0],
+      _currentResolution,
+      enableAudio: true,
+      imageFormatGroup: ImageFormatGroup.jpeg,
+    );
+    return _controller.initialize();
+  }
+
+  CameraController get controller => _controller;
+
+  // 비율 변경 중인지 확인하는 getter
+  bool get isChangingAspectRatio => false; // 항상 false 반환
+
+  void dispose() {
+    _controller.dispose();
+  }
+
+  // 카메라 비율 설정 메소드 - 비활성화 (항상 9:16 비율 사용)
+  Future<void> setAspectRatio(double aspectRatio) async {
+    // 비율 변경 기능 비활성화 (항상 9:16 비율 사용)
+    return;
+  }
+
+  // 카메라 미리보기 일시정지
+  Future<void> pausePreview() async {
+    if (_controller.value.isInitialized) {
+      await _controller.pausePreview();
+    }
+  }
+
+  // 카메라 미리보기 재개
+  Future<void> resumePreview() async {
+    if (_controller.value.isInitialized) {
+      await _controller.resumePreview();
+    }
+  }
+
+  // 임시 파일 경로 생성
+  Future<String> getFilePath(String extension) async {
+    final directory = await getTemporaryDirectory();
+    return '${directory.path}/${DateTime.now().millisecondsSinceEpoch}.$extension';
+  }
+
+  // 갤러리에서 썸네일 생성 (메모리 최적화)
+  Future<String?> generateThumbnail(String videoPath) async {
+    try {
+      final thumbnailDir = await getTemporaryDirectory();
+      final thumbnailPath =
+          '${thumbnailDir.path}/${DateTime.now().millisecondsSinceEpoch}_thumb.jpg';
+
+      final thumbnail = await vt.VideoThumbnail.thumbnailFile(
+        video: videoPath,
+        thumbnailPath: thumbnailPath,
+        imageFormat: vt.ImageFormat.JPEG,
+        quality: 65, // 품질 낮춤 (메모리 최적화)
+        maxHeight: 128, // 썸네일 크기 제한 (메모리 최적화)
+        maxWidth: 128,
+      );
+      return thumbnail;
+    } catch (e) {
+      print('썸네일 생성 실패: $e');
+      return null;
+    }
+  }
+
+  // 녹화 시작
+  Future<void> startRecording() async {
+    try {
+      await _controller.startVideoRecording();
+    } catch (e) {
+      print(e);
+      rethrow;
+    }
+  }
+
+  // 녹화 중지 - 개선된 메모리 관리 버전
+  Future<RecordingResult> stopRecording() async {
+    try {
+      // 1. 임시 비디오 파일 생성
+      final XFile videoFile = await _controller.stopVideoRecording();
+      final String tempVideoPath = videoFile.path;
+
+      // 2. 갤러리에 저장
+      final bool? saveResult = await GallerySaver.saveVideo(
+        tempVideoPath,
+      );
+      if (saveResult != true) {
+        throw Exception('갤러리 저장 실패');
+      }
+
+      // 3. 갤러리 URI 가져오기
+      final String? galleryUri = await _getRecentlySavedVideoUri(
+        tempVideoPath,
+      );
+
+      // 4. 썸네일 생성 (저해상도로)
+      final String? thumbnailPath = await generateThumbnail(
+        tempVideoPath,
+      );
+
+      // 5. 임시 비디오 파일 삭제 (메모리 최적화)
+      await _deleteTemporaryFile(tempVideoPath);
+
+      // 6. 결과 반환 (갤러리 URI 사용)
+      return RecordingResult(
+        videoPath:
+            galleryUri ?? tempVideoPath, // 갤러리 URI를 우선 사용, 실패 시 임시 경로
+        thumbnailPath: thumbnailPath,
+        isGalleryUri: galleryUri != null, // 갤러리 URI 여부 표시
+      );
+    } catch (e) {
+      print('녹화 중지 및 처리 실패: $e');
+      rethrow;
+    }
+  }
+
+  // 갤러리에서 최근 저장된 비디오 URI 가져오기
+  Future<String?> _getRecentlySavedVideoUri(
+    String originalPath,
+  ) async {
+    try {
+      // 1. 갤러리 권한 요청
+      final permission = await PhotoManager.requestPermissionExtend();
+      if (!permission.isAuth) {
+        return null;
+      }
+
+      // 2. 모든 비디오 앨범 가져오기
+      final List<AssetPathEntity> albums =
+          await PhotoManager.getAssetPathList(
+            type: RequestType.video,
+            hasAll: true,
+          );
+
+      if (albums.isEmpty) {
+        return null;
+      }
+
+      // 3. 최신 비디오 찾기
+      final recentAlbum = albums.first;
+      final List<AssetEntity> videos = await recentAlbum
+          .getAssetListRange(start: 0, end: 5);
+
+      if (videos.isEmpty) {
+        return null;
+      }
+
+      // 최근 저장된 비디오 가져오기
+      final mostRecentVideo = videos.first;
+      final File? videoFile = await mostRecentVideo.originFile;
+
+      return videoFile?.path;
+    } catch (e) {
+      print('갤러리 URI 가져오기 실패: $e');
+      return null;
+    }
+  }
+
+  // 임시 파일 삭제
+  Future<void> _deleteTemporaryFile(String path) async {
+    try {
+      final file = File(path);
+      if (await file.exists()) {
+        await file.delete();
+        print('임시 파일 삭제 완료: $path');
+      }
+    } catch (e) {
+      print('임시 파일 삭제 실패: $e');
+    }
+  }
+}
+
+class RecordingResult {
+  final String videoPath;
+  final String? thumbnailPath;
+  final bool isGalleryUri;
+
+  RecordingResult({
+    required this.videoPath,
+    this.thumbnailPath,
+    this.isGalleryUri = false,
+  });
+}
