@@ -1,20 +1,38 @@
 import 'dart:io';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:camera_practice/models/attempt.dart';
 import 'package:camera_practice/models/boulder_problem.dart';
-import 'package:camera_practice/models/camera_state.dart';
 import 'package:camera_practice/services/camera_service.dart';
 import 'package:camera_practice/services/gallery_service.dart';
 import 'package:camera_practice/services/permission_service.dart';
 import 'package:camera_practice/constants/app_constants.dart';
 
-class CameraViewModel extends StateNotifier<CameraState> {
+class CameraViewModel extends ChangeNotifier {
   final CameraService _cameraService;
   final GalleryService _galleryService;
   final PermissionService _permissionService;
 
+  bool _isRecording = false;
+  bool _hasPermission = false;
+  final List<BoulderProblem> _problems = [];
+  final List<Attempt> _unassignedAttempts = [];
+  String _currentDifficulty = AppConstants.defaultDifficulty;
+  String _currentHoldColor = AppConstants.defaultHoldColor;
+
+  // 카메라 비율 관련 프로퍼티
+  final String _currentAspectRatio =
+      AppConstants.defaultAspectRatio; // 기본 비율 사용
+
+  // 새 문제 생성 여부를 결정하는 플래그
+  bool _shouldCreateNewProblem = true;
+
   Future<void>? _initializeControllerFuture;
+
+  // 초기화 상태 추적
+  bool _isInitializing = false;
+  bool _isInitialized = false;
 
   CameraViewModel({
     required CameraService cameraService,
@@ -22,24 +40,17 @@ class CameraViewModel extends StateNotifier<CameraState> {
     required PermissionService permissionService,
   }) : _cameraService = cameraService,
        _galleryService = galleryService,
-       _permissionService = permissionService,
-       super(
-         const CameraState(
-           currentDifficulty: AppConstants.defaultDifficulty,
-           currentHoldColor: AppConstants.defaultHoldColor,
-           currentAspectRatio: AppConstants.defaultAspectRatio,
-         ),
-       );
+       _permissionService = permissionService;
 
   // Getters
-  bool get isRecording => state.isRecording;
-  bool get hasPermission => state.hasPermission;
-  List<BoulderProblem> get problems => state.problems;
-  List<Attempt> get unassignedAttempts => state.unassignedAttempts;
-  String get currentDifficulty => state.currentDifficulty;
-  String get currentHoldColor => state.currentHoldColor;
-  bool get shouldCreateNewProblem => state.shouldCreateNewProblem;
-  CameraController get controller => _cameraService.controller;
+  bool get isRecording => _isRecording;
+  bool get hasPermission => _hasPermission;
+  List<BoulderProblem> get problems => _problems;
+  List<Attempt> get unassignedAttempts => _unassignedAttempts;
+  String get currentDifficulty => _currentDifficulty;
+  String get currentHoldColor => _currentHoldColor;
+  bool get shouldCreateNewProblem => _shouldCreateNewProblem;
+  CameraController get cameraController => _cameraService.controller;
   Future<void>? get initializeControllerFuture =>
       _initializeControllerFuture;
 
@@ -56,18 +67,74 @@ class CameraViewModel extends StateNotifier<CameraState> {
 
   // 기본값 사용 여부 확인 - 난이도나 홀드 색상 중 하나라도 기본값이면 true
   bool get isUsingDefaultSettings =>
-      state.currentDifficulty == AppConstants.defaultDifficulty ||
-      state.currentHoldColor == AppConstants.defaultHoldColor;
+      _currentDifficulty == AppConstants.defaultDifficulty ||
+      _currentHoldColor == AppConstants.defaultHoldColor;
 
   // 초기화
   Future<void> initialize() async {
-    _initializeControllerFuture = _cameraService.initialize();
-    await _initializeControllerFuture;
-    await _requestPermissions();
-    // 난이도와 홀드 색상 초기화
-    resetSettings();
+    // 이미 초기화 중이거나 완료된 경우 중복 초기화 방지
+    if (_isInitializing) {
+      print('카메라 뷰모델이 이미 초기화 중입니다. 중복 호출 무시.');
+      return _initializeControllerFuture;
+    }
 
-    state = state.copyWith(controller: _cameraService.controller);
+    if (_isInitialized) {
+      print('카메라 뷰모델이 이미 초기화되었습니다. 중복 호출 무시.');
+      return _initializeControllerFuture;
+    }
+
+    _isInitializing = true;
+
+    try {
+      print('카메라 뷰모델 초기화 시작');
+
+      // 1. 메모리 최적화 및 캐시 정리
+      await _galleryService.cleanupTemporaryFiles();
+
+      // 2. 카메라 서비스 초기화 - 최대 3번까지 재시도
+      int retryCount = 0;
+      bool initialized = false;
+
+      while (!initialized && retryCount < 3) {
+        try {
+          _initializeControllerFuture = _cameraService
+              .initialize()
+              .timeout(
+                const Duration(seconds: 15),
+                onTimeout:
+                    () => throw TimeoutException('카메라 초기화 시간 초과'),
+              );
+
+          print('카메라 서비스 초기화 요청됨 (시도: ${retryCount + 1})');
+          await _initializeControllerFuture;
+          initialized = true;
+          print('카메라 서비스 초기화 완료');
+        } catch (e) {
+          retryCount++;
+          print('카메라 초기화 실패 ($retryCount/3): $e');
+          if (retryCount >= 3) {
+            rethrow;
+          }
+          // 잠시 대기 후 재시도
+          await Future.delayed(const Duration(milliseconds: 500));
+        }
+      }
+
+      // 3. 권한 요청
+      await _requestPermissions();
+      print('권한 요청 완료');
+
+      // 4. 설정 초기화
+      resetSettings();
+      print('카메라 뷰모델 초기화 완료');
+
+      _isInitialized = true;
+    } catch (e) {
+      print('카메라 초기화 오류: $e');
+      _isInitializing = false;
+      _isInitialized = false;
+      rethrow; // 오류를 상위로 전파
+    }
   }
 
   // 비율 변경 메소드 - 비활성화
@@ -76,9 +143,19 @@ class CameraViewModel extends StateNotifier<CameraState> {
     return;
   }
 
-  // 리소스 해제
-  void cleanUp() {
-    _cameraService.dispose();
+  @override
+  void dispose() {
+    try {
+      // 모든 리소스 해제
+      _cameraService.dispose();
+      _isInitialized = false;
+      _isInitializing = false;
+      print('카메라 뷰모델 리소스 해제 완료');
+    } catch (e) {
+      print('카메라 뷰모델 리소스 해제 중 오류: $e');
+    } finally {
+      super.dispose();
+    }
   }
 
   // 카메라 미리보기 일시정지
@@ -93,16 +170,30 @@ class CameraViewModel extends StateNotifier<CameraState> {
 
   // 권한 요청
   Future<void> _requestPermissions() async {
-    final hasPermission =
-        await _permissionService.requestPermissions();
-    state = state.copyWith(hasPermission: hasPermission);
+    try {
+      print("권한 요청 시작");
+      final permissionStatus =
+          await _permissionService.requestPermissions();
+      print("권한 상태: $permissionStatus");
+
+      if (!permissionStatus) {
+        throw Exception("카메라 또는 마이크 권한이 거부되었습니다");
+      }
+
+      _hasPermission = true;
+      notifyListeners();
+    } catch (e) {
+      print("권한 요청 오류: $e");
+      rethrow;
+    }
   }
 
   // 녹화 시작
   Future<void> startRecording() async {
     try {
       await _cameraService.startRecording();
-      state = state.copyWith(isRecording: true);
+      _isRecording = true;
+      notifyListeners();
     } catch (e) {
       print('녹화 시작 실패: $e');
     }
@@ -121,45 +212,40 @@ class CameraViewModel extends StateNotifier<CameraState> {
         createdAt: DateTime.now(),
       );
 
-      List<BoulderProblem> updatedProblems = List.from(
-        state.problems,
-      );
+      _isRecording = false;
 
       // 기존 문제가 있고 새 문제를 생성할 필요가 없는 경우
-      if (!state.shouldCreateNewProblem &&
-          updatedProblems.isNotEmpty) {
+      if (!_shouldCreateNewProblem && _problems.isNotEmpty) {
         // 가장 최근 문제에 시도 추가
-        final problem = updatedProblems.first;
+        final problem = _problems.first;
         final updatedProblem = problem.copyWith(
           attempts: [attempt, ...problem.attempts],
         );
-        updatedProblems[0] = updatedProblem;
+        _problems[0] = updatedProblem;
       } else {
         // 새 문제 생성
         final problem = BoulderProblem(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
-          name: '${updatedProblems.length + 1}번 문제',
-          difficulty: state.currentDifficulty,
-          holdColor: state.currentHoldColor,
+          name: '${_problems.length + 1}번 문제',
+          difficulty: _currentDifficulty,
+          holdColor: _currentHoldColor,
           attempts: [attempt],
           isCompleted: false,
         );
 
         // 문제 목록에 추가
-        updatedProblems.insert(0, problem);
+        _problems.insert(0, problem);
+
+        // 새 문제 생성 후 플래그 비활성화 (다음 촬영은 이 문제에 시도 추가)
+        _shouldCreateNewProblem = false;
       }
 
       // 메모리 최적화 - 너무 많은 문제가 있으면 자동 정리 작업 수행
-      if (updatedProblems.length > 20) {
+      if (_problems.length > 20) {
         _galleryService.cleanupTemporaryFiles();
       }
 
-      state = state.copyWith(
-        isRecording: false,
-        problems: updatedProblems,
-        shouldCreateNewProblem:
-            updatedProblems.isEmpty, // 새 문제를 생성한 후에는 false로 설정
-      );
+      notifyListeners();
     } catch (e) {
       print('녹화 중지 실패: $e');
     }
@@ -167,114 +253,128 @@ class CameraViewModel extends StateNotifier<CameraState> {
 
   // 난이도 변경
   void setDifficulty(String difficulty) {
-    state = state.copyWith(currentDifficulty: difficulty);
+    _currentDifficulty = difficulty;
+    notifyListeners();
   }
 
   // 홀드 색상 변경
   void setHoldColor(String color) {
-    state = state.copyWith(currentHoldColor: color);
+    _currentHoldColor = color;
+    notifyListeners();
   }
 
   // 모든 설정 초기화
   void resetSettings() {
-    state = state.copyWith(
-      currentDifficulty: AppConstants.defaultDifficulty,
-      currentHoldColor: AppConstants.defaultHoldColor,
-      // 비율은 항상 16:9로 고정
-    );
+    _currentDifficulty = AppConstants.defaultDifficulty;
+    _currentHoldColor = AppConstants.defaultHoldColor;
+    // 비율은 항상 16:9로 고정
+    notifyListeners();
   }
 
   // 문제에 시도 추가
   void addAttemptToExistingProblem(String problemId) {
-    if (state.unassignedAttempts.isEmpty) return;
+    if (_unassignedAttempts.isEmpty) return;
 
-    List<BoulderProblem> updatedProblems = List.from(state.problems);
-    List<Attempt> updatedUnassignedAttempts = List.from(
-      state.unassignedAttempts,
-    );
-
-    final problemIndex = updatedProblems.indexWhere(
+    final problemIndex = _problems.indexWhere(
       (p) => p.id == problemId,
     );
     if (problemIndex == -1) return;
 
-    final problem = updatedProblems[problemIndex];
+    final problem = _problems[problemIndex];
     final updatedProblem = problem.copyWith(
-      attempts: [
-        ...problem.attempts,
-        updatedUnassignedAttempts.first,
-      ],
+      attempts: [...problem.attempts, _unassignedAttempts.first],
     );
 
-    updatedProblems[problemIndex] = updatedProblem;
-    updatedUnassignedAttempts.removeAt(0);
-
-    state = state.copyWith(
-      problems: updatedProblems,
-      unassignedAttempts: updatedUnassignedAttempts,
-    );
+    _problems[problemIndex] = updatedProblem;
+    _unassignedAttempts.removeAt(0);
+    notifyListeners();
   }
 
   // 새 문제 생성
   void createNewProblem(String name, {bool isCompleted = false}) {
-    if (state.unassignedAttempts.isEmpty) return;
-
-    List<BoulderProblem> updatedProblems = List.from(state.problems);
-    List<Attempt> updatedUnassignedAttempts = List.from(
-      state.unassignedAttempts,
-    );
+    if (_unassignedAttempts.isEmpty) return;
 
     final problem = BoulderProblem(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: name,
-      difficulty: state.currentDifficulty,
-      holdColor: state.currentHoldColor,
-      attempts: [updatedUnassignedAttempts.first],
+      difficulty: _currentDifficulty,
+      holdColor: _currentHoldColor,
+      attempts: [_unassignedAttempts.first],
       isCompleted: isCompleted,
     );
 
-    updatedProblems.insert(0, problem);
-    updatedUnassignedAttempts.removeAt(0);
+    _problems.insert(0, problem);
+    _unassignedAttempts.removeAt(0);
+
+    // 문제 생성 후 설정 초기화
+    resetSettings();
 
     // 메모리 최적화 - 임시 파일 정리
     _galleryService.cleanupTemporaryFiles();
 
-    state = state.copyWith(
-      problems: updatedProblems,
-      unassignedAttempts: updatedUnassignedAttempts,
-      currentDifficulty: AppConstants.defaultDifficulty,
-      currentHoldColor: AppConstants.defaultHoldColor,
-    );
+    notifyListeners();
   }
 
   // 완등 처리 - 현재 문제를 완등 상태로 변경하고 다음 촬영을 위한 새 문제 준비
   Future<bool> markAsCompleted() async {
-    if (state.problems.isEmpty || !state.hasPermission) return false;
+    if (_problems.isEmpty || !_hasPermission) return false;
 
     try {
-      List<BoulderProblem> updatedProblems = List.from(
-        state.problems,
-      );
-
       // 가장 최근 문제 가져오기
       final problemIndex = 0; // 가장 최근에 추가된 문제
-      final problem = updatedProblems[problemIndex];
+      final problem = _problems[problemIndex];
 
       // 완등 상태로 업데이트
       final updatedProblem = problem.copyWith(isCompleted: true);
-      updatedProblems[problemIndex] = updatedProblem;
+      _problems[problemIndex] = updatedProblem;
 
-      state = state.copyWith(
-        problems: updatedProblems,
-        shouldCreateNewProblem: true, // 다음 촬영을 위해 새 문제 생성 플래그 활성화
-        currentDifficulty: AppConstants.defaultDifficulty,
-        currentHoldColor: AppConstants.defaultHoldColor,
-      );
+      // 다음 촬영을 위해 새 문제 생성 플래그 활성화
+      _shouldCreateNewProblem = true;
 
+      // 설정 초기화
+      resetSettings();
+
+      notifyListeners();
       return true;
     } catch (e) {
       print('완등 처리 실패: $e');
       return false;
     }
+  }
+
+  // NEW 버튼 처리 - 다음 촬영부터 새 문제로 생성
+  void createProblemWithAllAttempts() {
+    if (_problems.isEmpty) return;
+
+    // 다음 촬영을 위해 새 문제 생성 플래그 활성화
+    _shouldCreateNewProblem = true;
+
+    // 설정 초기화
+    resetSettings();
+
+    notifyListeners();
+  }
+
+  // 문제 목록 비우기
+  void clearAllProblems() {
+    _problems.clear();
+    notifyListeners();
+  }
+
+  // 미할당 시도 목록 비우기
+  void clearUnassignedAttempts() {
+    _unassignedAttempts.clear();
+    notifyListeners();
+  }
+
+  // 새 문제 생성 플래그 설정
+  void setCreateNewProblemFlag(bool value) {
+    _shouldCreateNewProblem = value;
+    notifyListeners();
+  }
+
+  // 메모리 최적화를 위한 캐시 정리
+  Future<void> optimizeMemory() async {
+    await _galleryService.cleanupTemporaryFiles();
   }
 }

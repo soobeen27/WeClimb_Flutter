@@ -11,35 +11,7 @@ import 'package:camera_practice/widgets/filter_buttons.dart';
 import 'package:camera_practice/widgets/camera_preview_widget.dart';
 import 'package:camera_practice/widgets/dialogs.dart';
 import 'package:camera_practice/utils/format_utils.dart';
-import 'package:camera_practice/main.dart'; // Provider 정의 가져오기
-import 'package:camera_practice/models/boulder_problem.dart';
-
-// 앱에서 사용할 난이도와 홀드 색상 옵션
-final List<String> difficultyOptions = [
-  'B1',
-  'B2',
-  'B3',
-  'B4',
-  'B5',
-  'B6',
-  'B7',
-  'B8',
-  'B9',
-];
-
-final List<String> holdColorOptions = [
-  '흰색',
-  '검정',
-  '빨강',
-  '파랑',
-  '초록',
-  '노랑',
-  '주황',
-  '보라',
-  '분홍',
-  '민트',
-  '기타',
-];
+import 'package:camera_practice/main.dart'; // cameraViewModelProvider를 가져오기 위해 추가
 
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({super.key});
@@ -83,9 +55,10 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     super.dispose();
   }
 
-  /// 녹화 타이머 시작
+  // 촬영 타이머 시작
   void _startRecordingTimer() {
     _recordingSeconds = 0;
+    _recordingTimer?.cancel();
     _recordingTimer = Timer.periodic(const Duration(seconds: 1), (
       timer,
     ) {
@@ -95,431 +68,506 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     });
   }
 
-  /// 녹화 타이머 중지
+  // 촬영 타이머 정지
   void _stopRecordingTimer() {
     _recordingTimer?.cancel();
     _recordingTimer = null;
     _recordingSeconds = 0;
   }
 
-  /// 녹화 시작
-  Future<void> _startRecording() async {
-    final viewModel = ref.read(cameraViewModelProvider.notifier);
-    await viewModel.startRecording();
-    _startRecordingTimer();
-  }
-
-  /// 녹화 중지
-  Future<void> _stopRecording() async {
-    final viewModel = ref.read(cameraViewModelProvider.notifier);
-    await viewModel.stopRecording();
-    _stopRecordingTimer();
-    // 완등 여부 확인
-    _showCompletionDialog();
-  }
-
-  /// 완등 여부 확인 다이얼로그
-  void _showCompletionDialog() {
-    final viewModel = ref.read(cameraViewModelProvider.notifier);
-    final cameraState = ref.read(cameraViewModelProvider);
-
-    if (cameraState.problems.isNotEmpty) {
-      _showDialog(
-        title: '완등하셨나요?',
-        content: '이 문제를 완등 처리하시겠습니까?',
-        confirmText: '네, 완등했어요',
-        cancelText: '아니오, 계속 도전할게요',
-        onConfirm: () async {
-          bool result = await viewModel.markAsCompleted();
-          if (result && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('완등 처리되었습니다!'),
-                duration: Duration(seconds: 2),
-              ),
-            );
-          }
-        },
-      );
-    }
-  }
-
-  /// 다이얼로그 표시 헬퍼 메서드
-  void _showDialog({
-    required String title,
-    required String content,
-    required String confirmText,
-    required String cancelText,
-    required VoidCallback onConfirm,
-  }) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: Text(title),
-            content: Text(content),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                child: Text(cancelText),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onConfirm();
-                },
-                child: Text(confirmText),
-              ),
-            ],
-          ),
-    );
-  }
-
-  /// 설정이 필요하다는 다이얼로그 표시
-  void _showSettingsRequiredDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('설정이 필요합니다'),
-            content: const Text('난이도와 홀드 색상을 먼저 설정해주세요.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('확인'),
-              ),
-            ],
-          ),
-    );
-  }
-
-  /// 난이도 선택 다이얼로그
-  void _showDifficultyDialog(
-    BuildContext context,
-    CameraViewModel viewModel,
-  ) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('난이도 선택'),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: difficultyOptions.length,
-                itemBuilder: (context, index) {
-                  final difficulty = difficultyOptions[index];
-                  return ListTile(
-                    title: Text(difficulty),
-                    onTap: () {
-                      viewModel.setDifficulty(difficulty);
-                      Navigator.of(context).pop();
-                    },
-                  );
-                },
-              ),
-            ),
-          ),
-    );
-  }
-
-  /// 홀드 색상 선택 다이얼로그
-  void _showHoldColorDialog(
-    BuildContext context,
-    CameraViewModel viewModel,
-  ) {
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('홀드 색상 선택'),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: holdColorOptions.length,
-                itemBuilder: (context, index) {
-                  final color = holdColorOptions[index];
-                  return ListTile(
-                    leading: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: ColorConstants.getHoldColor(color),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    title: Text(color),
-                    onTap: () {
-                      viewModel.setHoldColor(color);
-                      Navigator.of(context).pop();
-                    },
-                  );
-                },
-              ),
-            ),
-          ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(cameraViewModelProvider.notifier);
-    final cameraState = ref.watch(cameraViewModelProvider);
-    final isRecording = cameraState.isRecording;
-    final problemCount = cameraState.problems.length;
+    final viewModel = ref.watch(cameraViewModelProvider);
+
+    // 녹화 상태가 변경될 때 타이머 시작/정지
+    if (viewModel.isRecording && _recordingTimer == null) {
+      _startRecordingTimer();
+    } else if (!viewModel.isRecording && _recordingTimer != null) {
+      _stopRecordingTimer();
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: GestureDetector(
-          onTap: () {
-            // 화면 탭 시 포커스 해제
-            FocusScope.of(context).unfocus();
-          },
-          child: Stack(
-            children: [
-              // 카메라 미리보기
-              CameraPreviewWidget(
-                controller: viewModel.controller,
-                initializeControllerFuture:
-                    viewModel.initializeControllerFuture,
-              ),
-
-              // 상단 버튼들
-              Positioned(
-                top: 20,
-                left: 0,
-                right: 0,
-                child: _buildTopBar(
-                  context,
-                  isRecording,
-                  problemCount,
-                ),
-              ),
-
-              // 필터 버튼들 - 녹화 중이 아닐 때만 표시
-              if (!isRecording) ...[
-                Positioned(
-                  left: 20,
-                  bottom: 150,
-                  child: _buildFilterButtons(viewModel, cameraState),
-                ),
-              ],
-
-              // 하단 버튼들
-              Positioned(
-                bottom: 40,
-                left: 0,
-                right: 0,
-                child: _buildBottomBar(isRecording),
-              ),
-
-              // 녹화 중 표시
-              if (isRecording)
-                Positioned(
-                  top: 20,
-                  right: 20,
-                  child: _buildRecordingIndicator(),
-                ),
-            ],
-          ),
-        ),
+      body: FutureBuilder<void>(
+        future: viewModel.initializeControllerFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done) {
+            return _buildCameraUI(context, viewModel);
+          } else {
+            return const Center(child: CircularProgressIndicator());
+          }
+        },
       ),
+    );
+  }
+
+  Widget _buildCameraUI(
+    BuildContext context,
+    CameraViewModel viewModel,
+  ) {
+    // 화면 크기 정보
+    final size = MediaQuery.of(context).size;
+    final screenHeight = size.height;
+    final screenWidth = size.width;
+
+    // UI 요소 크기 계산
+    final topBarHeight = screenHeight * 0.08;
+    final captureButtonBottom = screenHeight * 0.09;
+    final statusTextBottom = screenHeight * 0.06;
+    final captureButtonSize = screenWidth * 0.15;
+    final galleryButtonSize = screenWidth * 0.1;
+    final filterButtonWidth = screenWidth * 0.16;
+    final smallFontSize = screenWidth * 0.033;
+    final titleFontSize = screenWidth * 0.045;
+    final timerFontSize = screenWidth * 0.035;
+
+    return Stack(
+      children: [
+        // 카메라 미리보기
+        CameraPreviewWidget(
+          viewModel: viewModel,
+          topPadding: topBarHeight,
+          bottomPadding: statusTextBottom + (screenHeight * 0.01),
+          titleFontSize: titleFontSize,
+        ),
+
+        // 상단 네비게이션 바 영역
+        _buildTopBar(topBarHeight, screenHeight),
+
+        // 촬영 시간 표시 (촬영 중일 때만 표시)
+        if (viewModel.isRecording)
+          _buildRecordingTimer(
+            topBarHeight,
+            screenHeight,
+            screenWidth,
+            timerFontSize,
+          ),
+
+        // 현재 문제 상태 표시
+        _buildProblemInfoText(
+          viewModel,
+          statusTextBottom,
+          smallFontSize,
+        ),
+
+        // 갤러리 버튼 (좌측 하단)
+        _buildGalleryButton(
+          viewModel,
+          captureButtonBottom,
+          screenHeight,
+          screenWidth,
+          galleryButtonSize,
+        ),
+
+        // 촬영 버튼 (하단 중앙)
+        _buildCaptureButton(
+          viewModel,
+          captureButtonBottom,
+          captureButtonSize,
+          screenWidth,
+        ),
+
+        // 필터 버튼 (우측 하단)
+        if (!viewModel.isRecording)
+          _buildFilterButtons(
+            viewModel,
+            captureButtonBottom,
+            screenWidth,
+            filterButtonWidth,
+            smallFontSize,
+          ),
+      ],
     );
   }
 
   /// 상단 네비게이션 바
-  Widget _buildTopBar(
-    BuildContext context,
-    bool isRecording,
-    int problemCount,
+  Widget _buildTopBar(double topBarHeight, double screenHeight) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: topBarHeight,
+      child: Container(
+        color: Colors.black.withAlpha(128),
+        padding: EdgeInsets.only(top: screenHeight * 0.02),
+        alignment: Alignment.center,
+      ),
+    );
+  }
+
+  /// 녹화 타이머 표시
+  Widget _buildRecordingTimer(
+    double topBarHeight,
+    double screenHeight,
+    double screenWidth,
+    double timerFontSize,
   ) {
-    return Container(
-      height: 60,
-      color: Colors.black.withAlpha(128),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      alignment: Alignment.center,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            '카메라 화면',
+    return Positioned(
+      top: topBarHeight + (screenHeight * 0.02),
+      left: 0,
+      right: 0,
+      child: Center(
+        child: Container(
+          width: screenWidth * 0.15,
+          height: screenHeight * 0.03,
+          decoration: BoxDecoration(
+            color: Colors.red,
+            borderRadius: BorderRadius.circular(screenWidth * 0.01),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            FormatUtils.formatDuration(_recordingSeconds),
             style: TextStyle(
               color: Colors.white,
-              fontSize: 20,
+              fontSize: timerFontSize,
               fontWeight: FontWeight.bold,
             ),
           ),
-          Text(
-            '문제 수: $problemCount',
-            style: const TextStyle(color: Colors.white, fontSize: 16),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  /// 하단 버튼 바
-  Widget _buildBottomBar(bool isRecording) {
-    final cameraState = ref.watch(cameraViewModelProvider);
-    final problems = cameraState.problems;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        // 갤러리 버튼
-        IconButton(
-          icon: const Icon(
-            Icons.photo_library,
+  /// 문제 정보 텍스트
+  Widget _buildProblemInfoText(
+    CameraViewModel viewModel,
+    double statusTextBottom,
+    double smallFontSize,
+  ) {
+    return Positioned(
+      bottom: statusTextBottom,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: Text(
+          viewModel.problems.isNotEmpty
+              ? viewModel.shouldCreateNewProblem
+                  ? '다음 촬영은 새로운 문제로 생성됩니다.'
+                  : '현재 ${viewModel.problems.first.isCompleted ? "[완등]" : "[연습중]"} 문제: ${FormatUtils.getProblemInfo(viewModel.problems.first)} (시도 ${viewModel.problems.first.attempts.length}회)'
+              : '새 문제 촬영 준비',
+          style: TextStyle(
             color: Colors.white,
-            size: 30,
-          ),
-          onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder:
-                    (context) =>
-                        ProblemListScreen(problems: problems),
-              ),
-            );
-          },
-        ),
-
-        // 녹화 버튼
-        _buildCaptureButton(isRecording),
-
-        // 빈 공간 (대칭을 위해)
-        const SizedBox(width: 50),
-      ],
-    );
-  }
-
-  /// 녹화 버튼
-  Widget _buildCaptureButton(bool isRecording) {
-    return GestureDetector(
-      onTap: () {
-        final viewModel = ref.read(cameraViewModelProvider.notifier);
-        if (isRecording) {
-          _stopRecording();
-        } else {
-          // 기본값 체크
-          if (viewModel.isUsingDefaultSettings) {
-            _showSettingsRequiredDialog(context);
-          } else {
-            _startRecording();
-          }
-        }
-      },
-      child: Container(
-        width: 70,
-        height: 70,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          color: isRecording ? Colors.red : Colors.transparent,
-        ),
-        child: Center(
-          child: Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isRecording ? Colors.red : Colors.white,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 녹화 중 표시 위젯
-  Widget _buildRecordingIndicator() {
-    final formattedTime = FormatUtils.formatDuration(
-      _recordingSeconds,
-    );
-
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 6,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.red,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.fiber_manual_record,
-                color: Colors.white,
-                size: 16,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                formattedTime,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+            fontSize: smallFontSize,
+            fontWeight: FontWeight.bold,
+            shadows: const [
+              Shadow(
+                blurRadius: 3.0,
+                color: Colors.black,
+                offset: Offset(1.0, 1.0),
               ),
             ],
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  /// 갤러리 버튼
+  Widget _buildGalleryButton(
+    CameraViewModel viewModel,
+    double captureButtonBottom,
+    double screenHeight,
+    double screenWidth,
+    double galleryButtonSize,
+  ) {
+    return Positioned(
+      bottom: captureButtonBottom + (screenHeight * 0.01),
+      left: screenWidth * 0.05,
+      child: GestureDetector(
+        onTap: () => _showVideoList(context, viewModel),
+        child: Container(
+          width: galleryButtonSize,
+          height: galleryButtonSize,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(screenWidth * 0.02),
+          ),
+          child: Icon(
+            Icons.photo_library,
+            size: galleryButtonSize * 0.6,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 촬영 버튼
+  Widget _buildCaptureButton(
+    CameraViewModel viewModel,
+    double captureButtonBottom,
+    double captureButtonSize,
+    double screenWidth,
+  ) {
+    return Positioned(
+      bottom: captureButtonBottom,
+      left: (screenWidth - captureButtonSize) / 2,
+      child: GestureDetector(
+        onTap: () {
+          if (viewModel.isRecording) {
+            viewModel.stopRecording();
+          } else {
+            // 기본값 체크
+            if (viewModel.isUsingDefaultSettings) {
+              _showSettingsRequiredDialog(context);
+            } else {
+              viewModel.startRecording();
+            }
+          }
+        },
+        child: Container(
+          width: captureButtonSize,
+          height: captureButtonSize,
+          decoration: BoxDecoration(
+            color: viewModel.isRecording ? Colors.red : Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.black,
+              width: screenWidth * 0.01,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   /// 필터 버튼들
   Widget _buildFilterButtons(
     CameraViewModel viewModel,
-    dynamic state,
+    double captureButtonBottom,
+    double screenWidth,
+    double filterButtonWidth,
+    double smallFontSize,
   ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 난이도 버튼
-        viewModel.currentDifficulty == AppConstants.defaultDifficulty
-            ? FilterButton(
-              text: '난이도',
-              onTap: () => _showDifficultyDialog(context, viewModel),
-              width: 160,
-              fontSize: 16,
-            )
-            : ColorFilterButton(
-              text: '난이도: ${viewModel.currentDifficulty}',
-              color: Colors.white,
-              onTap: () => _showDifficultyDialog(context, viewModel),
-              width: 160,
-              fontSize: 16,
-            ),
-
-        const SizedBox(height: 12),
-
-        // 홀드 색상 버튼
-        viewModel.currentHoldColor == AppConstants.defaultHoldColor
-            ? FilterButton(
-              text: '홀드',
-              onTap: () => _showHoldColorDialog(context, viewModel),
-              width: 160,
-              fontSize: 16,
-            )
-            : ColorFilterButton(
-              text: '홀드: ${viewModel.currentHoldColor}',
-              color: ColorConstants.getHoldColor(
-                viewModel.currentHoldColor,
+    return Positioned(
+      bottom: captureButtonBottom,
+      right: screenWidth * 0.04,
+      child: Column(
+        children: [
+          // 난이도 버튼
+          viewModel.currentDifficulty ==
+                  AppConstants.defaultDifficulty
+              ? FilterButton(
+                text: '난이도',
+                onTap:
+                    () => _showDifficultyDialog(context, viewModel),
+                width: filterButtonWidth,
+                fontSize: smallFontSize,
+              )
+              : ColorFilterButton(
+                text: viewModel.currentDifficulty,
+                color: ColorConstants.getDifficultyColor(
+                  viewModel.currentDifficulty,
+                ),
+                onTap:
+                    () => _showDifficultyDialog(context, viewModel),
+                width: filterButtonWidth,
+                fontSize: smallFontSize,
               ),
-              onTap: () => _showHoldColorDialog(context, viewModel),
-              width: 160,
-              fontSize: 16,
-            ),
-      ],
+
+          // 홀드 버튼
+          viewModel.currentHoldColor == AppConstants.defaultHoldColor
+              ? FilterButton(
+                text: '홀드',
+                onTap: () => _showHoldColorDialog(context, viewModel),
+                width: filterButtonWidth,
+                fontSize: smallFontSize,
+              )
+              : ColorFilterButton(
+                text: viewModel.currentHoldColor,
+                color: ColorConstants.getHoldColor(
+                  viewModel.currentHoldColor,
+                ),
+                onTap: () => _showHoldColorDialog(context, viewModel),
+                width: filterButtonWidth,
+                fontSize: smallFontSize,
+              ),
+
+          // 완등 버튼
+          FilterButton(
+            text: '완등',
+            onTap:
+                (viewModel.problems.isEmpty ||
+                        viewModel.shouldCreateNewProblem)
+                    ? null
+                    : () =>
+                        _handleCompletedProblem(context, viewModel),
+            isEnabled:
+                viewModel.problems.isNotEmpty &&
+                !viewModel.shouldCreateNewProblem,
+            width: filterButtonWidth,
+            fontSize: smallFontSize,
+          ),
+
+          // NEW 버튼
+          FilterButton(
+            text: 'New',
+            onTap:
+                (viewModel.problems.isEmpty ||
+                        viewModel.shouldCreateNewProblem)
+                    ? null
+                    : () => _handleNewProblem(context, viewModel),
+            isEnabled:
+                viewModel.problems.isNotEmpty &&
+                !viewModel.shouldCreateNewProblem,
+            width: filterButtonWidth,
+            fontSize: smallFontSize,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 난이도 선택 다이얼로그
+  void _showDifficultyDialog(
+    BuildContext context,
+    CameraViewModel viewModel,
+  ) {
+    // 문제가 있고 새 문제로 설정되지 않은 경우 안내 메시지 표시
+    if (viewModel.problems.isNotEmpty &&
+        !viewModel.shouldCreateNewProblem) {
+      _showNewProblemRequiredDialog(context);
+      return;
+    }
+
+    showColorSelectionDialog(
+      context: context,
+      title: '난이도 선택',
+      colorOptions: ColorConstants.difficultyColors,
+      onColorSelected: viewModel.setDifficulty,
+    );
+  }
+
+  // 홀드 색상 선택 다이얼로그
+  void _showHoldColorDialog(
+    BuildContext context,
+    CameraViewModel viewModel,
+  ) {
+    // 문제가 있고 새 문제로 설정되지 않은 경우 안내 메시지 표시
+    if (viewModel.problems.isNotEmpty &&
+        !viewModel.shouldCreateNewProblem) {
+      _showNewProblemRequiredDialog(context);
+      return;
+    }
+
+    showColorSelectionDialog(
+      context: context,
+      title: '홀드 색상 선택',
+      colorOptions: ColorConstants.holdColors,
+      onColorSelected: viewModel.setHoldColor,
+    );
+  }
+
+  // 완등 처리
+  void _handleCompletedProblem(
+    BuildContext context,
+    CameraViewModel viewModel,
+  ) async {
+    if (viewModel.problems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('촬영된 영상이 없습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    if (!viewModel.hasPermission) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('갤러리 접근 권한이 없습니다. 설정에서 권한을 허용해주세요.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final success = await viewModel.markAsCompleted();
+
+    // await 이후에 BuildContext 사용을 피하기 위해 mounted 체크
+    if (!mounted) return;
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('문제를 완등 처리했습니다. 다음 촬영은 새 문제로 생성됩니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('완등 처리에 실패했습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  // 새 문제 생성
+  void _handleNewProblem(
+    BuildContext context,
+    CameraViewModel viewModel,
+  ) {
+    if (viewModel.problems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('촬영된 영상이 없습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    // 새 문제 생성 처리
+    viewModel.createProblemWithAllAttempts();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('현재 문제는 유지되며, 다음 촬영은 새 문제로 생성됩니다.'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  // 비디오 목록 보기
+  void _showVideoList(
+    BuildContext context,
+    CameraViewModel viewModel,
+  ) {
+    // 카메라 일시정지
+    viewModel.pauseCamera();
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) =>
+                ProblemListScreen(problems: viewModel.problems),
+      ),
+    ).then((_) {
+      // 화면으로 돌아오면 카메라 재개
+      viewModel.resumeCamera();
+    });
+  }
+
+  // 설정 필요 다이얼로그
+  void _showSettingsRequiredDialog(BuildContext context) {
+    showAlertDialog(
+      context: context,
+      title: AppConstants.settingsRequiredTitle,
+      message: AppConstants.settingsRequiredMessage,
+      buttonText: AppConstants.confirmButtonText,
+    );
+  }
+
+  // 새 문제 생성 필요 다이얼로그
+  void _showNewProblemRequiredDialog(BuildContext context) {
+    showAlertDialog(
+      context: context,
+      title: AppConstants.newProblemRequiredTitle,
+      message: AppConstants.newProblemRequiredMessage,
+      buttonText: AppConstants.confirmButtonText,
     );
   }
 }

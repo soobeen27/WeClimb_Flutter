@@ -1,29 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io' show Platform;
-import 'package:provider/provider.dart';
 import 'package:camera_practice/viewmodels/video_player_view_model.dart';
+import 'package:camera_practice/main.dart';
 import 'package:video_player/video_player.dart';
 
-class VideoPreviewScreen extends StatelessWidget {
+class VideoPreviewScreen extends ConsumerWidget {
   final String videoPath;
 
   const VideoPreviewScreen({super.key, required this.videoPath});
 
   @override
-  Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => VideoPlayerViewModel(videoPath),
-      child: const _VideoPlayer(),
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    return _VideoPlayer(videoPath: videoPath);
   }
 }
 
-class _VideoPlayer extends StatelessWidget {
-  const _VideoPlayer();
+class _VideoPlayer extends ConsumerWidget {
+  final String videoPath;
+
+  const _VideoPlayer({required this.videoPath});
 
   @override
-  Widget build(BuildContext context) {
-    final viewModel = Provider.of<VideoPlayerViewModel>(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final viewModel = ref.watch(
+      videoPlayerViewModelProvider(videoPath),
+    );
     final screenSize = MediaQuery.of(context).size;
 
     return Scaffold(

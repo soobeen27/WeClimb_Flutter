@@ -25,6 +25,9 @@ class AppConstants {
   static const String newProblemRequiredMessage =
       '완등 또는 NEW 버튼을 눌러 새로운 문제를 설정해주세요';
   static const String newProblemRequiredTitle = '새 문제 생성 필요';
+  static const String cleanupDialogTitle = '영상 정리';
+  static const String cleanupDialogContent =
+      '완등된 문제는 최신 시도만 유지하고, 미완등 문제는 모두 삭제합니다.';
 
   // 기본값
   static const String defaultDifficulty = '난이도';
@@ -59,6 +62,8 @@ class AppConstants {
   static const String yesButtonText = '네';
   static const String noButtonText = '아니오';
   static const String finishClimbingText = '등반 완료';
+  static const String cancelText = '취소';
+  static const String confirmText = '확인';
 
   // 숫자 상수
   static const double defaultPadding = 16.0;

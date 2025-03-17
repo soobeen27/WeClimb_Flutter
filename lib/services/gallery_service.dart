@@ -151,6 +151,70 @@ class GalleryService {
     }
   }
 
+  /// 단일 비디오 파일 삭제
+  Future<bool> deleteVideo(String videoPath) async {
+    try {
+      // 갤러리에서 비디오 찾기
+      final List<AssetPathEntity> albums =
+          await PhotoManager.getAssetPathList(
+            type: RequestType.video,
+            hasAll: true,
+          );
+
+      if (albums.isEmpty) {
+        return false;
+      }
+
+      final recentAlbum = albums.first;
+      final List<AssetEntity> videos = await recentAlbum
+          .getAssetListRange(start: 0, end: 100);
+
+      // 비디오 찾기
+      String? videoIdToDelete;
+      final filename = videoPath.split('/').last;
+
+      for (final video in videos) {
+        final File? file = await video.originFile;
+        if (file != null &&
+            (file.path.contains(filename) ||
+                file.path == videoPath ||
+                videoPath.contains(file.path.split('/').last))) {
+          videoIdToDelete = video.id;
+
+          // 썸네일 캐시에서 제거
+          if (_thumbnailCache.containsKey(videoPath)) {
+            _thumbnailCache.remove(videoPath);
+            _cacheOrder.remove(videoPath);
+          }
+
+          break;
+        }
+      }
+
+      // 비디오 삭제
+      if (videoIdToDelete != null) {
+        await PhotoManager.editor.deleteWithIds([videoIdToDelete]);
+        return true;
+      }
+
+      // 갤러리에서 찾지 못한 경우 파일 시스템에서 직접 삭제 시도
+      try {
+        final file = File(videoPath);
+        if (await file.exists()) {
+          await file.delete();
+          return true;
+        }
+      } catch (e) {
+        print('파일 직접 삭제 실패: $videoPath, 오류: $e');
+      }
+
+      return false;
+    } catch (e) {
+      print('비디오 삭제 실패: $e');
+      return false;
+    }
+  }
+
   /// 로컬 파일 삭제 (메모리 최적화)
   Future<void> deleteLocalFiles(
     List<Attempt> attemptsToDelete,

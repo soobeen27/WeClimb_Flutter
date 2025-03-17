@@ -1,59 +1,87 @@
 import 'package:flutter/material.dart';
-import 'package:camera/camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:camera_practice/main.dart';
+import 'package:camera/camera.dart';
+import 'package:camera_practice/viewmodels/camera_view_model.dart';
+import 'package:camera_practice/main.dart'; // cameraViewModelProvider를 위해 추가
 
 /// 카메라 미리보기 위젯
 class CameraPreviewWidget extends ConsumerWidget {
-  final CameraController controller;
-  final Future<void>? initializeControllerFuture;
+  final double topPadding;
+  final double bottomPadding;
+  final double titleFontSize;
+  final CameraViewModel? viewModel; // 하위 호환성을 위해 옵션으로 유지
 
   const CameraPreviewWidget({
     super.key,
-    required this.controller,
-    required this.initializeControllerFuture,
+    this.viewModel,
+    required this.topPadding,
+    required this.bottomPadding,
+    required this.titleFontSize,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return FutureBuilder<void>(
-      future: initializeControllerFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.done) {
-          return Container(
-            width: double.infinity,
-            height: double.infinity,
-            color: Colors.black,
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: 9 / 16, // 16:9 비율 고정
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: CameraPreview(
-                    controller,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        // 에러 발생 시 재설정 버튼
-                        if (controller.value.hasError) {
-                          return _buildErrorWidget(context, ref);
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-                  ),
-                ),
+    // 전달된 viewModel이 없으면 Riverpod에서 가져옴
+    final CameraViewModel model =
+        viewModel ?? ref.watch(cameraViewModelProvider);
+
+    // 카메라 컨트롤러가 초기화되지 않았으면 로딩 표시
+    if (!model.cameraController.value.isInitialized) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 16),
+            Text(
+              '카메라 초기화 중...',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: titleFontSize * 0.8,
               ),
             ),
-          );
-        } else {
-          return const Center(child: CircularProgressIndicator());
-        }
-      },
+          ],
+        ),
+      );
+    }
+
+    // 카메라 오류 발생 시 에러 위젯 표시
+    if (model.cameraController.value.hasError) {
+      return _buildErrorWidget(context, model);
+    }
+
+    return Positioned.fill(
+      top: topPadding,
+      bottom: bottomPadding,
+      child: Center(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.3),
+              width: 1,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: AspectRatio(
+              aspectRatio: model.aspectRatioValue,
+              child: CameraPreview(
+                model.cameraController,
+                // LayoutBuilder 제거하여 불필요한 리빌드 방지
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
   /// 카메라 오류 발생 시 표시할 위젯
-  Widget _buildErrorWidget(BuildContext context, WidgetRef ref) {
+  Widget _buildErrorWidget(
+    BuildContext context,
+    CameraViewModel model,
+  ) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -64,11 +92,11 @@ class CameraPreviewWidget extends ConsumerWidget {
             size: 48,
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             '카메라 오류가 발생했습니다.',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 18,
+              fontSize: titleFontSize,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -76,17 +104,56 @@ class CameraPreviewWidget extends ConsumerWidget {
           ElevatedButton(
             onPressed: () async {
               try {
-                final viewModel = ref.read(
-                  cameraViewModelProvider.notifier,
+                // 프로그레스 다이얼로그 표시
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder:
+                      (context) => const AlertDialog(
+                        backgroundColor: Colors.black87,
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              '카메라 초기화 중...',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
                 );
-                await viewModel.initialize();
+
+                // 초기화 시도 (타임아웃 설정)
+                await model.initialize().timeout(
+                  const Duration(seconds: 10),
+                  onTimeout: () {
+                    throw Exception('카메라 초기화 시간 초과');
+                  },
+                );
+
+                // 다이얼로그 닫기
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                }
               } catch (e) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('카메라를 초기화할 수 없습니다. 앱을 재시작해보세요.'),
-                    duration: Duration(seconds: 5),
-                  ),
-                );
+                // 다이얼로그 닫기
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                }
+
+                // 에러 메시지 표시
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('카메라 초기화 실패: $e'),
+                      duration: const Duration(seconds: 5),
+                    ),
+                  );
+                }
               }
             },
             style: ElevatedButton.styleFrom(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -16,12 +17,19 @@ class VideoPlayerViewModel extends ChangeNotifier {
 
   Future<void> _initializeController() async {
     try {
-      await _controller.initialize();
+      print('비디오 플레이어 초기화 시작');
+      await _controller.initialize().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('비디오 플레이어 초기화 시간 초과'),
+      );
       _controller.play();
       _isInitialized = true;
+      print('비디오 플레이어 초기화 완료');
       notifyListeners();
     } catch (e) {
       print('비디오 컨트롤러 초기화 실패: $e');
+      _isInitialized = false;
+      notifyListeners();
     }
   }
 

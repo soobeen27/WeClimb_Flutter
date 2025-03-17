@@ -47,81 +47,31 @@ class ProblemListViewModel extends ChangeNotifier {
   }
 
   /// 영상 정리 - 완등된 문제는 마지막 시도만 남기고, 미완등 문제는 전부 삭제
-  Future<int> deleteUncompletedVideos() async {
-    if (_problems.isEmpty) return 0;
+  Future<int> cleanupVideos() async {
+    int deletedCount = 0;
 
-    // 삭제할 시도 목록
-    final List<Attempt> attemptsToDelete = [];
-
-    // 업데이트할 문제 목록: 완등된 문제와 미완등 문제 분리
-    final List<BoulderProblem> completedProblemsToUpdate = [];
-    final List<BoulderProblem> uncompletedProblemsToRemove = [];
-
-    // 1. 완등된 문제: 마지막 시도를 제외한 모든 이전 시도 삭제
+    // 완등된 문제 처리 - 마지막 시도만 남기고 나머지 삭제
     for (final problem in completedProblems) {
       if (problem.attempts.length > 1) {
-        // 마지막 시도(가장 최근 시도)를 제외한 모든 시도 추가
-        attemptsToDelete.addAll(problem.attempts.sublist(1));
-        completedProblemsToUpdate.add(problem);
-      }
-    }
-
-    // 2. 미완등 문제: 모든 시도 삭제
-    for (final problem in uncompletedProblems) {
-      if (problem.attempts.isNotEmpty) {
-        // 모든 시도를 삭제 목록에 추가
-        for (final attempt in problem.attempts) {
-          if (!attemptsToDelete.contains(attempt)) {
-            attemptsToDelete.add(attempt);
-          }
-        }
-        uncompletedProblemsToRemove.add(problem);
-      }
-    }
-
-    if (attemptsToDelete.isEmpty) return 0;
-
-    int deletedCount = attemptsToDelete.length;
-
-    // 삭제 전 디버그 출력
-    print('삭제 대상 시도 수: ${attemptsToDelete.length}');
-    print('완등된 문제 중 정리할 문제 수: ${completedProblemsToUpdate.length}');
-    print('미완등 문제 중 제거할 문제 수: ${uncompletedProblemsToRemove.length}');
-
-    try {
-      // 갤러리에서 비디오 삭제
-      bool galleryDeleteResult = await _galleryService
-          .deleteVideosFromGallery(attemptsToDelete);
-      print('갤러리 삭제 결과: $galleryDeleteResult');
-
-      // 로컬 파일 삭제 (썸네일 포함)
-      await _galleryService.deleteLocalFiles(attemptsToDelete);
-
-      // 완등된 문제는 마지막 시도만 남기고 나머지 제거
-      for (final problem in completedProblemsToUpdate) {
-        final index = _problems.indexOf(problem);
-        if (index >= 0) {
-          final updatedProblem = problem.copyWith(
-            attempts: [problem.attempts.first], // 첫 번째 요소가 가장 최근 시도
+        // 첫 번째 시도(가장 최근)를 제외한 모든 시도 삭제
+        for (int i = 1; i < problem.attempts.length; i++) {
+          await _galleryService.deleteVideo(
+            problem.attempts[i].videoPath,
           );
-          _problems[index] = updatedProblem;
+          deletedCount++;
         }
       }
-
-      // 미완등 문제는 목록에서 제거
-      for (final problem in uncompletedProblemsToRemove) {
-        _problems.remove(problem);
-      }
-
-      // 임시 파일 정리
-      await _galleryService.cleanupTemporaryFiles();
-
-      notifyListeners();
-      return deletedCount;
-    } catch (e) {
-      print('영상 정리 실패: $e');
-      return 0;
     }
+
+    // 미완등 문제 처리 - 모든 시도 삭제
+    for (final problem in uncompletedProblems) {
+      for (final attempt in problem.attempts) {
+        await _galleryService.deleteVideo(attempt.videoPath);
+        deletedCount++;
+      }
+    }
+
+    return deletedCount;
   }
 
   /// 완등 상태 토글 (UI에서 사용하지 않지만 내부 로직용으로 유지)
