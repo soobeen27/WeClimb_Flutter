@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:weclimbRevive/firebase_options.dart';
 import 'package:weclimbRevive/models/boulder_problem.dart';
 import 'package:weclimbRevive/services/camera_service.dart';
 import 'package:weclimbRevive/services/gallery_service.dart';
@@ -73,7 +74,9 @@ void main() async {
     print('Flutter 엔진 초기화 완료');
 
     // Firebase 초기화
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
     print('Firebase 초기화 완료');
 
     // 카메라 초기화 - 에러 핸들링 추가
