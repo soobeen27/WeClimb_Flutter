@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:camera/camera.dart';
 import 'dart:async';
 import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
 import 'package:weclimbRevive/views/problem_list_screen.dart';

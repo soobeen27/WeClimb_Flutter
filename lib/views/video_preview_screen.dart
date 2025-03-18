@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io' show Platform;
-import 'package:weclimbRevive/viewmodels/video_player_view_model.dart';
 import 'package:weclimbRevive/main.dart';
 import 'package:video_player/video_player.dart';
 

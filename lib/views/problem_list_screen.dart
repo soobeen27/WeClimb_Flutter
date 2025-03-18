@@ -112,8 +112,9 @@ class _ProblemListView extends ConsumerWidget {
         addAutomaticKeepAlives: false, // 자동 유지 비활성화 (메모리 최적화)
         itemBuilder: (context, index) {
           final problem = viewModel.problems[index];
-          if (problem.attempts.isEmpty)
+          if (problem.attempts.isEmpty) {
             return emptySizedBox; // 시도가 없는 문제는 표시하지 않음
+          }
 
           final latestAttempt = problem.attempts.first;
 

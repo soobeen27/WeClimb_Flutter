@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
-import 'package:camera_practice/models/climbing_session.dart';
-import 'package:camera_practice/constants/app_constants.dart';
+import 'package:weclimbRevive/models/climbing_session.dart';
+import 'package:weclimbRevive/constants/app_constants.dart';
 
 class SessionStorageService {
   // 파일 경로 가져오기

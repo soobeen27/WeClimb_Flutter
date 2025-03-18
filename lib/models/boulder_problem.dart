@@ -1,4 +1,4 @@
-import 'package:camera_practice/models/attempt.dart';
+import 'package:weclimbRevive/models/attempt.dart';
 
 class BoulderProblem {
   final String id;
