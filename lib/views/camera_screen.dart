@@ -3,15 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
 import 'dart:async';
-import 'package:camera_practice/viewmodels/camera_view_model.dart';
-import 'package:camera_practice/views/problem_list_screen.dart';
-import 'package:camera_practice/constants/app_constants.dart';
-import 'package:camera_practice/constants/color_constants.dart';
-import 'package:camera_practice/widgets/filter_buttons.dart';
-import 'package:camera_practice/widgets/camera_preview_widget.dart';
-import 'package:camera_practice/widgets/dialogs.dart';
-import 'package:camera_practice/utils/format_utils.dart';
-import 'package:camera_practice/main.dart'; // cameraViewModelProvider를 가져오기 위해 추가
+import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
+import 'package:weclimbRevive/views/problem_list_screen.dart';
+import 'package:weclimbRevive/constants/app_constants.dart';
+import 'package:weclimbRevive/constants/color_constants.dart';
+import 'package:weclimbRevive/widgets/filter_buttons.dart';
+import 'package:weclimbRevive/widgets/camera_preview_widget.dart';
+import 'package:weclimbRevive/widgets/dialogs.dart';
+import 'package:weclimbRevive/utils/format_utils.dart';
+import 'package:weclimbRevive/main.dart'; // cameraViewModelProvider를 가져오기 위해 추가
 
 class CameraScreen extends ConsumerStatefulWidget {
   const CameraScreen({super.key});

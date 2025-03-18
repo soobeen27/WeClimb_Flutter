@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
-import 'package:camera_practice/models/boulder_problem.dart';
-import 'package:camera_practice/services/camera_service.dart';
-import 'package:camera_practice/services/gallery_service.dart';
-import 'package:camera_practice/services/permission_service.dart';
-import 'package:camera_practice/viewmodels/camera_view_model.dart';
-import 'package:camera_practice/viewmodels/problem_list_view_model.dart';
-import 'package:camera_practice/viewmodels/video_player_view_model.dart';
-import 'package:camera_practice/views/camera_screen.dart';
+import 'package:weclimbRevive/models/boulder_problem.dart';
+import 'package:weclimbRevive/services/camera_service.dart';
+import 'package:weclimbRevive/services/gallery_service.dart';
+import 'package:weclimbRevive/services/permission_service.dart';
+import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
+import 'package:weclimbRevive/viewmodels/problem_list_view_model.dart';
+import 'package:weclimbRevive/viewmodels/video_player_view_model.dart';
+import 'package:weclimbRevive/views/camera_screen.dart';
 
 // Riverpod 서비스 프로바이더
 final cameraServiceProvider = Provider<CameraService>(

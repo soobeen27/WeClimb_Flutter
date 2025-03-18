@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:camera_practice/models/boulder_problem.dart';
-import 'package:camera_practice/models/attempt.dart';
-import 'package:camera_practice/views/video_preview_screen.dart';
+import 'package:weclimbRevive/models/boulder_problem.dart';
+import 'package:weclimbRevive/models/attempt.dart';
+import 'package:weclimbRevive/views/video_preview_screen.dart';
 
 class ProblemDetailScreen extends StatelessWidget {
   final BoulderProblem problem;
