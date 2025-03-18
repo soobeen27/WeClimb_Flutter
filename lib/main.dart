@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:weclimbRevive/models/boulder_problem.dart';
 import 'package:weclimbRevive/services/camera_service.dart';
 import 'package:weclimbRevive/services/gallery_service.dart';
 import 'package:weclimbRevive/services/permission_service.dart';
+import 'package:weclimbRevive/services/firebase_service.dart';
 import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
 import 'package:weclimbRevive/viewmodels/problem_list_view_model.dart';
 import 'package:weclimbRevive/viewmodels/video_player_view_model.dart';
@@ -20,6 +22,9 @@ final galleryServiceProvider = Provider<GalleryService>(
 );
 final permissionServiceProvider = Provider<PermissionService>(
   (ref) => PermissionService(),
+);
+final firebaseServiceProvider = Provider<FirebaseService>(
+  (ref) => FirebaseService(),
 );
 
 // ViewModel 프로바이더
@@ -66,6 +71,10 @@ void main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
     print('Flutter 엔진 초기화 완료');
+
+    // Firebase 초기화
+    await Firebase.initializeApp();
+    print('Firebase 초기화 완료');
 
     // 카메라 초기화 - 에러 핸들링 추가
     final cameras = await availableCameras().timeout(

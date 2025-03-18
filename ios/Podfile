@@ -28,7 +28,8 @@ require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelpe
 flutter_ios_podfile_setup
 
 target 'Runner' do
-  use_frameworks! :linkage => :static
+  use_frameworks!
+  use_modular_headers!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
   target 'RunnerTests' do
@@ -39,8 +40,15 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    
+    # Firebase 설정 추가
     target.build_configurations.each do |config|
-      config.build_settings['ENABLE_BITCODE'] = 'NO' # 이 줄 추가
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '12.0'
+      # Firebase 분석 추가 설정
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [
+        '$(inherited)',
+        # Firebase 설정이 필요한 경우 여기에 추가
+      ]
     end
   end
 end
