@@ -11,11 +11,11 @@
     <uses-feature android:name="android.hardware.camera.autofocus" />
     
     <application
-        android:label="암장 클라이머"
+        android:label="WeClimb Camera"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
-            android:name=".MainActivity"
+            android:name="com.example.weclimbrevive.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
