@@ -38,28 +38,40 @@ target 'Runner' do
 end
 
 post_install do |installer|
+  # 모든 Pod 타겟 순회
   installer.pods_project.targets.each do |target|
+    # Flutter에 의해 추가된 표준 빌드 설정 적용
     flutter_additional_ios_build_settings(target)
     
+    # 모든 빌드 설정에 적용
     target.build_configurations.each do |config|
       # 기본 iOS 설정
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '12.0'
       config.build_settings['ENABLE_BITCODE'] = 'NO'
       
       # '-G' 옵션 오류 해결을 위한 설정
-      config.build_settings['OTHER_CFLAGS'] ||= ['$(inherited)']
+      if config.build_settings['COMPILER_INDEX_STORE_ENABLE'] == 'YES'
+        config.build_settings['COMPILER_INDEX_STORE_ENABLE'] = 'NO'
+      end
+      
+      # GCC 최적화 레벨 조정
+      config.build_settings.delete('GCC_OPTIMIZATION_LEVEL')
+      
+      # 다른 컴파일러 플래그 설정
+      if config.build_settings['OTHER_CFLAGS'].nil?
+        config.build_settings['OTHER_CFLAGS'] = ['$(inherited)']
+      end
+      
+      # 특정 컴파일러 경고 비활성화
       config.build_settings['OTHER_CFLAGS'] << '-Wno-comma'
       config.build_settings['OTHER_CFLAGS'] << '-Wno-shorten-64-to-32'
       
-      # 최적화 레벨 변경 (문제의 -G 옵션과 관련됨)
-      config.build_settings.delete('GCC_OPTIMIZATION_LEVEL')
-      
-      # Xcode 14 이상에서 추가 설정
+      # Xcode 14+ 관련 설정
       config.build_settings['DEAD_CODE_STRIPPING'] = 'YES'
       config.build_settings['CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER'] = 'NO'
       
-      # Pods에만 적용되는 설정
-      if target.respond_to?(:product_type) and target.product_type == "com.apple.product-type.bundle"
+      # 추가적인 설정 조정
+      if target.respond_to?(:product_type) && target.product_type == "com.apple.product-type.bundle"
         target.build_configurations.each do |config|
           config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
         end
