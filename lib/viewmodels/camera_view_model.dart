@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
-import 'package:camera_practice/models/attempt.dart';
-import 'package:camera_practice/models/boulder_problem.dart';
-import 'package:camera_practice/services/camera_service.dart';
-import 'package:camera_practice/services/gallery_service.dart';
-import 'package:camera_practice/services/permission_service.dart';
-import 'package:camera_practice/constants/app_constants.dart';
+import 'package:weclimbRevive/models/attempt.dart';
+import 'package:weclimbRevive/models/boulder_problem.dart';
+import 'package:weclimbRevive/services/camera_service.dart';
+import 'package:weclimbRevive/services/gallery_service.dart';
+import 'package:weclimbRevive/services/permission_service.dart';
+import 'package:weclimbRevive/constants/app_constants.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraService _cameraService;

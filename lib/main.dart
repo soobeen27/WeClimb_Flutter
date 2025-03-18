@@ -10,6 +10,8 @@ import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
 import 'package:weclimbRevive/viewmodels/problem_list_view_model.dart';
 import 'package:weclimbRevive/viewmodels/video_player_view_model.dart';
 import 'package:weclimbRevive/views/camera_screen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
 // Riverpod 서비스 프로바이더
 final cameraServiceProvider = Provider<CameraService>(
@@ -61,62 +63,26 @@ final videoPlayerViewModelProvider =
       return VideoPlayerViewModel(videoPath);
     });
 
+List<CameraDescription>? cameras;
+
 void main() async {
-  // Flutter 엔진 초기화 및 오류 처리
+  WidgetsFlutterBinding.ensureInitialized();
+
   try {
-    WidgetsFlutterBinding.ensureInitialized();
-    print('Flutter 엔진 초기화 완료');
-
-    // 카메라 초기화 - 에러 핸들링 추가
-    final cameras = await availableCameras().timeout(
-      const Duration(seconds: 10),
-      onTimeout: () {
-        print('카메라 감지 시간 초과');
-        throw TimeoutException('카메라를 감지하는 데 시간이 너무 오래 걸립니다');
-      },
+    // Firebase 초기화
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
     );
-    print('감지된 카메라: ${cameras.length}개');
-
-    // Riverpod 스코프로 앱 실행
-    runApp(ProviderScope(child: MyApp(cameras: cameras)));
-    print('앱 시작됨');
+    print('Firebase 초기화 성공');
   } catch (e) {
-    // 앱 시작 실패 시 오류 화면 표시
-    print('앱 초기화 오류: $e');
-    runApp(
-      MaterialApp(
-        home: Scaffold(
-          backgroundColor: Colors.black,
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  color: Colors.red,
-                  size: 60,
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  '앱 초기화 오류',
-                  style: TextStyle(color: Colors.white, fontSize: 18),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '$e',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    print('Firebase 초기화 실패: $e');
+    // Firebase 초기화 실패해도 앱은 계속 실행
   }
+
+  // 사용 가능한 카메라 가져오기
+  cameras = await availableCameras();
+
+  runApp(ProviderScope(child: MyApp(cameras: cameras!)));
 }
 
 class MyApp extends ConsumerWidget {
