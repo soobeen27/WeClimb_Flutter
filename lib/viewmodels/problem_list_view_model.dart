@@ -49,26 +49,26 @@ class ProblemListViewModel extends ChangeNotifier {
   /// 영상 정리 - 완등된 문제는 마지막 시도만 남기고, 미완등 문제는 전부 삭제
   Future<int> cleanupVideos() async {
     int deletedCount = 0;
+    List<Attempt> attemptsToDelete = [];
 
-    // 완등된 문제 처리 - 마지막 시도만 남기고 나머지 삭제
+    // 완등된 문제 처리 - 마지막 시도만 남기고 나머지 시도 수집
     for (final problem in completedProblems) {
       if (problem.attempts.length > 1) {
-        // 첫 번째 시도(가장 최근)를 제외한 모든 시도 삭제
-        for (int i = 1; i < problem.attempts.length; i++) {
-          await _galleryService.deleteVideo(
-            problem.attempts[i].videoPath,
-          );
-          deletedCount++;
-        }
+        // 첫 번째 시도(가장 최근)를 제외한 모든 시도 수집
+        attemptsToDelete.addAll(problem.attempts.sublist(1));
+        deletedCount += problem.attempts.length - 1;
       }
     }
 
-    // 미완등 문제 처리 - 모든 시도 삭제
+    // 미완등 문제 처리 - 모든 시도 수집
     for (final problem in uncompletedProblems) {
-      for (final attempt in problem.attempts) {
-        await _galleryService.deleteVideo(attempt.videoPath);
-        deletedCount++;
-      }
+      attemptsToDelete.addAll(problem.attempts);
+      deletedCount += problem.attempts.length;
+    }
+
+    // 수집된 모든 시도 영상을 한 번에 삭제
+    if (attemptsToDelete.isNotEmpty) {
+      await _galleryService.deleteVideosFromGallery(attemptsToDelete);
     }
 
     return deletedCount;

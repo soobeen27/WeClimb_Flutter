@@ -268,14 +268,19 @@ class ProblemDetailScreen extends StatelessWidget {
     double subtitleFontSize,
     double bodyFontSize,
   ) {
+    // 시도 목록을 역순으로 변환
+    final reversedAttempts = problem.attempts.reversed.toList();
+
     return ListView.builder(
-      itemCount: problem.attempts.length,
+      itemCount: reversedAttempts.length,
       itemBuilder: (context, index) {
-        final attempt = problem.attempts[index];
+        final attempt = reversedAttempts[index];
+        // 시도 번호는 원래 순서대로 유지 (전체 길이 - 역순 인덱스)
+        final attemptNumber = problem.attempts.length - index;
         return _buildAttemptItem(
           context,
           attempt,
-          index + 1,
+          attemptNumber,
           padding,
           smallPadding,
           thumbnailSize,

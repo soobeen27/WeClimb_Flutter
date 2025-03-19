@@ -219,7 +219,7 @@ class CameraViewModel extends ChangeNotifier {
         // 가장 최근 문제에 시도 추가
         final problem = _problems.first;
         final updatedProblem = problem.copyWith(
-          attempts: [attempt, ...problem.attempts],
+          attempts: [...problem.attempts, attempt],
         );
         _problems[0] = updatedProblem;
       } else {

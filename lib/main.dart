@@ -55,11 +55,9 @@ final problemListViewModelProvider =
     });
 
 // VideoPlayerViewModel 프로바이더
-final videoPlayerViewModelProvider =
-    ChangeNotifierProvider.family<VideoPlayerViewModel, String>((
-      ref,
-      videoPath,
-    ) {
+final videoPlayerViewModelProvider = ChangeNotifierProvider
+    .autoDispose
+    .family<VideoPlayerViewModel, String>((ref, videoPath) {
       return VideoPlayerViewModel(videoPath);
     });
 

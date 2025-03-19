@@ -52,9 +52,19 @@ class VideoPlayerViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // 리소스 정리를 위한 메소드
+  void cleanup() {
+    if (_controller.value.isPlaying) {
+      _controller.pause();
+    }
+    _controller.dispose();
+    _isInitialized = false;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
-    _controller.dispose();
+    cleanup();
     super.dispose();
   }
 }
