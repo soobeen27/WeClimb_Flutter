@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/constants/color_constants.dart';
+import 'package:weclimbRevive/core/constants/color_constants.dart';
 
 /// 색상 선택 다이얼로그 (난이도 및 홀드 색상 선택)
 Future<void> showColorSelectionDialog({

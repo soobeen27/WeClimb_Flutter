@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/models/attempt.dart';
-import 'package:weclimbRevive/models/boulder_problem.dart';
-import 'package:weclimbRevive/services/camera_service.dart';
-import 'package:weclimbRevive/services/gallery_service.dart';
-import 'package:weclimbRevive/services/permission_service.dart';
-import 'package:weclimbRevive/constants/app_constants.dart';
+import 'package:weclimbRevive/domain/entities/attempt.dart';
+import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
+import 'package:weclimbRevive/data/datasources/camera_service.dart';
+import 'package:weclimbRevive/data/datasources/gallery_service.dart';
+import 'package:weclimbRevive/data/datasources/permission_service.dart';
+import 'package:weclimbRevive/core/constants/app_constants.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraService _cameraService;
@@ -84,14 +84,19 @@ class CameraViewModel extends ChangeNotifier {
     }
 
     _isInitializing = true;
+    notifyListeners(); // UI에 초기화 중임을 알림
 
     try {
       print('카메라 뷰모델 초기화 시작');
 
-      // 1. 메모리 최적화 및 캐시 정리
+      // 1. 권한 요청 먼저 수행 (권한이 없으면 초기화 시도 자체가 실패할 수 있음)
+      await _requestPermissions();
+      print('권한 요청 완료');
+
+      // 2. 메모리 최적화 및 캐시 정리
       await _galleryService.cleanupTemporaryFiles();
 
-      // 2. 카메라 서비스 초기화 - 최대 3번까지 재시도
+      // 3. 카메라 서비스 초기화 - 최대 3번까지 재시도
       int retryCount = 0;
       bool initialized = false;
 
@@ -100,7 +105,7 @@ class CameraViewModel extends ChangeNotifier {
           _initializeControllerFuture = _cameraService
               .initialize()
               .timeout(
-                const Duration(seconds: 15),
+                const Duration(seconds: 20), // 타임아웃 시간 증가
                 onTimeout:
                     () => throw TimeoutException('카메라 초기화 시간 초과'),
               );
@@ -112,28 +117,30 @@ class CameraViewModel extends ChangeNotifier {
         } catch (e) {
           retryCount++;
           print('카메라 초기화 실패 ($retryCount/3): $e');
+          
           if (retryCount >= 3) {
             rethrow;
           }
-          // 잠시 대기 후 재시도
-          await Future.delayed(const Duration(milliseconds: 500));
+          
+          // 오래된 iOS 디바이스에서는 더 오래 기다림
+          await Future.delayed(const Duration(seconds: 2));
         }
       }
-
-      // 3. 권한 요청
-      await _requestPermissions();
-      print('권한 요청 완료');
 
       // 4. 설정 초기화
       resetSettings();
       print('카메라 뷰모델 초기화 완료');
 
       _isInitialized = true;
+      notifyListeners(); // UI에 초기화 완료를 알림
     } catch (e) {
       print('카메라 초기화 오류: $e');
       _isInitializing = false;
       _isInitialized = false;
+      notifyListeners(); // UI에 초기화 실패를 알림
       rethrow; // 오류를 상위로 전파
+    } finally {
+      _isInitializing = false;
     }
   }
 

@@ -2,9 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:weclimbRevive/models/climbing_session.dart';
-import 'package:weclimbRevive/services/session_storage_service.dart';
-import 'package:weclimbRevive/constants/app_constants.dart';
+import 'package:weclimbRevive/domain/entities/climbing_session.dart';
+import 'package:weclimbRevive/data/datasources/session_storage_service.dart';
+import 'package:weclimbRevive/core/constants/app_constants.dart';
 
 class ClimbingHistoryScreen extends StatefulWidget {
   const ClimbingHistoryScreen({super.key});

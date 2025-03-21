@@ -3,13 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
 import 'dart:async';
-import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
-import 'package:weclimbRevive/views/problem_list_screen.dart';
-import 'package:weclimbRevive/constants/app_constants.dart';
-import 'package:weclimbRevive/constants/color_constants.dart';
-import 'package:weclimbRevive/widgets/filter_buttons.dart';
-import 'package:weclimbRevive/widgets/camera_preview_widget.dart';
-import 'package:weclimbRevive/widgets/dialogs.dart';
+import 'package:weclimbRevive/presentation/viewmodels/camera_view_model.dart';
+import 'package:weclimbRevive/presentation/pages/problem_list_screen.dart';
+import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:weclimbRevive/core/constants/color_constants.dart';
+import 'package:weclimbRevive/presentation/widgets/filter_buttons.dart';
+import 'package:weclimbRevive/presentation/widgets/camera_preview_widget.dart';
+import 'package:weclimbRevive/presentation/widgets/dialogs.dart';
 import 'package:weclimbRevive/utils/format_utils.dart';
 import 'package:weclimbRevive/main.dart'; // cameraViewModelProvider를 가져오기 위해 추가
 

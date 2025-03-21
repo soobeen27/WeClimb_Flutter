@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/models/boulder_problem.dart';
-import 'package:weclimbRevive/services/camera_service.dart';
-import 'package:weclimbRevive/services/gallery_service.dart';
-import 'package:weclimbRevive/services/permission_service.dart';
-import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
-import 'package:weclimbRevive/viewmodels/problem_list_view_model.dart';
-import 'package:weclimbRevive/viewmodels/video_player_view_model.dart';
-import 'package:weclimbRevive/views/camera_screen.dart';
+import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
+import 'package:weclimbRevive/data/datasources/camera_service.dart';
+import 'package:weclimbRevive/data/datasources/gallery_service.dart';
+import 'package:weclimbRevive/data/datasources/permission_service.dart';
+import 'package:weclimbRevive/presentation/viewmodels/camera_view_model.dart';
+import 'package:weclimbRevive/presentation/viewmodels/problem_list_view_model.dart';
+import 'package:weclimbRevive/presentation/viewmodels/video_player_view_model.dart';
+import 'package:weclimbRevive/presentation/pages/camera_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
@@ -119,94 +119,149 @@ class CameraInitializer extends StatefulWidget {
   State<CameraInitializer> createState() => _CameraInitializerState();
 }
 
-class _CameraInitializerState extends State<CameraInitializer> {
-  late Future<void> _initializeFuture;
+class _CameraInitializerState extends State<CameraInitializer> with WidgetsBindingObserver {
+  bool _isInitialized = false;
+  String? _error;
+  int _retryCount = 0;
+  final int _maxRetries = 3;
 
   @override
   void initState() {
     super.initState();
-    final viewModel = widget.ref.read(cameraViewModelProvider);
-    // initState에서 한 번만 초기화 시작
-    _initializeFuture = viewModel.initialize();
+    WidgetsBinding.instance.addObserver(this);
+    _initializeCamera();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 앱이 foreground로 돌아오면 필요시 카메라 초기화 다시 시도
+    if (state == AppLifecycleState.resumed && !_isInitialized && _error != null) {
+      _error = null;
+      _initializeCamera();
+    }
+  }
+
+  Future<void> _initializeCamera() async {
+    try {
+      if (_retryCount >= _maxRetries) {
+        setState(() {
+          _error = "카메라 초기화에 여러 번 실패했습니다. 앱을 다시 시작해주세요.";
+        });
+        return;
+      }
+
+      // 초기화 전에 잠시 대기 (이전 시도 후 리소스 정리를 위해)
+      if (_retryCount > 0) {
+        await Future.delayed(Duration(seconds: 2));
+      }
+
+      final viewModel = widget.ref.read(cameraViewModelProvider);
+      
+      // 초기화 작업을 별도의 isolate나 compute로 분리할 수 없어
+      // 대신 더 긴 타임아웃으로 실행
+      await viewModel.initialize().timeout(Duration(seconds: 30), onTimeout: () {
+        throw TimeoutException('카메라 초기화 시간이 너무 오래 걸립니다.');
+      });
+
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      _retryCount++;
+      print('카메라 초기화 오류 (시도 $_retryCount/$_maxRetries): $e');
+      
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: _initializeFuture,
-      builder: (context, snapshot) {
-        // 오류 발생 시 처리
-        if (snapshot.hasError) {
-          return Scaffold(
-            backgroundColor: Colors.black,
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    color: Colors.red,
-                    size: 60,
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    '카메라 초기화 오류',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${snapshot.error}',
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () {
-                      setState(() {
-                        final viewModel = widget.ref.read(
-                          cameraViewModelProvider,
-                        );
-                        // 다시 시도 버튼 클릭 시 초기화 재시작
-                        _initializeFuture = viewModel.initialize();
-                      });
-                    },
-                    child: const Text('다시 시도'),
-                  ),
-                ],
+    if (_error != null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: Colors.red,
+                size: 60,
               ),
-            ),
-          );
-        }
-
-        // 연결 상태가 완료되면 카메라 화면 표시
-        if (snapshot.connectionState == ConnectionState.done) {
-          return const CameraScreen();
-        }
-
-        // 로딩 중 화면 표시
-        return Scaffold(
-          backgroundColor: Colors.black,
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(color: Colors.white),
-                const SizedBox(height: 16),
-                Text(
-                  '카메라 초기화 중...',
-                  style: TextStyle(color: Colors.white, fontSize: 16),
+              const SizedBox(height: 16),
+              const Text(
+                '카메라 초기화 오류',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _error = null;
+                  });
+                  _initializeCamera();
+                },
+                child: const Text('다시 시도'),
+              ),
+            ],
           ),
-        );
-      },
-    );
+        ),
+      );
+    }
+
+    if (!_isInitialized) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircularProgressIndicator(color: Colors.white),
+              const SizedBox(height: 16),
+              const Text(
+                '카메라 초기화 중...',
+                style: TextStyle(color: Colors.white, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              if (_retryCount > 0)
+                Text(
+                  '초기화 시도 중... ($_retryCount/$_maxRetries)',
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return const CameraScreen();
   }
 }

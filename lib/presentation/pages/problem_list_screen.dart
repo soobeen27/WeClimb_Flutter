@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimbRevive/models/boulder_problem.dart';
-import 'package:weclimbRevive/viewmodels/problem_list_view_model.dart';
-import 'package:weclimbRevive/viewmodels/camera_view_model.dart';
-import 'package:weclimbRevive/views/video_preview_screen.dart';
-import 'package:weclimbRevive/views/problem_detail_screen.dart';
-import 'package:weclimbRevive/views/climbing_summary_screen.dart';
-import 'package:weclimbRevive/views/climbing_history_screen.dart';
-import 'package:weclimbRevive/constants/app_constants.dart';
-import 'package:weclimbRevive/constants/color_constants.dart';
+import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
+import 'package:weclimbRevive/presentation/viewmodels/problem_list_view_model.dart';
+import 'package:weclimbRevive/presentation/viewmodels/camera_view_model.dart';
+import 'package:weclimbRevive/presentation/pages/video_preview_screen.dart';
+import 'package:weclimbRevive/presentation/pages/problem_detail_screen.dart';
+import 'package:weclimbRevive/presentation/pages/climbing_summary_screen.dart';
+import 'package:weclimbRevive/presentation/pages/climbing_history_screen.dart';
+import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:weclimbRevive/core/constants/color_constants.dart';
 import 'package:weclimbRevive/main.dart';
 
 class ProblemListScreen extends ConsumerWidget {

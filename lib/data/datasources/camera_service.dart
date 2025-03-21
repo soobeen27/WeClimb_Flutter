@@ -28,35 +28,67 @@ class CameraService {
         print('기존 카메라 컨트롤러 해제됨');
       }
 
-      cameras = await availableCameras();
-      if (cameras == null || cameras!.isEmpty) {
-        throw CameraException(
-          '사용 가능한 카메라 없음',
-          '사용 가능한 카메라를 찾을 수 없습니다.',
-        );
+      // 더 안정적인 카메라 초기화 시도
+      int retryCount = 0;
+      const maxRetries = 3;
+      
+      while (retryCount < maxRetries) {
+        try {
+          cameras = await availableCameras();
+          if (cameras == null || cameras!.isEmpty) {
+            throw CameraException(
+              '사용 가능한 카메라 없음',
+              '사용 가능한 카메라를 찾을 수 없습니다.',
+            );
+          }
+
+          print('사용 가능한 카메라: ${cameras!.length}개');
+
+          // 아이폰 12에서 더 안정적인 결과를 얻기 위해 해상도 조정
+          final resolution = Platform.isIOS ? ResolutionPreset.high : _currentResolution;
+
+          _controller = CameraController(
+            cameras![0],
+            resolution,
+            enableAudio: true,
+            imageFormatGroup: ImageFormatGroup.jpeg,
+          );
+
+          print('카메라 컨트롤러 생성 완료, 초기화 시작');
+
+          await _controller!.initialize().timeout(
+            const Duration(seconds: 15), // 타임아웃 시간 증가
+            onTimeout: () {
+              print('카메라 초기화 시간 초과');
+              throw TimeoutException('카메라 초기화 시간 초과');
+            },
+          );
+
+          print('카메라 초기화 완료');
+          return;
+        } catch (e) {
+          retryCount++;
+          print('카메라 초기화 시도 $retryCount 실패: $e');
+          
+          // 마지막 시도에서도 실패한 경우 예외 발생
+          if (retryCount >= maxRetries) {
+            rethrow;
+          }
+          
+          // 재시도 전 잠시 대기
+          await Future.delayed(Duration(seconds: 1));
+          
+          // 기존 컨트롤러 정리
+          if (_controller != null) {
+            try {
+              await _controller!.dispose();
+            } catch (disposeError) {
+              print('컨트롤러 정리 중 오류: $disposeError');
+            }
+            _controller = null;
+          }
+        }
       }
-
-      print('사용 가능한 카메라: ${cameras!.length}개');
-
-      _controller = CameraController(
-        cameras![0],
-        _currentResolution,
-        enableAudio: true,
-        imageFormatGroup: ImageFormatGroup.jpeg,
-      );
-
-      print('카메라 컨트롤러 생성 완료, 초기화 시작');
-
-      await _controller!.initialize().timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          print('카메라 초기화 시간 초과');
-          throw TimeoutException('카메라 초기화 시간 초과');
-        },
-      );
-
-      print('카메라 초기화 완료');
-      return;
     } catch (e) {
       print('카메라 초기화 오류: $e');
       rethrow; // 오류를 상위로 전파

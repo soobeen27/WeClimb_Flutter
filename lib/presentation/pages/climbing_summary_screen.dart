@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/models/boulder_problem.dart';
-import 'package:weclimbRevive/models/climbing_session.dart';
-import 'package:weclimbRevive/services/session_storage_service.dart';
-import 'package:weclimbRevive/constants/app_constants.dart';
+import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
+import 'package:weclimbRevive/domain/entities/climbing_session.dart';
+import 'package:weclimbRevive/data/datasources/session_storage_service.dart';
+import 'package:weclimbRevive/core/constants/app_constants.dart';
 
 class ClimbingSummaryScreen extends StatefulWidget {
   final List<BoulderProblem> problems;

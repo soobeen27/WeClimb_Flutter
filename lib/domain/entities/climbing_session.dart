@@ -1,4 +1,4 @@
-import 'package:weclimbRevive/models/boulder_problem.dart';
+import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
 
 class ClimbingSession {
   final DateTime date;

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:video_thumbnail/video_thumbnail.dart' as vt;
-import 'package:weclimbRevive/models/attempt.dart';
+import 'package:weclimbRevive/domain/entities/attempt.dart';
 
 class GalleryService {
   // 썸네일 캐시 - 메모리 최적화 (LRU 캐시 구현)
