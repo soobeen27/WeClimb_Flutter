@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
 import 'dart:async';
+import 'package:weclimbRevive/presentation/providers/providers.dart';
 import 'package:weclimbRevive/presentation/viewmodels/camera_view_model.dart';
 import 'package:weclimbRevive/presentation/pages/problem_list_screen.dart';
 import 'package:weclimbRevive/core/constants/app_constants.dart';
@@ -11,10 +12,17 @@ import 'package:weclimbRevive/presentation/widgets/filter_buttons.dart';
 import 'package:weclimbRevive/presentation/widgets/camera_preview_widget.dart';
 import 'package:weclimbRevive/presentation/widgets/dialogs.dart';
 import 'package:weclimbRevive/utils/format_utils.dart';
-import 'package:weclimbRevive/main.dart'; // cameraViewModelProvider를 가져오기 위해 추가
+import 'package:weclimbRevive/domain/entities/climbing_gym.dart';
+import 'package:provider/provider.dart';
+import 'dart:developer' as developer;
 
 class CameraScreen extends ConsumerStatefulWidget {
-  const CameraScreen({super.key});
+  final ClimbingGym selectedGym;
+
+  const CameraScreen({
+    super.key,
+    required this.selectedGym,
+  });
 
   @override
   ConsumerState<CameraScreen> createState() => _CameraScreenState();
@@ -28,7 +36,19 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   @override
   void initState() {
     super.initState();
+    print('CameraScreen - 선택된 암장: ${widget.selectedGym?.name}');
+    print('CameraScreen - 암장 난이도 정보: ${widget.selectedGym?.grades}');
+    
     _setupSystemUI();
+    // 빌드 사이클 이후에 카메라 초기화 및 선택된 암장 설정
+    Future.microtask(() {
+      final viewModel = ref.read(cameraViewModelProvider.notifier);
+      viewModel.initialize();
+      if (widget.selectedGym != null) {
+        print('CameraScreen - ViewModel에 암장 정보 설정');
+        viewModel.setSelectedGym(widget.selectedGym!);
+      }
+    });
   }
 
   /// 시스템 UI 설정
@@ -59,9 +79,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   void _startRecordingTimer() {
     _recordingSeconds = 0;
     _recordingTimer?.cancel();
-    _recordingTimer = Timer.periodic(const Duration(seconds: 1), (
-      timer,
-    ) {
+    _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() {
         _recordingSeconds++;
       });
@@ -77,27 +95,34 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = ref.watch(cameraViewModelProvider);
+    final cameraViewModel = ref.watch(cameraViewModelProvider);
 
     // 녹화 상태가 변경될 때 타이머 시작/정지
-    if (viewModel.isRecording && _recordingTimer == null) {
+    if (cameraViewModel.isRecording && _recordingTimer == null) {
       _startRecordingTimer();
-    } else if (!viewModel.isRecording && _recordingTimer != null) {
+    } else if (!cameraViewModel.isRecording && _recordingTimer != null) {
       _stopRecordingTimer();
     }
 
     return Scaffold(
       backgroundColor: Colors.black,
-      body: FutureBuilder<void>(
-        future: viewModel.initializeControllerFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done) {
-            return _buildCameraUI(context, viewModel);
-          } else {
-            return const Center(child: CircularProgressIndicator());
-          }
-        },
-      ),
+      body: cameraViewModel.isInitialized
+          ? _buildCameraUI(context, cameraViewModel)
+          : const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    color: Colors.white,
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    '카메라 초기화 중...',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 
@@ -113,7 +138,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     // UI 요소 크기 계산
     final topBarHeight = screenHeight * 0.08;
     final captureButtonBottom = screenHeight * 0.09;
-    final statusTextBottom = screenHeight * 0.06;
     final captureButtonSize = screenWidth * 0.15;
     final galleryButtonSize = screenWidth * 0.1;
     final filterButtonWidth = screenWidth * 0.16;
@@ -127,7 +151,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
         CameraPreviewWidget(
           viewModel: viewModel,
           topPadding: topBarHeight,
-          bottomPadding: statusTextBottom + (screenHeight * 0.01),
+          bottomPadding: captureButtonBottom + (screenHeight * 0.02),
           titleFontSize: titleFontSize,
         ),
 
@@ -142,13 +166,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
             screenWidth,
             timerFontSize,
           ),
-
-        // 현재 문제 상태 표시
-        _buildProblemInfoText(
-          viewModel,
-          statusTextBottom,
-          smallFontSize,
-        ),
 
         // 갤러리 버튼 (좌측 하단)
         _buildGalleryButton(
@@ -222,40 +239,6 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               fontSize: timerFontSize,
               fontWeight: FontWeight.bold,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 문제 정보 텍스트
-  Widget _buildProblemInfoText(
-    CameraViewModel viewModel,
-    double statusTextBottom,
-    double smallFontSize,
-  ) {
-    return Positioned(
-      bottom: statusTextBottom,
-      left: 0,
-      right: 0,
-      child: Center(
-        child: Text(
-          viewModel.problems.isNotEmpty
-              ? viewModel.shouldCreateNewProblem
-                  ? '다음 촬영은 새로운 문제로 생성됩니다.'
-                  : '현재 ${viewModel.problems.first.isCompleted ? "[완등]" : "[연습중]"} 문제: ${FormatUtils.getProblemInfo(viewModel.problems.first)} (시도 ${viewModel.problems.first.attempts.length}회)'
-              : '새 문제 촬영 준비',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: smallFontSize,
-            fontWeight: FontWeight.bold,
-            shadows: const [
-              Shadow(
-                blurRadius: 3.0,
-                color: Colors.black,
-                offset: Offset(1.0, 1.0),
-              ),
-            ],
           ),
         ),
       ),
@@ -344,56 +327,48 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       child: Column(
         children: [
           // 난이도 버튼
-          viewModel.currentDifficulty ==
-                  AppConstants.defaultDifficulty
-              ? FilterButton(
-                text: '난이도',
-                onTap:
-                    () => _showDifficultyDialog(context, viewModel),
-                width: filterButtonWidth,
-                fontSize: smallFontSize,
-              )
-              : ColorFilterButton(
-                text: viewModel.currentDifficulty,
-                color: ColorConstants.getDifficultyColor(
-                  viewModel.currentDifficulty,
-                ),
-                onTap:
-                    () => _showDifficultyDialog(context, viewModel),
-                width: filterButtonWidth,
-                fontSize: smallFontSize,
-              ),
+          FilterButton(
+            text: viewModel.currentDifficulty == AppConstants.defaultDifficulty ? '난이도' : '',
+            onTap: () {
+              developer.log('난이도 버튼 클릭 - currentDifficulty: ${viewModel.currentDifficulty}', name: 'CameraScreen');
+              _showDifficultyDialog(context, viewModel);
+            },
+            width: filterButtonWidth,
+            fontSize: smallFontSize,
+            colorChipAsset: viewModel.currentDifficulty == AppConstants.defaultDifficulty 
+              ? null 
+              : (() {
+                  final asset = ColorConstants.getDifficultyChipAsset(viewModel.currentDifficulty);
+                  developer.log('난이도 컬러칩 에셋: $asset (difficulty: ${viewModel.currentDifficulty})', name: 'CameraScreen');
+                  return asset;
+                })(),
+          ),
 
           // 홀드 버튼
-          viewModel.currentHoldColor == AppConstants.defaultHoldColor
-              ? FilterButton(
-                text: '홀드',
-                onTap: () => _showHoldColorDialog(context, viewModel),
-                width: filterButtonWidth,
-                fontSize: smallFontSize,
-              )
-              : ColorFilterButton(
-                text: viewModel.currentHoldColor,
-                color: ColorConstants.getHoldColor(
-                  viewModel.currentHoldColor,
-                ),
-                onTap: () => _showHoldColorDialog(context, viewModel),
-                width: filterButtonWidth,
-                fontSize: smallFontSize,
-              ),
+          FilterButton(
+            text: viewModel.currentHoldColor == AppConstants.defaultHoldColor ? '홀드' : '',
+            onTap: () {
+              developer.log('홀드 버튼 클릭 - currentHoldColor: ${viewModel.currentHoldColor}', name: 'CameraScreen');
+              _showHoldColorDialog(context, viewModel);
+            },
+            width: filterButtonWidth,
+            fontSize: smallFontSize,
+            colorChipAsset: viewModel.currentHoldColor == AppConstants.defaultHoldColor 
+              ? null 
+              : (() {
+                  final asset = ColorConstants.getHoldChipAsset(viewModel.currentHoldColor);
+                  developer.log('홀드 컬러칩 에셋: $asset (holdColor: ${viewModel.currentHoldColor})', name: 'CameraScreen');
+                  return asset;
+                })(),
+          ),
 
           // 완등 버튼
           FilterButton(
             text: '완등',
-            onTap:
-                (viewModel.problems.isEmpty ||
-                        viewModel.shouldCreateNewProblem)
-                    ? null
-                    : () =>
-                        _handleCompletedProblem(context, viewModel),
-            isEnabled:
-                viewModel.problems.isNotEmpty &&
-                !viewModel.shouldCreateNewProblem,
+            onTap: (viewModel.problems.isEmpty || viewModel.shouldCreateNewProblem)
+                ? null
+                : () => _handleCompletedProblem(context, viewModel),
+            isEnabled: viewModel.problems.isNotEmpty && !viewModel.shouldCreateNewProblem,
             width: filterButtonWidth,
             fontSize: smallFontSize,
           ),
@@ -401,14 +376,10 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
           // NEW 버튼
           FilterButton(
             text: 'New',
-            onTap:
-                (viewModel.problems.isEmpty ||
-                        viewModel.shouldCreateNewProblem)
-                    ? null
-                    : () => _handleNewProblem(context, viewModel),
-            isEnabled:
-                viewModel.problems.isNotEmpty &&
-                !viewModel.shouldCreateNewProblem,
+            onTap: (viewModel.problems.isEmpty || viewModel.shouldCreateNewProblem)
+                ? null
+                : () => _handleNewProblem(context, viewModel),
+            isEnabled: viewModel.problems.isNotEmpty && !viewModel.shouldCreateNewProblem,
             width: filterButtonWidth,
             fontSize: smallFontSize,
           ),
@@ -417,44 +388,54 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     );
   }
 
-  // 난이도 선택 다이얼로그
-  void _showDifficultyDialog(
-    BuildContext context,
-    CameraViewModel viewModel,
-  ) {
-    // 문제가 있고 새 문제로 설정되지 않은 경우 안내 메시지 표시
-    if (viewModel.problems.isNotEmpty &&
-        !viewModel.shouldCreateNewProblem) {
-      _showNewProblemRequiredDialog(context);
-      return;
+  // 에픽클라임 특수 난이도의 테두리 색상 가져오기
+  Color _getDifficultyBorderColor(String difficulty) {
+    switch (difficulty) {
+      case '노검':
+        return Colors.yellow;
+      case '초검':
+        return Color(0xFF008000);
+      case '파검':
+        return Color(0xFF4FB3E8);
+      case '빨검':
+        return Colors.red;
+      default:
+        return Colors.grey;
     }
-
-    showColorSelectionDialog(
-      context: context,
-      title: '난이도 선택',
-      colorOptions: ColorConstants.difficultyColors,
-      onColorSelected: viewModel.setDifficulty,
-    );
   }
 
-  // 홀드 색상 선택 다이얼로그
-  void _showHoldColorDialog(
-    BuildContext context,
-    CameraViewModel viewModel,
-  ) {
-    // 문제가 있고 새 문제로 설정되지 않은 경우 안내 메시지 표시
-    if (viewModel.problems.isNotEmpty &&
-        !viewModel.shouldCreateNewProblem) {
-      _showNewProblemRequiredDialog(context);
+  /// 난이도 선택 다이얼로그 표시
+  Future<void> _showDifficultyDialog(BuildContext context, CameraViewModel viewModel) async {
+    if (viewModel.selectedGym == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('먼저 암장을 선택해주세요.')),
+      );
       return;
     }
 
-    showColorSelectionDialog(
-      context: context,
-      title: '홀드 색상 선택',
-      colorOptions: ColorConstants.holdColors,
-      onColorSelected: viewModel.setHoldColor,
+    final difficulty = await showColorSelectionDialog(
+      context,
+      title: '난이도 선택',
+      selectedGym: viewModel.selectedGym,
     );
+
+    if (difficulty != null) {
+      developer.log('난이도 선택: $difficulty', name: 'CameraScreen');
+      viewModel.setDifficulty(difficulty);
+    }
+  }
+
+  /// 홀드 색상 선택 다이얼로그 표시
+  Future<void> _showHoldColorDialog(BuildContext context, CameraViewModel viewModel) async {
+    final holdColor = await showColorSelectionDialog(
+      context,
+      title: '홀드 색상 선택',
+    );
+
+    if (holdColor != null) {
+      developer.log('홀드 색상 선택: $holdColor', name: 'CameraScreen');
+      viewModel.setHoldColor(holdColor);
+    }
   }
 
   // 완등 처리
@@ -570,4 +551,10 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       buttonText: AppConstants.confirmButtonText,
     );
   }
+
+  bool _canChangeSettings(CameraViewModel viewModel) {
+    return viewModel.problems.isEmpty || viewModel.shouldCreateNewProblem;
+  }
 }
+
+

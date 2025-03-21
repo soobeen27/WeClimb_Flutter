@@ -27,6 +27,7 @@ dependencies:
   shared_preferences: ^2.5.2
   video_player: ^2.8.1
   video_thumbnail: ^0.5.3
+  cached_network_image: ^3.3.1
 
 dev_dependencies:
   flutter_test:
@@ -46,3 +47,22 @@ flutter:
     - assets/profile/
     - assets/onboarding/
     - assets/chips/
+    - assets/chips/ColorsImage/
+    - assets/chips/ColorsImage/colorPurple.svg
+    - assets/chips/ColorsImage/colorRed.svg
+    - assets/chips/ColorsImage/colorWhite.svg
+    - assets/chips/ColorsImage/colorYellow.svg
+    - assets/chips/ColorsImage/colorLightGreen.svg
+    - assets/chips/ColorsImage/colorMint.svg
+    - assets/chips/ColorsImage/colorNavy.svg
+    - assets/chips/ColorsImage/colorOrange.svg
+    - assets/chips/ColorsImage/colorPink.svg
+    - assets/chips/ColorsImage/colorBlack.svg
+    - assets/chips/ColorsImage/colorBlue.svg
+    - assets/chips/ColorsImage/colorBrown.svg
+    - assets/chips/ColorsImage/colorGray.svg
+    - assets/chips/ColorsImage/colorGreen.svg
+    - assets/chips/ColorsImage/DarkBlue.svg
+    - assets/chips/ColorsImage/DarkGreen.svg
+    - assets/chips/ColorsImage/DarkRed.svg
+    - assets/chips/ColorsImage/DarkYellow.svg
