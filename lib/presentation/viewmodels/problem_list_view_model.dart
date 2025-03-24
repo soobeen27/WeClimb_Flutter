@@ -3,75 +3,138 @@ import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
 import 'package:weclimbRevive/domain/entities/attempt.dart';
 import 'package:weclimbRevive/data/datasources/camera_service.dart';
 import 'package:weclimbRevive/data/datasources/gallery_service.dart';
+import 'package:weclimbRevive/domain/entities/climbing_gym.dart';
 
 class ProblemListViewModel extends ChangeNotifier {
   final List<BoulderProblem> _problems;
   final CameraService _cameraService;
   final GalleryService _galleryService;
+  ClimbingGym? _selectedGym;
 
   ProblemListViewModel({
     required List<BoulderProblem> problems,
     required CameraService cameraService,
     required GalleryService galleryService,
+    ClimbingGym? selectedGym,
   }) : _problems = problems,
        _cameraService = cameraService,
-       _galleryService = galleryService;
+       _galleryService = galleryService,
+       _selectedGym = selectedGym {
+    print('ProblemListViewModel 초기화');
+    print('초기 문제 목록 개수: ${problems.length}');
+    if (problems.isNotEmpty) {
+      for (final problem in problems) {
+        print('문제: ${problem.name}, 시도 수: ${problem.attempts.length}, 완등: ${problem.isCompleted}');
+      }
+    }
+  }
 
   List<BoulderProblem> get problems => _problems;
+  ClimbingGym? get selectedGym => _selectedGym;
+
+  void setSelectedGym(ClimbingGym? gym) {
+    print('암장 선택: ${gym?.name ?? "없음"}');
+    _selectedGym = gym;
+    notifyListeners();
+  }
 
   // 완등된 문제 목록 반환
-  List<BoulderProblem> get completedProblems =>
-      _problems.where((problem) => problem.isCompleted).toList();
+  List<BoulderProblem> get completedProblems {
+    final completed = _problems.where((problem) => problem.isCompleted).toList();
+    print('완등된 문제 수 계산: ${completed.length}');
+    return completed;
+  }
 
   // 미완등 문제 목록 반환
-  List<BoulderProblem> get uncompletedProblems =>
-      _problems.where((problem) => !problem.isCompleted).toList();
+  List<BoulderProblem> get uncompletedProblems {
+    final uncompleted = _problems.where((problem) => !problem.isCompleted).toList();
+    print('미완등 문제 수 계산: ${uncompleted.length}');
+    return uncompleted;
+  }
 
   // 삭제할 영상 개수 계산
   int get videosToDeleteCount {
     int count = 0;
+    print('\n삭제할 영상 개수 계산 시작');
 
     // 완등된 문제: 마지막 시도를 제외한 모든 이전 시도
     for (final problem in completedProblems) {
       if (problem.attempts.length > 1) {
-        count += problem.attempts.length - 1;
+        final deleteCount = problem.attempts.length - 1;
+        count += deleteCount;
+        print('완등된 문제 ${problem.name}에서 삭제할 시도 수: $deleteCount');
       }
     }
 
     // 미완등 문제: 모든 시도
     for (final problem in uncompletedProblems) {
-      count += problem.attempts.length;
+      final deleteCount = problem.attempts.length;
+      count += deleteCount;
+      print('미완등 문제 ${problem.name}에서 삭제할 시도 수: $deleteCount');
     }
 
+    print('총 삭제할 영상 개수: $count\n');
     return count;
   }
 
   /// 영상 정리 - 완등된 문제는 마지막 시도만 남기고, 미완등 문제는 전부 삭제
   Future<int> cleanupVideos() async {
-    int deletedCount = 0;
     List<Attempt> attemptsToDelete = [];
+    print('\n영상 정리 시작');
+    print('문제 목록 개수: ${_problems.length}');
+    print('완등된 문제 수: ${completedProblems.length}');
+    print('미완등 문제 수: ${uncompletedProblems.length}');
+
+    if (_problems.isEmpty) {
+      print('문제 목록이 비어있어 영상 정리를 진행하지 않습니다.');
+      return 0;
+    }
 
     // 완등된 문제 처리 - 마지막 시도만 남기고 나머지 시도 수집
     for (final problem in completedProblems) {
+      print('\n완등된 문제 처리 중: ${problem.name}');
+      print('총 시도 수: ${problem.attempts.length}');
       if (problem.attempts.length > 1) {
         // 첫 번째 시도(가장 최근)를 제외한 모든 시도 수집
-        attemptsToDelete.addAll(problem.attempts.sublist(1));
-        deletedCount += problem.attempts.length - 1;
+        final attemptsToRemove = problem.attempts.sublist(1);
+        print('${problem.name}에서 삭제할 시도 수: ${attemptsToRemove.length}');
+        for (final attempt in attemptsToRemove) {
+          print('삭제할 시도 영상 경로: ${attempt.videoPath}');
+        }
+        attemptsToDelete.addAll(attemptsToRemove);
       }
     }
 
     // 미완등 문제 처리 - 모든 시도 수집
     for (final problem in uncompletedProblems) {
-      attemptsToDelete.addAll(problem.attempts);
-      deletedCount += problem.attempts.length;
+      print('\n미완등 문제 처리 중: ${problem.name}');
+      print('총 시도 수: ${problem.attempts.length}');
+      if (problem.attempts.isNotEmpty) {
+        print('${problem.name}에서 삭제할 시도 수: ${problem.attempts.length}');
+        for (final attempt in problem.attempts) {
+          print('삭제할 시도 영상 경로: ${attempt.videoPath}');
+        }
+        attemptsToDelete.addAll(problem.attempts);
+      }
     }
+
+    print('\n총 삭제할 시도 영상 수: ${attemptsToDelete.length}');
 
     // 수집된 모든 시도 영상을 한 번에 삭제
     if (attemptsToDelete.isNotEmpty) {
-      await _galleryService.deleteVideosFromGallery(attemptsToDelete);
+      final success = await _galleryService.deleteVideosFromGallery(attemptsToDelete);
+      print('갤러리 삭제 결과: $success');
+      
+      if (success) {
+        // 로컬 파일도 함께 정리
+        await _galleryService.deleteLocalFiles(attemptsToDelete);
+        return attemptsToDelete.length;
+      }
+    } else {
+      print('삭제할 영상이 없습니다.');
     }
 
-    return deletedCount;
+    return 0;
   }
 
   /// 완등 상태 토글 (UI에서 사용하지 않지만 내부 로직용으로 유지)

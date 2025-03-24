@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
+import 'package:weclimbRevive/domain/entities/climbing_gym.dart';
 import 'package:weclimbRevive/presentation/viewmodels/problem_list_view_model.dart';
 import 'package:weclimbRevive/presentation/viewmodels/camera_view_model.dart';
 import 'package:weclimbRevive/presentation/pages/video_preview_screen.dart';
@@ -9,622 +10,360 @@ import 'package:weclimbRevive/presentation/pages/climbing_summary_screen.dart';
 import 'package:weclimbRevive/presentation/pages/climbing_history_screen.dart';
 import 'package:weclimbRevive/core/constants/app_constants.dart';
 import 'package:weclimbRevive/core/constants/color_constants.dart';
+import 'package:weclimbRevive/presentation/providers/providers.dart';
 import 'package:weclimbRevive/main.dart';
+import 'package:intl/intl.dart';
 
 class ProblemListScreen extends ConsumerWidget {
-  final List<BoulderProblem> problems;
+  final List<BoulderProblem>? problems;
 
-  const ProblemListScreen({super.key, required this.problems});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Riverpod을 사용하여 viewModel 생성
-    final viewModel = ref.watch(
-      problemListViewModelProvider(problems),
-    );
-
-    return _ProblemListView(viewModel: viewModel);
-  }
-}
-
-class _ProblemListView extends ConsumerWidget {
-  final ProblemListViewModel viewModel;
-
-  const _ProblemListView({required this.viewModel});
-
-  // 난이도 색상 가져오기
-  Color _getDifficultyColor(String difficulty) {
-    final Map<String, Color> difficultyColors = {
-      '빨': Colors.red,
-      '주': Colors.orange,
-      '노': Colors.yellow,
-      '초': Colors.green,
-      '파': Colors.blue,
-      '남': Colors.indigo,
-      '보': Colors.purple,
-      '검': Colors.black,
-      '흰': Colors.white,
-    };
-    return difficultyColors[difficulty] ?? Colors.grey;
-  }
-
-  // 홀드 색상 가져오기
-  Color _getHoldColor(String holdColor) {
-    return ColorConstants.getHoldColor(holdColor);
-  }
-
-  // 텍스트 가독성을 위한 대비색 반환
-  Color _getContrastColor(Color backgroundColor) {
-    return backgroundColor.computeLuminance() > 0.5
-        ? Colors.black
-        : Colors.white;
-  }
+  const ProblemListScreen({
+    Key? key,
+    this.problems,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 화면 크기 정보 가져오기
-    final size = MediaQuery.of(context).size;
-    final screenWidth = size.width;
-    final screenHeight = size.height;
-
-    // 동적 크기 계산
-    final leadingSize = screenWidth * 0.1; // 리스트 아이템 선두 아이콘 크기
-    final holdIndicatorSize = screenWidth * 0.03; // 홀드 색상 표시 원형 크기
-    final iconSize = screenWidth * 0.06; // 아이콘 크기
-    final smallSpacing = screenWidth * 0.02; // 작은 간격
-    final buttonHeight = screenHeight * 0.06; // 버튼 높이
-    final buttonWidth = screenWidth * 0.5; // 버튼 너비
-    final buttonMargin = screenHeight * 0.02; // 버튼 마진
-
-    // 폰트 크기
-    final titleFontSize = screenWidth * 0.045;
-    final subtitleFontSize = screenWidth * 0.035;
-    final buttonFontSize = screenWidth * 0.04;
-
-    // 간격용 위젯
-    final smallSizedBox = SizedBox(width: smallSpacing);
-    final emptySizedBox = SizedBox.shrink();
+    // CameraViewModel에서 문제 목록 가져오기
+    final cameraViewModel = ref.watch(cameraViewModelProvider);
+    final displayProblems = problems ?? cameraViewModel.problems;
+    
+    // ViewModel 초기화 시 문제 목록 전달
+    final viewModel = ref.watch(problemListProvider(displayProblems));
+    final selectedGym = viewModel.selectedGym;
+    
+    print('ProblemListScreen - 선택된 암장: ${selectedGym?.name}');
+    if (selectedGym != null) {
+      print('ProblemListScreen - 암장 난이도: ${selectedGym.grades}');
+      print('ProblemListScreen - 프로필 이미지 URL: ${selectedGym.profileImageUrl}');
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppConstants.problemListTitle,
-          style: TextStyle(fontSize: titleFontSize),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.history, size: iconSize * 0.9),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ClimbingHistoryScreen(),
-                ),
-              );
-            },
-            tooltip: AppConstants.historyTooltip,
+        title: const Text('문제 목록'),
+      ),
+      body: Column(
+        children: [
+          if (selectedGym != null)
+            Container(
+              padding: const EdgeInsets.all(16),
+              color: Colors.grey[100],
+              child: Row(
+                children: [
+                  if (selectedGym.profileImageUrl != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(25),
+                      child: Image.network(
+                        selectedGym.profileImageUrl!,
+                        width: 50,
+                        height: 50,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 50,
+                            height: 50,
+                            color: Colors.grey[300],
+                            child: const Icon(Icons.image_not_supported),
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selectedGym.name,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          selectedGym.address,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: displayProblems.isEmpty
+                ? const Center(child: Text('등록된 문제가 없습니다.'))
+                : ListView.builder(
+                    itemCount: displayProblems.length,
+                    itemBuilder: (context, index) {
+                      final problem = displayProblems[index];
+                      return _buildProblemCard(context, problem, selectedGym);
+                    },
+                  ),
           ),
         ],
       ),
-      body: ListView.builder(
-        itemCount: viewModel.problems.length,
-        cacheExtent: 500, // 캐시 범위 제한
-        addAutomaticKeepAlives: false, // 자동 유지 비활성화 (메모리 최적화)
-        itemBuilder: (context, index) {
-          final problem = viewModel.problems[index];
-          if (problem.attempts.isEmpty)
-            return emptySizedBox; // 시도가 없는 문제는 표시하지 않음
-
-          final latestAttempt = problem.attempts.first;
-
-          return ListTile(
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: screenWidth * 0.04,
-              vertical: screenHeight * 0.01,
-            ),
-            leading: Container(
-              width: leadingSize,
-              height: leadingSize,
+      bottomNavigationBar: displayProblems.isNotEmpty
+          ? Container(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                bottom: MediaQuery.of(context).padding.bottom + 20,
+                top: 20,
+              ),
               decoration: BoxDecoration(
-                color: _getDifficultyColor(problem.difficulty),
-                shape: BoxShape.circle,
-                border:
-                    _getDifficultyColor(problem.difficulty) ==
-                            Colors.white
-                        ? Border.all(color: Colors.black, width: 1)
-                        : null,
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
               ),
-              child: Center(
-                child: Text(
-                  problem.difficulty,
-                  style: TextStyle(
-                    color: _getContrastColor(
-                      _getDifficultyColor(problem.difficulty),
-                    ),
-                    fontWeight: FontWeight.bold,
-                    fontSize: subtitleFontSize,
-                  ),
-                ),
-              ),
-            ),
-            title: Text(
-              problem.name,
-              style: TextStyle(fontSize: subtitleFontSize * 1.1),
-            ),
-            subtitle: Row(
-              children: [
-                Text(
-                  '시도 횟수: ${problem.attemptsCount}',
-                  style: TextStyle(fontSize: subtitleFontSize * 0.9),
-                ),
-                smallSizedBox,
-                Container(
-                  width: holdIndicatorSize,
-                  height: holdIndicatorSize,
-                  decoration: BoxDecoration(
-                    color: _getHoldColor(problem.holdColor),
-                    shape: BoxShape.circle,
-                    border:
-                        _getHoldColor(problem.holdColor) ==
-                                Colors.white
-                            ? Border.all(
-                              color: Colors.black,
-                              width: 1,
-                            )
-                            : null,
-                  ),
-                ),
-                smallSizedBox,
-                Text(
-                  problem.holdColor,
-                  style: TextStyle(fontSize: subtitleFontSize * 0.9),
-                ),
-                smallSizedBox,
-                Text(
-                  '| ${problem.createdAt.toString().split(' ')[0]}',
-                  style: TextStyle(fontSize: subtitleFontSize * 0.9),
-                ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  problem.isCompleted
-                      ? Icons.check_circle
-                      : Icons.check_circle_outline,
-                  color:
-                      problem.isCompleted
-                          ? AppConstants.successColor
-                          : AppConstants.secondaryTextColor,
-                  size: iconSize,
-                ),
-                smallSizedBox,
-                IconButton(
-                  icon: Icon(
-                    Icons.play_circle_filled,
-                    size: iconSize,
-                  ),
-                  splashColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (context) => VideoPreviewScreen(
-                              videoPath: latestAttempt.videoPath,
-                            ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        // 영상 정리 확인 다이얼로그 표시
+                        final result = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text(AppConstants.cleanupDialogTitle),
+                            content: const Text(AppConstants.cleanupDialogContent),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(false),
+                                child: const Text('취소'),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.of(context).pop(true),
+                                child: const Text('확인'),
+                              ),
+                            ],
+                          ),
+                        );
+
+                        if (result == true && context.mounted) {
+                          // 영상 정리 실행
+                          final deletedCount = await viewModel.cleanupVideos();
+
+                          // 등반 요약 화면으로 이동
+                          if (context.mounted) {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ClimbingSummaryScreen(
+                                  problems: viewModel.problems,
+                                  deletedVideosCount: deletedCount,
+                                  onFinish: () {
+                                    Navigator.of(context).pop();
+                                    Navigator.of(context).pop();
+                                  },
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
-                    );
-                  },
-                ),
-              ],
+                      child: const Text(
+                        '등반 완료',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _buildProblemCard(BuildContext context, BoulderProblem problem, ClimbingGym? selectedGym) {
+    final dateFormat = DateFormat('yyyy.MM.dd');
+    final createdAt = problem.attempts.isNotEmpty 
+        ? dateFormat.format(problem.attempts.first.createdAt)
+        : '';
+
+    final gradeColor = selectedGym?.getGradeColor(problem.difficulty);
+    final holdColor = _getColorFromString(problem.holdColor);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ProblemDetailScreen(problem: problem),
             ),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder:
-                      (context) =>
-                          ProblemDetailScreen(problem: problem),
-                ),
-              );
-            },
           );
         },
-      ),
-      floatingActionButtonLocation:
-          FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: Container(
-        width: buttonWidth,
-        height: buttonHeight,
-        margin: EdgeInsets.only(bottom: buttonMargin),
-        child: ElevatedButton.icon(
-          icon: Icon(Icons.check_circle, size: iconSize),
-          label: Text(
-            AppConstants.finishClimbingText,
-            style: TextStyle(
-              fontSize: buttonFontSize,
-              fontWeight: FontWeight.bold,
-            ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    createdAt,
+                    style: TextStyle(
+                      color: Colors.grey[600],
+                      fontSize: 14,
+                    ),
+                  ),
+                  const Spacer(),
+                  _buildEditButton(context),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: gradeColor != null 
+                                  ? _getColorFromString(gradeColor)
+                                  : Colors.grey[300],
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              problem.difficulty,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: holdColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.grey[300]!,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        problem.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: problem.isCompleted ? Colors.green[100] : Colors.orange[100],
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      problem.isCompleted ? '완등' : '시도 중',
+                      style: TextStyle(
+                        color: problem.isCompleted ? Colors.green[700] : Colors.orange[700],
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppConstants.successColor,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(screenWidth * 0.08),
-            ),
-            splashFactory: NoSplash.splashFactory,
-            shadowColor: Colors.transparent,
-          ),
-          onPressed:
-              () => _showFinishWorkoutDialog(context, viewModel, ref),
         ),
       ),
     );
   }
 
-  void _showFinishWorkoutDialog(
-    BuildContext context,
-    ProblemListViewModel viewModel,
-    WidgetRef ref,
-  ) {
-    final size = MediaQuery.of(context).size;
-    final screenWidth = size.width;
-    final screenHeight = size.height;
-    final dialogFontSize = screenWidth * 0.04;
-
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    final videosToDeleteCount = viewModel.videosToDeleteCount;
-
-    // 문제 목록이 비어있는 경우 바로 종료 확인 대화상자를 표시
-    if (viewModel.problems.isEmpty) {
-      showDialog(
-        context: context,
-        builder:
-            (dialogContext) => AlertDialog(
-              title: Text(
-                AppConstants.exitClimbingTitle,
-                style: TextStyle(fontSize: dialogFontSize * 1.2),
+  Widget _buildEditButton(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.more_vert),
+      onPressed: () {
+        // 수정 메뉴 표시
+        showModalBottomSheet(
+          context: context,
+          builder: (context) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.edit),
+                title: const Text('수정하기'),
+                onTap: () {
+                  Navigator.pop(context);
+                  // TODO: 수정 화면으로 이동
+                },
               ),
-              content: Text(
-                AppConstants.exitClimbingMessage,
-                style: TextStyle(fontSize: dialogFontSize),
-              ),
-              actions: [
-                TextButton(
-                  child: Text(
-                    AppConstants.noButtonText,
-                    style: TextStyle(fontSize: dialogFontSize),
-                  ),
-                  onPressed: () => Navigator.pop(dialogContext),
-                ),
-                TextButton(
-                  child: Text(
-                    AppConstants.yesButtonText,
-                    style: TextStyle(fontSize: dialogFontSize),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-
-                    try {
-                      // Riverpod을 사용하여 CameraViewModel 접근
-                      final cameraViewModel = ref.read(
-                        cameraViewModelProvider,
-                      );
-
-                      // 카메라 ViewModel 초기화
-                      cameraViewModel.clearAllProblems();
-                      cameraViewModel.clearUnassignedAttempts();
-
-                      // 난이도와 홀드 색상 초기화 추가
-                      cameraViewModel.resetSettings();
-
-                      // 초기화 성공 메시지 표시
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            AppConstants.allProblemsResetMessage,
-                            style: TextStyle(
-                              fontSize: dialogFontSize * 0.9,
-                            ),
-                          ),
-                          duration: Duration(
-                            seconds:
-                                AppConstants.snackBarDurationSeconds,
-                          ),
-                          backgroundColor: AppConstants.successColor,
-                        ),
-                      );
-                    } catch (e) {
-                      print('초기화 중 오류: $e');
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            '${AppConstants.resetErrorMessage}: $e',
-                            style: TextStyle(
-                              fontSize: dialogFontSize * 0.9,
-                            ),
-                          ),
-                          backgroundColor: AppConstants.errorColor,
-                        ),
-                      );
-                    }
-
-                    // 카메라 화면으로 돌아가기
-                    Navigator.of(
-                      context,
-                    ).popUntil((route) => route.isFirst);
-                  },
-                ),
-              ],
-            ),
-      );
-      return;
-    }
-
-    // 문제가 있는 경우 기존 로직 실행
-    showDialog(
-      context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: Text(
-              AppConstants.finishWorkoutTitle,
-              style: TextStyle(fontSize: dialogFontSize * 1.2),
-            ),
-            content: Text(
-              '운동을 마무리하시겠습니까?\n'
-              '완등된 문제는 최신 시도만 유지되고, 미완등 문제는 모두 삭제됩니다.\n'
-              '총 $videosToDeleteCount개의 영상이 삭제됩니다.\n\n'
-              '등반 기록은 파일로 저장됩니다.',
-              style: TextStyle(fontSize: dialogFontSize),
-            ),
-            actions: [
-              TextButton(
-                child: Text(
-                  AppConstants.noButtonText,
-                  style: TextStyle(fontSize: dialogFontSize),
-                ),
-                onPressed: () => Navigator.pop(dialogContext),
-              ),
-              TextButton(
-                child: Text(
-                  AppConstants.yesButtonText,
-                  style: TextStyle(fontSize: dialogFontSize),
-                ),
-                onPressed: () async {
-                  Navigator.pop(dialogContext);
-
-                  // 영상 삭제 처리 전에 원본 문제 목록 복사
-                  final List<BoulderProblem> originalProblems =
-                      List.from(viewModel.problems);
-
-                  // 영상 삭제 처리
-                  final deletedCount =
-                      await viewModel.cleanupVideos();
-
-                  // 등반 요약 페이지로 이동
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder:
-                          (context) => ClimbingSummaryScreen(
-                            problems: originalProblems,
-                            deletedVideosCount: deletedCount,
-                            onFinish: () {
-                              // 카메라 화면으로 돌아갈 때 메모리 초기화
-                              print('카메라 화면으로 돌아가기 - 초기화 시작');
-
-                              try {
-                                // Riverpod을 사용하여 CameraViewModel 접근
-                                final cameraViewModel = ref.read(
-                                  cameraViewModelProvider,
-                                );
-
-                                // 카메라 ViewModel 초기화 - 문제 목록과 미할당 시도 목록 비우기
-                                print(
-                                  '문제 목록 초기화 전 개수: ${cameraViewModel.problems.length}',
-                                );
-                                print(
-                                  '미할당 시도 초기화 전 개수: ${cameraViewModel.unassignedAttempts.length}',
-                                );
-
-                                cameraViewModel.clearAllProblems();
-                                cameraViewModel
-                                    .clearUnassignedAttempts();
-
-                                // 난이도와 홀드 색상 초기화 추가
-                                cameraViewModel.resetSettings();
-
-                                // 초기화 성공 메시지 표시
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      AppConstants
-                                          .allProblemsResetMessage,
-                                      style: TextStyle(
-                                        fontSize:
-                                            dialogFontSize * 0.9,
-                                      ),
-                                    ),
-                                    duration: Duration(
-                                      seconds:
-                                          AppConstants
-                                              .snackBarDurationSeconds,
-                                    ),
-                                    backgroundColor:
-                                        AppConstants.successColor,
-                                  ),
-                                );
-
-                                print('초기화 완료, 카메라 화면으로 이동');
-                              } catch (e) {
-                                print('초기화 중 오류: $e');
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      '${AppConstants.resetErrorMessage}: $e',
-                                      style: TextStyle(
-                                        fontSize:
-                                            dialogFontSize * 0.9,
-                                      ),
-                                    ),
-                                    backgroundColor:
-                                        AppConstants.errorColor,
-                                  ),
-                                );
-                              }
-
-                              // 카메라 화면으로 돌아가기
-                              Navigator.of(
-                                context,
-                              ).popUntil((route) => route.isFirst);
-                            },
-                          ),
-                    ),
-                  );
+              ListTile(
+                leading: const Icon(Icons.delete),
+                title: const Text('삭제하기'),
+                onTap: () {
+                  Navigator.pop(context);
+                  // TODO: 삭제 확인 다이얼로그 표시
                 },
               ),
             ],
           ),
-    );
-  }
-
-  // 영상 정리 확인 다이얼로그
-  void _showCleanupDialog(
-    BuildContext context,
-    ProblemListViewModel viewModel,
-    WidgetRef ref,
-  ) {
-    final size = MediaQuery.of(context).size;
-    final screenWidth = size.width;
-    final dialogFontSize = screenWidth * 0.04;
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(
-            AppConstants.cleanupDialogTitle,
-            style: TextStyle(
-              fontSize: dialogFontSize * 1.2,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppConstants.cleanupDialogContent,
-                style: TextStyle(fontSize: dialogFontSize),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                '삭제할 영상: ${viewModel.videosToDeleteCount}개',
-                style: TextStyle(
-                  fontSize: dialogFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: Text(
-                AppConstants.cancelText,
-                style: TextStyle(
-                  fontSize: dialogFontSize,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () async {
-                // 확인 누르면 영상 정리 후 요약 화면으로 이동
-                Navigator.of(context).pop();
-
-                // 로딩 표시
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (BuildContext context) {
-                    return const Center(
-                      child: CircularProgressIndicator(),
-                    );
-                  },
-                );
-
-                await viewModel.cleanupVideos();
-
-                // 로딩 다이얼로그 닫기
-                Navigator.of(context).pop();
-
-                // 클라이밍 요약 화면으로 이동
-                _navigateToSummary(context, viewModel, ref);
-              },
-              child: Text(
-                AppConstants.confirmText,
-                style: TextStyle(
-                  fontSize: dialogFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
         );
       },
     );
   }
 
-  // 클라이밍 요약 화면으로 이동
-  void _navigateToSummary(
-    BuildContext context,
-    ProblemListViewModel listViewModel,
-    WidgetRef ref,
-  ) {
-    // 완등된 문제만 필터링
-    final completedProblems = listViewModel.completedProblems;
-
-    if (completedProblems.isEmpty) {
-      // 완등한 문제가 없으면 메시지 출력
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('완등한 문제가 없습니다.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-      return;
+  Color _getColorFromString(String colorName) {
+    switch (colorName.toLowerCase()) {
+      case 'red':
+        return Colors.red;
+      case 'orange':
+        return Colors.orange;
+      case 'yellow':
+        return Colors.yellow;
+      case 'green':
+        return Colors.green;
+      case 'blue':
+        return Colors.blue;
+      case 'purple':
+        return Colors.purple;
+      case 'pink':
+        return Colors.pink;
+      case 'black':
+        return Colors.black;
+      case 'white':
+        return Colors.white;
+      default:
+        return Colors.grey;
     }
-
-    // 클라이밍 세션 초기화
-    final cameraViewModel = ref.read(cameraViewModelProvider);
-    cameraViewModel.resetSettings();
-    cameraViewModel.setCreateNewProblemFlag(true);
-
-    // 요약 화면으로 이동
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder:
-            (context) => ClimbingSummaryScreen(
-              problems: completedProblems,
-              deletedVideosCount: 0, // 기본값 설정
-              onFinish: () {
-                // 카메라 화면으로 돌아가기
-                Navigator.of(
-                  context,
-                ).popUntil((route) => route.isFirst);
-              },
-            ),
-      ),
-    );
   }
 }

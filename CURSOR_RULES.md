@@ -21,6 +21,7 @@
         1. Must explain the purpose of changes
         2. Must describe how to implement the changes
         3. Must ask for confirmation before proceeding
+        4. NEVER modify Firebase package versions (firebase_core, firebase_auth, cloud_firestore, firebse_storage)
     </CRITICAL_FILES>
 
     <FOLDER_STRUCTURE>

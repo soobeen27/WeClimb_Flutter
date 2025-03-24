@@ -57,16 +57,28 @@
     </array>
 
     <key>NSPhotoLibraryUsageDescription</key>
-	<string>앱에서 촬영한 사진 및 동영상을 저장하기 위해 사진 라이브러리 접근 권한이 필요합니다.</string>
+    <string>등반 영상을 저장하고 관리하기 위해 갤러리 접근 권한이 필요합니다.</string>
 
-<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>앱에서 촬영한 미디어를 저장하기 위해 사진 라이브러리 쓰기 권한이 필요합니다.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>등반 영상을 저장하기 위해 갤러리 접근 권한이 필요합니다.</string>
 
     <key>NSCameraUsageDescription</key>
-    <string>클라이밍 영상을 촬영하기 위해 카메라 접근 권한이 필요합니다.</string>
+    <string>등반 영상을 촬영하기 위해 카메라 접근 권한이 필요합니다.</string>
 
     <key>NSMicrophoneUsageDescription</key>
-    <string>클라이밍 영상에 오디오를 녹음하기 위해 마이크 접근 권한이 필요합니다.</string>
+    <string>등반 영상 촬영 시 소리를 녹음하기 위해 마이크 접근 권한이 필요합니다.</string>
+
+    <key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+    <true/>
+
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+    
+    <key>UIFileSharingEnabled</key>
+    <true/>
+
+    <key>NSAppleMusicUsageDescription</key>
+    <string>등반 영상을 관리하기 위해 미디어 라이브러리 접근 권한이 필요합니다.</string>
 
     <key>UIBackgroundModes</key>
     <array>
@@ -80,4 +92,5 @@
     <key>UIApplicationSupportsIndirectInputEvents</key>
     <true/>
 </dict>
+</plist>
 </plist>

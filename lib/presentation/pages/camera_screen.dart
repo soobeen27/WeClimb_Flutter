@@ -54,9 +54,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   /// 시스템 UI 설정
   void _setupSystemUI() {
     SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
-      overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom],
+      SystemUiMode.immersiveSticky,
+      overlays: [],
     );
+
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+    ]);
 
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
@@ -71,6 +75,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   @override
   void dispose() {
+    // 시스템 UI 복원
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.edgeToEdge,
+      overlays: SystemUiOverlay.values,
+    );
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     _stopRecordingTimer();
     super.dispose();
   }
@@ -104,25 +114,62 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       _stopRecordingTimer();
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: cameraViewModel.isInitialized
-          ? _buildCameraUI(context, cameraViewModel)
-          : const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircularProgressIndicator(
-                    color: Colors.white,
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    '카메라 초기화 중...',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ],
-              ),
+    return WillPopScope(
+      onWillPop: () async {
+        if (!mounted) return true;
+        
+        // 녹화 중이면 뒤로가기 막기
+        if (cameraViewModel.isRecording) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('녹화 중에는 뒤로갈 수 없습니다.'),
+              duration: Duration(seconds: 2),
             ),
+          );
+          return false;
+        }
+
+        // 등반 마무리 확인 다이얼로그 표시
+        final result = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('등반 마무리'),
+            content: const Text('등반을 마무리하시겠습니까?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('취소'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('확인'),
+              ),
+            ],
+          ),
+        );
+
+        return result ?? false;
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: cameraViewModel.isInitialized
+            ? _buildCameraUI(context, cameraViewModel)
+            : const Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      '카메라 초기화 중...',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+      ),
     );
   }
 
@@ -136,7 +183,9 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
     final screenWidth = size.width;
 
     // UI 요소 크기 계산
-    final topBarHeight = screenHeight * 0.08;
+    final topBarHeight = screenHeight * 0.08;  // 네비게이션 바 높이를 8%로 복원
+    final safeAreaTopPadding = MediaQuery.of(context).padding.top;
+    final cameraTopPadding = topBarHeight + safeAreaTopPadding;  // safe area를 고려한 카메라 미리보기 시작 위치
     final captureButtonBottom = screenHeight * 0.09;
     final captureButtonSize = screenWidth * 0.15;
     final galleryButtonSize = screenWidth * 0.1;
@@ -150,7 +199,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
         // 카메라 미리보기
         CameraPreviewWidget(
           viewModel: viewModel,
-          topPadding: topBarHeight,
+          topPadding: cameraTopPadding,
           bottomPadding: captureButtonBottom + (screenHeight * 0.02),
           titleFontSize: titleFontSize,
         ),
@@ -168,21 +217,31 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
           ),
 
         // 갤러리 버튼 (좌측 하단)
-        _buildGalleryButton(
-          viewModel,
-          captureButtonBottom,
-          screenHeight,
-          screenWidth,
-          galleryButtonSize,
-        ),
+        if (!viewModel.isRecording)
+          _buildGalleryButton(
+            viewModel,
+            captureButtonBottom,
+            screenHeight,
+            screenWidth,
+            galleryButtonSize,
+          ),
 
-        // 촬영 버튼 (하단 중앙)
-        _buildCaptureButton(
-          viewModel,
-          captureButtonBottom,
-          captureButtonSize,
-          screenWidth,
-        ),
+        // 촬영 버튼 또는 녹화 중 버튼들
+        if (viewModel.isRecording)
+          _buildRecordingButtons(
+            viewModel,
+            captureButtonBottom,
+            screenHeight,
+            screenWidth,
+            captureButtonSize,
+          )
+        else
+          _buildCaptureButton(
+            viewModel,
+            captureButtonBottom,
+            captureButtonSize,
+            screenWidth,
+          ),
 
         // 필터 버튼 (우측 하단)
         if (!viewModel.isRecording)
@@ -203,11 +262,74 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       top: 0,
       left: 0,
       right: 0,
-      height: topBarHeight,
+      height: topBarHeight + MediaQuery.of(context).padding.top,
       child: Container(
-        color: Colors.black.withAlpha(128),
-        padding: EdgeInsets.only(top: screenHeight * 0.02),
+        color: Colors.transparent,
+        padding: EdgeInsets.only(
+          top: MediaQuery.of(context).padding.top,
+        ),
         alignment: Alignment.center,
+        child: Stack(
+          children: [
+            // X 버튼 (좌측 상단)
+            Positioned(
+              left: 16,
+              top: screenHeight * 0.025,
+              child: GestureDetector(
+                onTap: () async {
+                  if (!mounted) return;
+
+                  // 녹화 중이면 X 버튼 비활성화
+                  if (ref.read(cameraViewModelProvider).isRecording) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('녹화 중에는 종료할 수 없습니다.'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                    return;
+                  }
+
+                  // 등반 마무리 확인 다이얼로그 표시
+                  final result = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('등반 마무리'),
+                      content: const Text('등반을 마무리하시겠습니까?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('취소'),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: const Text('확인'),
+                        ),
+                      ],
+                    ),
+                  );
+
+                  if (result == true && mounted) {
+                    Navigator.of(context).pop();
+                  }
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.3),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -272,6 +394,116 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
         ),
       ),
     );
+  }
+
+  /// 녹화 중 버튼들 (완등/재시도)
+  Widget _buildRecordingButtons(
+    CameraViewModel viewModel,
+    double captureButtonBottom,
+    double screenHeight,
+    double screenWidth,
+    double buttonSize,
+  ) {
+    return Positioned(
+      bottom: captureButtonBottom,
+      left: 0,
+      right: 0,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // 완등 버튼
+          GestureDetector(
+            onTap: () => _handleRecordingComplete(context, viewModel),
+            child: Container(
+              width: buttonSize,
+              height: buttonSize,
+              margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
+              decoration: BoxDecoration(
+                color: Colors.green,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: screenWidth * 0.005,
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  '완등',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // 재시도 버튼
+          GestureDetector(
+            onTap: () => viewModel.stopRecording(),
+            child: Container(
+              width: buttonSize,
+              height: buttonSize,
+              margin: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: screenWidth * 0.005,
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  '재시도',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 재시도 처리
+  Future<void> _handleRetry(BuildContext context, CameraViewModel viewModel) async {
+    await viewModel.stopRecording();
+    // TODO: 마지막 촬영 영상 삭제 로직 추가
+  }
+
+  // 녹화 완료 처리
+  Future<void> _handleRecordingComplete(BuildContext context, CameraViewModel viewModel) async {
+    await viewModel.stopRecording();
+    if (!mounted) return;
+    
+    // 완등 처리 다이얼로그 표시
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('완등 처리'),
+        content: const Text('이번 시도를 완등으로 처리하시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('확인'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true && mounted) {
+      _handleCompletedProblem(context, viewModel);
+    }
   }
 
   /// 촬영 버튼

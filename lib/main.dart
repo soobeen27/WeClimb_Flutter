@@ -3,56 +3,26 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
 import 'package:weclimbRevive/domain/entities/boulder_problem.dart';
-import 'package:weclimbRevive/data/datasources/camera_service.dart';
-import 'package:weclimbRevive/data/datasources/gallery_service.dart';
-import 'package:weclimbRevive/data/datasources/permission_service.dart';
-import 'package:weclimbRevive/presentation/viewmodels/camera_view_model.dart';
 import 'package:weclimbRevive/presentation/viewmodels/problem_list_view_model.dart';
 import 'package:weclimbRevive/presentation/viewmodels/video_player_view_model.dart';
 import 'package:weclimbRevive/presentation/pages/camera_screen.dart';
+import 'package:weclimbRevive/presentation/pages/gym_search_screen.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:weclimbRevive/presentation/providers/providers.dart';
 import 'firebase_options.dart';
 
-// Riverpod 서비스 프로바이더
-final cameraServiceProvider = Provider<CameraService>(
-  (ref) => CameraService(),
-);
-final galleryServiceProvider = Provider<GalleryService>(
-  (ref) => GalleryService(),
-);
-final permissionServiceProvider = Provider<PermissionService>(
-  (ref) => PermissionService(),
-);
-
-// ViewModel 프로바이더
-final cameraViewModelProvider =
-    ChangeNotifierProvider<CameraViewModel>((ref) {
-      final cameraService = ref.watch(cameraServiceProvider);
-      final galleryService = ref.watch(galleryServiceProvider);
-      final permissionService = ref.watch(permissionServiceProvider);
-
-      return CameraViewModel(
-        cameraService: cameraService,
-        galleryService: galleryService,
-        permissionService: permissionService,
-      );
-    });
-
 // ProblemListViewModel 프로바이더
-final problemListViewModelProvider =
-    Provider.family<ProblemListViewModel, List<BoulderProblem>>((
-      ref,
-      problems,
-    ) {
-      final cameraService = ref.watch(cameraServiceProvider);
-      final galleryService = ref.watch(galleryServiceProvider);
-
-      return ProblemListViewModel(
-        problems: problems,
-        cameraService: cameraService,
-        galleryService: galleryService,
-      );
-    });
+final problemListProvider = Provider.family<ProblemListViewModel, List<BoulderProblem>>((ref, problems) {
+  final cameraService = ref.watch(cameraServiceProvider);
+  final galleryService = ref.watch(galleryServiceProvider);
+  return ProblemListViewModel(
+    problems: problems,
+    cameraService: cameraService,
+    galleryService: galleryService,
+    selectedGym: null,
+  );
+});
 
 // VideoPlayerViewModel 프로바이더
 final videoPlayerViewModelProvider = ChangeNotifierProvider
@@ -72,8 +42,13 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     print('Firebase 초기화 성공');
+    
+    // Firestore 연결 테스트
+    final firestore = FirebaseFirestore.instance;
+    final testQuery = await firestore.collection('ClimbingGyms').limit(1).get();
+    print('Firestore 연결 테스트: ${testQuery.docs.length} 개의 문서 확인됨');
   } catch (e) {
-    print('Firebase 초기화 실패: $e');
+    print('Firebase/Firestore 초기화 실패: $e');
     // Firebase 초기화 실패해도 앱은 계속 실행
   }
 
@@ -99,12 +74,7 @@ class MyApp extends ConsumerWidget {
         highlightColor: Colors.transparent,
         splashFactory: NoSplash.splashFactory,
       ),
-      home: Consumer(
-        builder: (context, ref, _) {
-          // Provider 접근을 위한 참조만 가져오고 즉시 사용하지 않음
-          return CameraInitializer(ref: ref);
-        },
-      ),
+      home: const GymSearchScreen(),
     );
   }
 }
@@ -161,12 +131,15 @@ class _CameraInitializerState extends State<CameraInitializer> with WidgetsBindi
         await Future.delayed(Duration(seconds: 2));
       }
 
-      final viewModel = widget.ref.read(cameraViewModelProvider);
-      
-      // 초기화 작업을 별도의 isolate나 compute로 분리할 수 없어
-      // 대신 더 긴 타임아웃으로 실행
-      await viewModel.initialize().timeout(Duration(seconds: 30), onTimeout: () {
-        throw TimeoutException('카메라 초기화 시간이 너무 오래 걸립니다.');
+      // Provider 수정을 Future로 감싸서 위젯 빌드 후에 실행되도록 함
+      await Future(() {
+        final viewModel = widget.ref.read(cameraViewModelProvider);
+        
+        // 초기화 작업을 별도의 isolate나 compute로 분리할 수 없어
+        // 대신 더 긴 타임아웃으로 실행
+        return viewModel.initialize().timeout(Duration(seconds: 30), onTimeout: () {
+          throw TimeoutException('카메라 초기화 시간이 너무 오래 걸립니다.');
+        });
       });
 
       if (mounted) {
@@ -262,6 +235,6 @@ class _CameraInitializerState extends State<CameraInitializer> with WidgetsBindi
       );
     }
 
-    return const CameraScreen();
+    return const GymSearchScreen();
   }
 }
