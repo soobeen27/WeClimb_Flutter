@@ -21,10 +21,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final List<Widget> pages = [const HomePage(), const ProfilePage()];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('WeClimb Camera'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-      ),
+      // appBar: AppBar(
+      //   title: const Text('WeClimb Camera'),
+      //   backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+      // ),
       body: IndexedStack(index: selectedIndex, children: pages),
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[
