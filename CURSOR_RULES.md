@@ -32,20 +32,30 @@
         │       └── color_constants.dart
         │
         ├── domain/
-        │   └── entities/           # 비즈니스 로직의 핵심 엔티티
-        │       ├── attempt.dart     # 시도 기록 엔티티
-        │       ├── boulder_problem.dart  # 볼더링 문제 엔티티
-        │       └── climbing_session.dart # 등반 세션 엔티티
+        │   ├── entities/           # 비즈니스 로직의 핵심 엔티티
+        │   │   ├── attempt.dart     # 시도 기록 엔티티
+        │   │   ├── boulder_problem.dart  # 볼더링 문제 엔티티
+        │   │   ├── climbing_session.dart # 등반 세션 엔티티
+        │   │   └── climb_record.dart     # 등반 기록 엔티티 
+        │   │
+        │   └── repositories/       # 레포지토리 인터페이스 
+        │       └── climb_record_repository.dart
         │
         ├── data/
-        │   └── datasources/        # 데이터 소스 구현
-        │       ├── camera_service.dart    # 카메라 관련 기능
-        │       ├── gallery_service.dart   # 갤러리 접근 및 관리
-        │       ├── permission_service.dart # 권한 관리
-        │       └── session_storage_service.dart # 세션 저장소
+        │   ├── datasources/        # 데이터 소스 구현
+        │   │   ├── camera_service.dart    
+        │   │   ├── gallery_service.dart   
+        │   │   ├── permission_service.dart
+        │   │   └── session_storage_service.dart
+        │   │
+        │   ├── dtos/              # Data Transfer Objects
+        │   │   └── climb_record_dto.dart
+        │   │
+        │   └── repositories/      # 레포지토리 구현 (추가)
+        │       └── climb_record_repository_impl.dart
         │
         ├── presentation/
-        │   ├── pages/             # 화면 UI 구현
+        │   ├── pages/            
         │   │   ├── camera_screen.dart
         │   │   ├── climbing_history_screen.dart
         │   │   ├── climbing_summary_screen.dart
@@ -53,17 +63,18 @@
         │   │   ├── problem_list_screen.dart
         │   │   └── video_preview_screen.dart
         │   │
-        │   ├── viewmodels/        # MVVM 패턴의 ViewModel
+        │   ├── viewmodels/       
         │   │   ├── camera_view_model.dart
         │   │   ├── problem_list_view_model.dart
-        │   │   └── video_player_view_model.dart
+        │   │   ├── video_player_view_model.dart
+        │   │   └── climbing_history_view_model.dart 
         │   │
-        │   └── widgets/           # 재사용 가능한 UI 컴포넌트
+        │   └── widgets/          
         │       ├── camera_preview_widget.dart
         │       ├── dialogs.dart
         │       └── filter_buttons.dart
         │
-        └── utils/                 # 유틸리티 함수들
+        └── utils/                
             └── format_utils.dart
 
         각 디렉토리의 역할:
