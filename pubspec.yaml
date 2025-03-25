@@ -48,6 +48,16 @@ flutter:
     - assets/onboarding/
     - assets/chips/
     - assets/chips/ColorsImage/
+    - assets/chips/GradesImage/
+    - assets/chips/GradesImage/gradeB1.svg
+    - assets/chips/GradesImage/gradeB2.svg
+    - assets/chips/GradesImage/gradeB3.svg
+    - assets/chips/GradesImage/gradeB4.svg
+    - assets/chips/GradesImage/gradeB5.svg
+    - assets/chips/GradesImage/gradeB6.svg
+    - assets/chips/GradesImage/gradeB7.svg
+    - assets/chips/GradesImage/gradeB8.svg
+    - assets/chips/GradesImage/gradeB9.svg
     - assets/chips/ColorsImage/colorPurple.svg
     - assets/chips/ColorsImage/colorRed.svg
     - assets/chips/ColorsImage/colorWhite.svg

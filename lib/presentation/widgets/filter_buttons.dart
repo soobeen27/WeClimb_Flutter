@@ -32,13 +32,12 @@ class FilterButton extends StatelessWidget {
     }
 
     return Container(
-      margin: EdgeInsets.only(bottom: width * 0.15),
+      margin: EdgeInsets.only(bottom: width * 0.2),  
       width: width,
-      height: width * 0.7,  // 버튼 높이 고정
+      height: width * 0.6,  // 버튼 높이 낮춤
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(width * 0.25),
+        borderRadius: BorderRadius.circular(width * 0.35),  // radius 증가
         color: buttonColor,
-        border: Border.all(color: Colors.black, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2),
@@ -50,7 +49,7 @@ class FilterButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(width * 0.25),
+          borderRadius: BorderRadius.circular(width * 0.35),  // radius 증가
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
           onTap: isEnabled ? () {
@@ -62,37 +61,54 @@ class FilterButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              if (text.isNotEmpty)
-                Text(
-                  text,
-                  style: TextStyle(color: textColor, fontSize: fontSize),
-                  textAlign: TextAlign.center,
-                ),
               if (colorChipAsset != null)
-                Positioned.fill(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(width * 0.25),
-                    child: Center(
-                      child: SizedBox(
-                        width: width * 0.5,  // 버튼 너비의 50%
-                        height: width * 0.5,  // 버튼 너비의 50%
-                        child: SvgPicture.asset(
-                          colorChipAsset!,
-                          fit: BoxFit.contain,
-                          placeholderBuilder: (context) {
-                            if (kDebugMode) {
-                              developer.log('SVG failed to load: $colorChipAsset', name: 'FilterButton');
-                            }
-                            return Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Colors.grey.shade300,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+                Center(
+                  child: Container(
+                    width: width * 0.4,
+                    height: width * 0.4,
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      shape: BoxShape.circle,
                     ),
+                    child: SvgPicture.asset(
+                      colorChipAsset!,
+                      fit: BoxFit.contain,
+                      placeholderBuilder: (context) {
+                        if (kDebugMode) {
+                          developer.log('SVG 로드 실패: $colorChipAsset', name: 'FilterButton');
+                        }
+                        return Container(
+                          width: width * 0.4,
+                          height: width * 0.4,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.grey.shade300,
+                          ),
+                          child: Center(
+                            child: Text(
+                              text.isEmpty ? '?' : text,
+                              style: TextStyle(
+                                color: Colors.black,
+                                fontSize: fontSize * 0.8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                )
+              else if (text.isNotEmpty)
+                Center(
+                  child: Text(
+                    text == '홀드' ? '홀드색' : text,
+                    style: TextStyle(
+                      color: textColor, 
+                      fontSize: fontSize * 1.15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ),
             ],

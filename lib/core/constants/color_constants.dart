@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:flutter/foundation.dart';
+import 'dart:developer' as developer;
 
 /// 앱에서 사용되는 색상 관련 상수
 class ColorConstants {
@@ -93,6 +95,17 @@ class ColorConstants {
     '초검': 'assets/chips/ColorsImage/DarkGreen.svg',
     '파검': 'assets/chips/ColorsImage/DarkBlue.svg',
     '빨검': 'assets/chips/ColorsImage/DarkRed.svg',
+
+    // 더클라임 B 홍대점 난이도
+    'B1': 'assets/chips/GradesImage/gradeB1.svg',
+    'B2': 'assets/chips/GradesImage/gradeB2.svg',
+    'B3': 'assets/chips/GradesImage/gradeB3.svg',
+    'B4': 'assets/chips/GradesImage/gradeB4.svg',
+    'B5': 'assets/chips/GradesImage/gradeB5.svg',
+    'B6': 'assets/chips/GradesImage/gradeB6.svg',
+    'B7': 'assets/chips/GradesImage/gradeB7.svg',
+    'B8': 'assets/chips/GradesImage/gradeB8.svg',
+    'B9': 'assets/chips/GradesImage/gradeB9.svg',
   };
 
   // 홀드 컬러칩 SVG 경로 맵
@@ -121,9 +134,10 @@ class ColorConstants {
   /// 난이도 코드에 해당하는 색상 반환
   static Color getDifficultyColor(String difficulty) {
     // 더클라임 B 홍대점 난이도 처리
-    if (difficulty.startsWith('B') && difficulty.length == 2) {
+    String upperDifficulty = difficulty.toUpperCase();
+    if (upperDifficulty.startsWith('B') && upperDifficulty.length == 2) {
       try {
-        int level = int.parse(difficulty.substring(1));
+        int level = int.parse(upperDifficulty.substring(1));
         if (level >= 1 && level <= 9) {
           // B1-B9까지 회색에서 검은색으로 점진적으로 진해지도록 설정
           double opacity = 0.3 + (level - 1) * 0.08; // B1: 0.3, B9: 0.94
@@ -149,7 +163,23 @@ class ColorConstants {
   /// 난이도에 해당하는 컬러칩 SVG 경로 반환
   static String? getDifficultyChipAsset(String difficulty) {
     if (difficulty == AppConstants.defaultDifficulty) return null;
-    return difficultyChipAssets[difficulty];
+    // 더클라임 B 홍대점 난이도인 경우 대문자로 변환
+    String upperDifficulty = difficulty.toUpperCase();
+    if (kDebugMode) {
+      developer.log('getDifficultyChipAsset - difficulty: $difficulty, upperDifficulty: $upperDifficulty', name: 'ColorConstants');
+    }
+    if (upperDifficulty.startsWith('B') && upperDifficulty.length == 2) {
+      final asset = difficultyChipAssets[upperDifficulty];
+      if (kDebugMode) {
+        developer.log('getDifficultyChipAsset - B 난이도 에셋: $asset', name: 'ColorConstants');
+      }
+      return asset;
+    }
+    final asset = difficultyChipAssets[difficulty];
+    if (kDebugMode) {
+      developer.log('getDifficultyChipAsset - 일반 난이도 에셋: $asset', name: 'ColorConstants');
+    }
+    return asset;
   }
 
   /// 홀드 색상에 해당하는 컬러칩 SVG 경로 반환

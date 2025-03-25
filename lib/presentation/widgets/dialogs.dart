@@ -12,70 +12,136 @@ Future<String?> showColorSelectionDialog(
   final screenWidth = size.width;
   final dialogWidth = screenWidth * 0.8;
   final itemSize = dialogWidth * 0.2;
+  final profileSize = dialogWidth * 0.25;  // 프로필 이미지 크기 줄임 (0.3 -> 0.25)
 
   return showDialog<String>(
     context: context,
     builder: (BuildContext context) {
       return AlertDialog(
-        title: Text(title),
+        contentPadding: EdgeInsets.zero,
+        backgroundColor: Colors.grey[100],  // 전체 배경색 설정
         content: Container(
           width: dialogWidth,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (title == '난이도 선택' && selectedGym != null && selectedGym.grades.isNotEmpty)
-                  // 난이도 선택 그리드
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      childAspectRatio: 1.0,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                    ),
-                    itemCount: selectedGym.grades.length,
-                    itemBuilder: (context, index) {
-                      final grade = selectedGym.grades[index];
-                      return _buildGradeOption(
-                        context, 
-                        grade['name'].toString(),
-                        grade['color'].toString(),
-                        itemSize,
-                      );
-                    },
-                  )
-                else if (title == '홀드 색상 선택')
-                  // 홀드 색상 선택 그리드
-                  GridView.count(
-                    shrinkWrap: true,
-                    physics: NeverScrollableScrollPhysics(),
-                    crossAxisCount: 4,
-                    childAspectRatio: 1.0,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    children: ColorConstants.holdColors.entries.map((entry) {
-                      return _buildColorOption(
-                        context,
-                        entry.key,
-                        entry.value,
-                        itemSize,
-                      );
-                    }).toList(),
-                  )
-                else
-                  // 암장이 선택되지 않은 경우 안내 메시지
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      '암장을 선택해주세요.',
-                      style: TextStyle(fontSize: 16),
-                      textAlign: TextAlign.center,
-                    ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title == '난이도 선택' && selectedGym != null || title == '홀드 색상 선택')
+                // 상단 프로필 영역
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                   ),
-              ],
-            ),
+                  child: Column(
+                    children: [
+                      // 프로필 이미지
+                      if (selectedGym != null)
+                        Container(
+                          width: profileSize,
+                          height: profileSize,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 8,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(profileSize / 2),
+                            child: selectedGym.profileImageUrl != null
+                                ? Image.network(
+                                    selectedGym.profileImageUrl!,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Icon(
+                                    Icons.location_city,
+                                    size: profileSize * 0.6,
+                                    color: Colors.grey[400],
+                                  ),
+                          ),
+                        ),
+                      if (selectedGym != null)
+                        SizedBox(height: 12),
+                      // 텍스트 크기 키움
+                      Text(
+                        title == '홀드 색상 선택' ? '홀드색 선택' : '난이도 선택',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              
+              // 그리드 영역
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (title == '난이도 선택' && selectedGym != null && selectedGym.grades.isNotEmpty)
+                        // 난이도 선택 그리드
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: NeverScrollableScrollPhysics(),
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            childAspectRatio: 1.0,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                          ),
+                          itemCount: selectedGym.grades.length,
+                          itemBuilder: (context, index) {
+                            final grade = selectedGym.grades[index];
+                            return _buildGradeOption(
+                              context, 
+                              grade['name'].toString(),
+                              grade['color'].toString(),
+                              itemSize,
+                            );
+                          },
+                        )
+                      else if (title == '홀드 색상 선택')
+                        // 홀드 색상 선택 그리드
+                        GridView.count(
+                          shrinkWrap: true,
+                          physics: NeverScrollableScrollPhysics(),
+                          crossAxisCount: 4,
+                          childAspectRatio: 1.0,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          children: ColorConstants.holdColors.entries.map((entry) {
+                            return _buildColorOption(
+                              context,
+                              entry.key,
+                              entry.value,
+                              itemSize,
+                            );
+                          }).toList(),
+                        )
+                      else
+                        // 암장이 선택되지 않은 경우 안내 메시지
+                        Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Text(
+                            '암장을 선택해주세요.',
+                            style: TextStyle(fontSize: 16),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );

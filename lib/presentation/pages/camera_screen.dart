@@ -11,6 +11,7 @@ import 'package:weclimbRevive/core/constants/color_constants.dart';
 import 'package:weclimbRevive/presentation/widgets/filter_buttons.dart';
 import 'package:weclimbRevive/presentation/widgets/camera_preview_widget.dart';
 import 'package:weclimbRevive/presentation/widgets/dialogs.dart';
+import 'package:weclimbRevive/presentation/widgets/bottom_sheets.dart';
 import 'package:weclimbRevive/utils/format_utils.dart';
 import 'package:weclimbRevive/domain/entities/climbing_gym.dart';
 import 'package:provider/provider.dart';
@@ -481,28 +482,62 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   Future<void> _handleRecordingComplete(BuildContext context, CameraViewModel viewModel) async {
     await viewModel.stopRecording();
     if (!mounted) return;
+
+    // 먼저 완등 처리
+    final success = await viewModel.markAsCompleted();
+    if (!success) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('완등 처리에 실패했습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
     
-    // 완등 처리 다이얼로그 표시
-    final result = await showDialog<bool>(
+    // 바텀시트 표시
+    final result = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('완등 처리'),
-        content: const Text('이번 시도를 완등으로 처리하시겠습니까?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('확인'),
-          ),
-        ],
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      isDismissible: false,  // 외부 터치로 닫히지 않도록 설정
+      enableDrag: false,     // 드래그로도 닫히지 않도록 설정
+      builder: (context) => CompletionBottomSheet(
+        problem: viewModel.problems.first,
+        onNextRecord: () {
+          Navigator.pop(context, false);
+          viewModel.createProblemWithAllAttempts();
+        },
+        onFinishWorkout: () {
+          Navigator.pop(context, true);
+          if (mounted) {
+            // 문제목록 화면으로 이동하고 등반 완료 후 홈 화면으로 이동하도록 설정
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProblemListScreen(
+                  problems: viewModel.problems,
+                  navigateToHomeAfterComplete: true,
+                ),
+              ),
+            );
+          }
+        },
       ),
     );
 
     if (result == true && mounted) {
-      _handleCompletedProblem(context, viewModel);
+      // 문제목록 화면으로 이동하고 등반 완료 후 홈 화면으로 이동하도록 설정
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => ProblemListScreen(
+            problems: viewModel.problems,
+            navigateToHomeAfterComplete: true,
+          ),
+        ),
+      );
     }
   }
 
@@ -569,11 +604,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
             fontSize: smallFontSize,
             colorChipAsset: viewModel.currentDifficulty == AppConstants.defaultDifficulty 
               ? null 
-              : (() {
-                  final asset = ColorConstants.getDifficultyChipAsset(viewModel.currentDifficulty);
-                  developer.log('난이도 컬러칩 에셋: $asset (difficulty: ${viewModel.currentDifficulty})', name: 'CameraScreen');
-                  return asset;
-                })(),
+              : ColorConstants.getDifficultyChipAsset(viewModel.currentDifficulty),
           ),
 
           // 홀드 버튼
@@ -594,20 +625,9 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                 })(),
           ),
 
-          // 완등 버튼
+          // 패스 버튼 (기존 New 버튼)
           FilterButton(
-            text: '완등',
-            onTap: (viewModel.problems.isEmpty || viewModel.shouldCreateNewProblem)
-                ? null
-                : () => _handleCompletedProblem(context, viewModel),
-            isEnabled: viewModel.problems.isNotEmpty && !viewModel.shouldCreateNewProblem,
-            width: filterButtonWidth,
-            fontSize: smallFontSize,
-          ),
-
-          // NEW 버튼
-          FilterButton(
-            text: 'New',
+            text: '패스',
             onTap: (viewModel.problems.isEmpty || viewModel.shouldCreateNewProblem)
                 ? null
                 : () => _handleNewProblem(context, viewModel),
@@ -645,6 +665,19 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
       return;
     }
 
+    // 현재 문제의 시도 수가 1 이상인 경우 토스트 메시지 표시
+    if (!viewModel.shouldCreateNewProblem && 
+        viewModel.currentProblem != null && 
+        viewModel.currentProblem!.attempts.length > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('해당 문제를 넘기고 싶다면 \'패스\'를 눌러주세요'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
     final difficulty = await showColorSelectionDialog(
       context,
       title: '난이도 선택',
@@ -659,9 +692,23 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
 
   /// 홀드 색상 선택 다이얼로그 표시
   Future<void> _showHoldColorDialog(BuildContext context, CameraViewModel viewModel) async {
+    // 현재 문제의 시도 수가 1 이상인 경우 토스트 메시지 표시
+    if (!viewModel.shouldCreateNewProblem && 
+        viewModel.currentProblem != null && 
+        viewModel.currentProblem!.attempts.length > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('해당 문제를 넘기고 싶다면 \'패스\'를 눌러주세요'),
+          duration: Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+
     final holdColor = await showColorSelectionDialog(
       context,
       title: '홀드 색상 선택',
+      selectedGym: viewModel.selectedGym,
     );
 
     if (holdColor != null) {

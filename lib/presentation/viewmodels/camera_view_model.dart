@@ -82,6 +82,10 @@ class CameraViewModel extends ChangeNotifier {
 
   bool get isInitialized => _isInitialized;
 
+  // 현재 문제 가져오기
+  BoulderProblem? get currentProblem => 
+    _problems.isNotEmpty && !_shouldCreateNewProblem ? _problems.last : null;
+
   // 선택된 암장의 난이도 색상 가져오기
   String? getCurrentGradeColor() {
     if (_selectedGym == null) {

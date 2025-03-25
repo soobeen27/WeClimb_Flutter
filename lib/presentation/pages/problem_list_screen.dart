@@ -16,10 +16,12 @@ import 'package:intl/intl.dart';
 
 class ProblemListScreen extends ConsumerWidget {
   final List<BoulderProblem>? problems;
+  final bool navigateToHomeAfterComplete;
 
   const ProblemListScreen({
     Key? key,
     this.problems,
+    this.navigateToHomeAfterComplete = false,
   }) : super(key: key);
 
   @override
@@ -163,8 +165,8 @@ class ProblemListScreen extends ConsumerWidget {
                                   problems: viewModel.problems,
                                   deletedVideosCount: deletedCount,
                                   onFinish: () {
-                                    Navigator.of(context).pop();
-                                    Navigator.of(context).pop();
+                                    // 모든 화면을 팝하고 홈 화면으로 이동
+                                    Navigator.of(context).popUntil((route) => route.isFirst);
                                   },
                                 ),
                               ),
@@ -364,6 +366,37 @@ class ProblemListScreen extends ConsumerWidget {
         return Colors.white;
       default:
         return Colors.grey;
+    }
+  }
+
+  void _handleFinishClimbing(BuildContext context) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('등반 완료'),
+        content: const Text('등반을 완료하시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('확인'),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true && context.mounted) {
+      // 등반 완료 처리 로직...
+      
+      // 등반 완료 후 홈 화면으로 이동
+      if (navigateToHomeAfterComplete) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        Navigator.of(context).pop();
+      }
     }
   }
 }
