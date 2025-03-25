@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'package:weclimbRevive/presentation/pages/home_screen.dart';
 import 'package:weclimbRevive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'package:weclimbRevive/presentation/pages/home_page/home_page.dart';
+import 'package:weclimbRevive/presentation/pages/search_page/serch_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,8 +29,16 @@ class MyApp extends StatelessWidget {
         highlightColor: Colors.transparent,
         splashColor: Colors.transparent,
         scaffoldBackgroundColor: AppColors.systemBackground,
+        appBarTheme: AppBarTheme(
+          backgroundColor: AppColors.systemBackground,
+          foregroundColor: Colors.black,
+        ),
       ),
-      home: const HomeScreen(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const HomePage(),
+        '/search': (context) => const SearchPage(),
+      },
     );
   }
 }

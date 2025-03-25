@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+
+class GymItem {
+  final String name;
+  final String? imageUrl;
+
+  GymItem(this.name, this.imageUrl);
+}
+
+class FavouriteGymsGrid extends StatelessWidget {
+  final List<GymItem> gyms;
+
+  const FavouriteGymsGrid({super.key, required this.gyms});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = constraints.maxWidth / 6;
+
+          return Wrap(
+            spacing: 12,
+            runSpacing: 20,
+            children:
+                gyms.map((gym) {
+                  return SizedBox(
+                    width: itemWidth,
+                    child: GestureDetector(
+                      onTap: () {
+                        if (gym.imageUrl == null) {
+                          // 암장 추가 페이지로 이동
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('암장 추가 페이지로 이동')),
+                          );
+                        } else {
+                          // 암장페이지로 푸시
+                          print(gym.name);
+                        }
+                      },
+                      child: Column(
+                        children: [
+                          AspectRatio(
+                            aspectRatio: 1,
+                            child:
+                                gym.imageUrl == null
+                                    ? Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.grey,
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.add,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    )
+                                    : ClipOval(
+                                      child: Image.network(
+                                        gym.imageUrl!,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            gym.name,
+                            style: TextStyle(color: Colors.grey[700]),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+          );
+        },
+      ),
+    );
+  }
+}

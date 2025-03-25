@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:weclimbRevive/presentation/pages/home_page/widgets/home_banner.dart';
+import 'package:weclimbRevive/presentation/pages/home_page/widgets/favourite_gyms_grid.dart';
 import 'package:weclimbRevive/domain/entity/banner.dart' as banner;
 
 class HomePage extends ConsumerStatefulWidget {
@@ -49,50 +50,117 @@ class _HomePageState extends ConsumerState<HomePage> {
         order: 1,
       ),
     ];
+    final List<GymItem> dummyGyms = [
+      GymItem(
+        '볼더프렌즈',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fnewbeeclimbing.jpg?alt=media&token=27a74aac-f0d3-436b-9abc-a1b926e7c430',
+      ),
+      GymItem(
+        '웨이브락 남천',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '클라임존',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '더클라임',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '더클라임',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '더클라임',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '더클라임',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '더클라임',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+      ),
+      GymItem(
+        '볼더프렌즈',
+        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fnewbeeclimbing.jpg?alt=media&token=27a74aac-f0d3-436b-9abc-a1b926e7c430',
+      ),
+
+      GymItem('암장 추가', null),
+    ];
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Image.asset('assets/images/appIcon.png', height: 36),
-                  const SizedBox(width: 8),
-                  SvgPicture.asset('assets/images/typo.svg', height: 18),
-                ],
-              ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () {
-                  print('tap');
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.search, color: Colors.grey[500]),
-                      const SizedBox(width: 12),
-                      Text(
-                        '찾고 싶은 압장이나 유저 검색',
-                        style: TextStyle(color: Colors.grey[500], fontSize: 14),
-                      ),
-                    ],
+        child: SingleChildScrollView(
+          // 전체 스크롤!
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Image.asset('assets/images/appIcon.png', height: 36),
+                    const SizedBox(width: 8),
+                    SvgPicture.asset('assets/images/typo.svg', height: 18),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: () {
+                    print('tap');
+                    Navigator.pushNamed(context, '/search');
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search, color: Colors.grey[500]),
+                        const SizedBox(width: 12),
+                        Text(
+                          '찾고 싶은 압장이나 유저 검색',
+                          style: TextStyle(
+                            color: Colors.grey[500],
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              HomeBanner(banners: dummyBanners),
-            ],
+                HomeBanner(banners: dummyBanners),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(
+                      '즐겨찾기',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Spacer(),
+                    Text(
+                      '관리',
+                      style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+                    ),
+                  ],
+                ),
+                Text('최대 10개까지 등록할 수 있어요', style: TextStyle(fontSize: 10)),
+                const SizedBox(height: 8),
+                FavouriteGymsGrid(gyms: dummyGyms),
+              ],
+            ),
           ),
         ),
       ),
