@@ -1,70 +1,69 @@
-// import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:weclimbRevive/domain/entities/climbing_gym.dart';
-// import 'package:weclimbRevive/data/datasources/climbing_gym_service.dart';
+import 'dart:async';
 
-// class GymSearchViewModel extends StateNotifier<AsyncValue<List<ClimbingGym>>> {
-//   final ClimbingGymService _gymService;
-//   List<ClimbingGym> _allGyms = [];
-//   String _searchQuery = '';
+import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
+import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
 
-//   GymSearchViewModel(this._gymService) : super(const AsyncValue.loading()) {
-//     print('GymSearchViewModel 초기화');
-//     _initializeGyms();
-//   }
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-//   Future<void> _initializeGyms() async {
-//     print('암장 데이터 초기화 시작');
-//     if (mounted) {
-//       state = const AsyncValue.loading();
-//     }
+class GymSearchState {
+  final List<ClimbingGym> gyms;
+  final List<ClimbingGym> filteredGyms;
+  final String searchQuery;
 
-//     try {
-//       _allGyms = await _gymService.fetchClimbingGyms();
-//       print('가져온 암장 수: ${_allGyms.length}');
-      
-//       if (!mounted) return;
-      
-//       if (_allGyms.isEmpty) {
-//         state = const AsyncValue.data([]);
-//         return;
-//       }
+  GymSearchState({
+    required this.gyms,
+    required this.filteredGyms,
+    required this.searchQuery,
+  });
 
-//       _filterGyms();
-//     } catch (e, stack) {
-//       print('암장 데이터 초기화 오류: $e');
-//       print('Stack trace: $stack');
-//       if (mounted) {
-//         state = AsyncValue.error(e, stack);
-//       }
-//     }
-//   }
+  GymSearchState copyWith({
+    List<ClimbingGym>? gyms,
+    List<ClimbingGym>? filteredGyms,
+    String? searchQuery,
+  }) {
+    return GymSearchState(
+      gyms: gyms ?? this.gyms,
+      filteredGyms: filteredGyms ?? this.filteredGyms,
+      searchQuery: searchQuery ?? this.searchQuery,
+    );
+  }
+}
 
-//   void setSearchQuery(String query) {
-//     print('검색어 설정: $query');
-//     _searchQuery = query.toLowerCase();
-//     _filterGyms();
-//   }
+class GymSearchViewModel extends AutoDisposeAsyncNotifier<GymSearchState> {
+  @override
+  GymSearchState build() {
+    _fetchGyms();
+    return GymSearchState(gyms: [], filteredGyms: [], searchQuery: '');
+  }
 
-//   void _filterGyms() {
-//     if (!mounted) return;
+  Future<void> _fetchGyms() async {
+    state = const AsyncValue.loading();
+    final gyms = await ref.read(gymUsecaseProvider).excute();
+    state = AsyncValue.data(state.value!.copyWith(gyms: gyms));
+  }
 
-//     if (_searchQuery.isEmpty) {
-//       print('검색어 없음, 전체 암장 표시: ${_allGyms.length}개');
-//       state = AsyncValue.data(_allGyms);
-//       return;
-//     }
+  void setSearchQuery(String query) {
+    state = AsyncValue.data(state.value!.copyWith(searchQuery: query));
+    _filterGyms();
+  }
 
-//     final filteredGyms = _allGyms.where((gym) {
-//       return gym.name.toLowerCase().contains(_searchQuery);
-//     }).toList();
+  void _filterGyms() {
+    if (state.value!.searchQuery == " " || state.value!.searchQuery.isEmpty) {
+      state = AsyncValue.data(state.value!.copyWith(filteredGyms: []));
+      return;
+    }
+    final filteredGyms =
+        state.value!.gyms
+            .where(
+              (gym) =>
+                  gym.name.toLowerCase().contains(state.value!.searchQuery),
+            )
+            .toList();
+    state = AsyncValue.data(state.value!.copyWith(filteredGyms: filteredGyms));
+  }
+}
 
-//     print('검색 결과: ${filteredGyms.length}개 암장 찾음');
-//     state = AsyncValue.data(filteredGyms);
-//   }
-
-//   @override
-//   void dispose() {
-//     print('GymSearchViewModel 해제');
-//     super.dispose();
-//   }
-// } 
+final gymSearchViewModel =
+    AutoDisposeAsyncNotifierProvider<GymSearchViewModel, GymSearchState>(
+      () => GymSearchViewModel(),
+    );
