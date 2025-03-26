@@ -1,11 +1,11 @@
-// import 'package:photo_manager/photo_manager.dart';
+import 'package:photo_manager/photo_manager.dart';
 
-// class PermissionService {
-//   Future<bool> requestPermissions() async {
-//     // 갤러리 권한 요청 (읽기, 쓰기, 삭제 권한 포함)
-//     final result = await PhotoManager.requestPermissionExtend();
-//     await PhotoManager.setIgnorePermissionCheck(true);
+class PermissionService {
+  Future<bool> requestPermissions() async {
+    // 갤러리 권한 요청 (읽기, 쓰기, 삭제 권한 포함)
+    final result = await PhotoManager.requestPermissionExtend();
+    await PhotoManager.setIgnorePermissionCheck(true);
 
-//     return result.isAuth;
-//   }
-// }
+    return result.isAuth;
+  }
+}
