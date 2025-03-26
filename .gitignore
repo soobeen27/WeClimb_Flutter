@@ -1,74 +1,56 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
-
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Flutter/Dart specific
+# Flutter 기본 ignore
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
-.pub/
 .pub-cache/
+.pub/
 build/
-pubspec.lock
-*.iml
-*.iws
-.idea/
-.vscode/
-.DS_Store
-ios/Podfile.lock
-android/.gradle
-.gradle/
-local.properties
+ios/.generated/
+ios/Flutter/flutter_export_environment.sh
+.flutter_release/
+
+# Android 빌드 결과물
+android/.gradle/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/flutter_assets/
+android/gradlew
+android/gradlew.bat
+android/gradle/wrapper/gradle-wrapper.jar
+
+# iOS 빌드 결과물
+ios/Pods/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/App.framework
 ios/Flutter/Debug.xcconfig
 ios/Flutter/Release.xcconfig
-ios/Flutter/Generated.xcconfig
-ios/Flutter/flutter_export_environment.sh
-ios/Flutter/App.framework
-ios/Flutter/Flutter.framework
-ios/Flutter/.last_build_id
-android/app/debug
-android/app/profile
-android/app/release
+ios/Runner.xcworkspace
+ios/Runner.xcodeproj/project.xcworkspace
+ios/Runner.xcodeproj/xcuserdata/
+ios/.symlinks/
+ios/.flutter-plugins-dependencies
+ios/.flutter-plugins
+ios/build/
+ios/DerivedData/
+
+# macOS 임시파일
+.DS_Store
+
+# VSCode 설정파일 (개인 선호도에 따라)
+.vscode/
+
+# Android Studio 설정파일
+*.iml
+.idea/
+
+# 개인 설정파일
+*.log
+*.tmp
+*.swp
+
+# 민감한 개인 환경 변수 파일 (예시)
+.env
+.env.*
+secrets.dart

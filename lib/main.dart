@@ -5,7 +5,7 @@ import 'package:weclimbRevive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:weclimbRevive/presentation/pages/home_page/home_page.dart';
-import 'package:weclimbRevive/presentation/pages/search_page/serch_page.dart';
+import 'package:weclimbRevive/presentation/pages/search_page/search_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

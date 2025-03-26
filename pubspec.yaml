@@ -49,6 +49,9 @@ dev_dependencies:
   freezed: ^2.0.0
   json_serializable: ^6.0.0
 
+dependency_overrides:
+  http: ^1.2.1
+
 flutter:
   uses-material-design: true
   
