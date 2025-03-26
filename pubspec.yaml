@@ -9,17 +9,37 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  # Firebase 관련
   firebase_core: ^3.10.0
-  flutter_riverpod: ^2.0.0
-  freezed_annotation: ^2.0.0
-  json_serializable: ^6.0.0
   firebase_auth: ^5.4.0
   cloud_firestore: ^5.6.2
   firebase_storage: ^12.4.0
+
+  # 상태 관리
+  flutter_riverpod: ^2.0.0
+
+  # 코드 생성 및 JSON 처리
+  freezed_annotation: ^2.0.0
+  json_serializable: ^6.0.0
+
+  # UI & 이미지 처리
   flutter_svg: ^2.0.17
   carousel_slider: ^5.0.0
-  url_launcher: ^6.3.1
   cached_network_image: ^3.4.1
+
+  # 미디어(카메라, 비디오 등)
+  camera: ^0.10.5+5
+  gallery_saver: ^2.3.2
+  photo_manager: ^3.0.0
+  video_player: ^2.8.1
+  video_thumbnail: ^0.5.3
+
+  # 유틸리티
+  intl: ^0.20.2
+  path_provider: ^2.1.5
+  shared_preferences: ^2.5.2
+  url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
@@ -33,4 +53,39 @@ flutter:
   uses-material-design: true
   
   assets:
+    - assets/icons/
+    - assets/hold_colors/
     - assets/images/
+    - assets/profile/
+    - assets/onboarding/
+    - assets/chips/
+    - assets/chips/ColorsImage/
+    - assets/chips/GradesImage/
+    - assets/chips/GradesImage/gradeB1.svg
+    - assets/chips/GradesImage/gradeB2.svg
+    - assets/chips/GradesImage/gradeB3.svg
+    - assets/chips/GradesImage/gradeB4.svg
+    - assets/chips/GradesImage/gradeB5.svg
+    - assets/chips/GradesImage/gradeB6.svg
+    - assets/chips/GradesImage/gradeB7.svg
+    - assets/chips/GradesImage/gradeB8.svg
+    - assets/chips/GradesImage/gradeB9.svg
+    - assets/chips/ColorsImage/colorPurple.svg
+    - assets/chips/ColorsImage/colorRed.svg
+    - assets/chips/ColorsImage/colorWhite.svg
+    - assets/chips/ColorsImage/colorYellow.svg
+    - assets/chips/ColorsImage/colorLightGreen.svg
+    - assets/chips/ColorsImage/colorMint.svg
+    - assets/chips/ColorsImage/colorNavy.svg
+    - assets/chips/ColorsImage/colorOrange.svg
+    - assets/chips/ColorsImage/colorPink.svg
+    - assets/chips/ColorsImage/colorBlack.svg
+    - assets/chips/ColorsImage/colorBlue.svg
+    - assets/chips/ColorsImage/colorBrown.svg
+    - assets/chips/ColorsImage/colorGray.svg
+    - assets/chips/ColorsImage/colorGreen.svg
+    - assets/chips/ColorsImage/DarkBlue.svg
+    - assets/chips/ColorsImage/DarkGreen.svg
+    - assets/chips/ColorsImage/DarkRed.svg
+    - assets/chips/ColorsImage/DarkYellow.svg
+

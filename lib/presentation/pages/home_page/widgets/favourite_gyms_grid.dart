@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:cached_network_image/cached_network_image.dart';
+
 class GymItem {
   final String name;
   final String? imageUrl;
@@ -61,9 +63,17 @@ class FavouriteGymsGrid extends StatelessWidget {
                                       ),
                                     )
                                     : ClipOval(
-                                      child: Image.network(
-                                        gym.imageUrl!,
+                                      child: CachedNetworkImage(
+                                        imageUrl: gym.imageUrl!,
                                         fit: BoxFit.cover,
+                                        placeholder:
+                                            (context, url) => Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            ),
+                                        errorWidget:
+                                            (context, url, error) =>
+                                                Icon(Icons.error),
                                       ),
                                     ),
                           ),

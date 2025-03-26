@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'widgets/search_result_item.dart';
+
 class SearchPage extends ConsumerStatefulWidget {
   const SearchPage({super.key});
 
@@ -10,6 +12,33 @@ class SearchPage extends ConsumerStatefulWidget {
 
 class _SearchPageState extends ConsumerState<SearchPage> {
   final TextEditingController _searchController = TextEditingController();
+
+  final List<SearchResultItem> _searchResultItems = [
+    SearchResultItem(
+      name: 'name',
+      address: 'address',
+      imageUrl:
+          'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+    ),
+    SearchResultItem(
+      name: 'name',
+      address: 'address',
+      imageUrl:
+          'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+    ),
+    SearchResultItem(
+      name: 'name',
+      address: 'address',
+      imageUrl:
+          'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+    ),
+    SearchResultItem(
+      name: 'name',
+      address: 'address',
+      imageUrl:
+          'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
+    ),
+  ];
 
   @override
   void dispose() {
@@ -55,7 +84,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         ),
         backgroundColor: Colors.white,
       ),
-      body: Text('SearchPage'),
+      body: ListView.builder(
+        itemCount: _searchResultItems.length,
+        itemBuilder: (context, index) {
+          return _searchResultItems[index];
+        },
+      ),
     );
   }
 }
