@@ -1,109 +1,175 @@
-// import 'package:flutter/material.dart';
-// import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'dart:io' show Platform;
-// import 'package:weclimbRevive/presentation/viewmodels/video_player_view_model.dart';
-// import 'package:weclimbRevive/main.dart';
-// import 'package:video_player/video_player.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io' show Platform, File;
+import 'dart:async' show TimeoutException;
+import 'package:weclimbRevive/main.dart';
+import 'package:video_player/video_player.dart';
 
-// class VideoPreviewScreen extends ConsumerWidget {
-//   final String videoPath;
+class VideoPreviewScreen extends StatefulWidget {
+  final String videoPath;
 
-//   const VideoPreviewScreen({super.key, required this.videoPath});
+  const VideoPreviewScreen({super.key, required this.videoPath});
 
-//   @override
-//   Widget build(BuildContext context, WidgetRef ref) {
-//     return _VideoPlayer(videoPath: videoPath);
-//   }
-// }
+  @override
+  State<VideoPreviewScreen> createState() => _VideoPreviewScreenState();
+}
 
-// class _VideoPlayer extends ConsumerWidget {
-//   final String videoPath;
+class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
+  bool _isInitializing = false;
+  bool _isInitialized = false;
+  VideoPlayerController? _controller;
+  
+  @override
+  void initState() {
+    super.initState();
+    // 위젯 트리 빌드 후에 직접 초기화
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initializeVideoPlayer();
+    });
+  }
 
-//   const _VideoPlayer({required this.videoPath});
+  Future<void> _initializeVideoPlayer() async {
+    if (_isInitializing || _isInitialized) return;
+    
+    setState(() {
+      _isInitializing = true;
+    });
 
-//   @override
-//   Widget build(BuildContext context, WidgetRef ref) {
-//     final viewModel = ref.watch(
-//       videoPlayerViewModelProvider(videoPath),
-//     );
-//     final screenSize = MediaQuery.of(context).size;
+    try {
+      // 파일 존재 여부 확인
+      final videoFile = File(widget.videoPath);
+      if (!await videoFile.exists()) {
+        throw Exception('비디오 파일을 찾을 수 없습니다: ${widget.videoPath}');
+      }
 
-//     return WillPopScope(
-//       onWillPop: () async {
-//         if (viewModel.isInitialized) {
-//           viewModel.cleanup(); // 화면을 나가기 전에 리소스 정리
-//         }
-//         return true;
-//       },
-//       child: Scaffold(
-//         backgroundColor: Colors.black,
-//         body:
-//             viewModel.isInitialized
-//                 ? GestureDetector(
-//                   onTap: () {
-//                     if (viewModel.isInitialized) {
-//                       viewModel.cleanup(); // 화면 터치로 나갈 때도 리소스 정리
-//                     }
-//                     Navigator.pop(context);
-//                   },
-//                   child: Column(
-//                     mainAxisAlignment: MainAxisAlignment.center,
-//                     children: [
-//                       // 비디오의 원본 비율 계산
-//                       Builder(
-//                         builder: (context) {
-//                           // 비디오 원본 크기
-//                           final videoWidth =
-//                               viewModel.controller.value.size.width;
-//                           final videoHeight =
-//                               viewModel.controller.value.size.height;
+      // 직접 컨트롤러 생성 (프로바이더 사용하지 않음)
+      _controller = VideoPlayerController.file(videoFile);
+      
+      await _controller!.initialize().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => throw TimeoutException('비디오 플레이어 초기화 시간 초과'),
+      );
+      await _controller!.play();
+      
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+          _isInitializing = false;
+        });
+      }
+    } catch (e) {
+      print('비디오 컨트롤러 초기화 실패: $e');
+      if (mounted) {
+        setState(() {
+          _isInitialized = false;
+          _isInitializing = false;
+        });
+      }
+    }
+  }
+  
+  @override
+  void dispose() {
+    if (_controller != null) {
+      if (_controller!.value.isPlaying) {
+        _controller!.pause();
+      }
+      _controller!.dispose();
+    }
+    super.dispose();
+  }
 
-//                           // 비디오 비율 계산
-//                           final videoRatio = videoWidth / videoHeight;
+  @override
+  Widget build(BuildContext context) {
+    final screenSize = MediaQuery.of(context).size;
 
-//                           // 화면 너비에 맞게 높이 계산
-//                           final calculatedHeight =
-//                               screenSize.width / videoRatio;
+    return WillPopScope(
+      onWillPop: () async {
+        return true;
+      },
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Builder(
+          builder: (context) {
+            // 초기화 중인 경우 로딩 표시
+            if (_isInitializing) {
+              return const Center(
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                ),
+              );
+            }
+            
+            // 초기화 완료 후 비디오 표시
+            if (_isInitialized && _controller != null) {
+              return GestureDetector(
+                onTap: () {
+                  Navigator.pop(context);
+                },
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Builder(
+                      builder: (context) {
+                        final videoWidth = _controller!.value.size.width;
+                        final videoHeight = _controller!.value.size.height;
+                        final videoRatio = videoWidth / videoHeight;
+                        final calculatedHeight = screenSize.width / videoRatio;
 
-//                           // 안드로이드에서만 비디오 크기를 확대
-//                           if (Platform.isAndroid) {
-//                             // 좌우 여백 없이 표시하기 위해 스케일 적용
-//                             return Container(
-//                               width: screenSize.width,
-//                               height: calculatedHeight,
-//                               alignment: Alignment.center,
-//                               child: Transform.scale(
-//                                 scale: 1.8, // 안드로이드에서 20% 확대
-//                                 child: SizedBox(
-//                                   width: screenSize.width,
-//                                   height: calculatedHeight,
-//                                   child: VideoPlayer(
-//                                     viewModel.controller,
-//                                   ),
-//                                 ),
-//                               ),
-//                             );
-//                           } else {
-//                             // iOS는 기존 방식 유지
-//                             return SizedBox(
-//                               width: screenSize.width,
-//                               height: calculatedHeight,
-//                               child: VideoPlayer(
-//                                 viewModel.controller,
-//                               ),
-//                             );
-//                           }
-//                         },
-//                       ),
-//                     ],
-//                   ),
-//                 )
-//                 : const Center(
-//                   child: CircularProgressIndicator(
-//                     color: Colors.white,
-//                   ),
-//                 ),
-//       ),
-//     );
-//   }
-// }
+                        if (Platform.isAndroid) {
+                          return Container(
+                            width: screenSize.width,
+                            height: calculatedHeight,
+                            alignment: Alignment.center,
+                            child: Transform.scale(
+                              scale: 1.8,
+                              child: SizedBox(
+                                width: screenSize.width,
+                                height: calculatedHeight,
+                                child: VideoPlayer(_controller!),
+                              ),
+                            ),
+                          );
+                        } else {
+                          return SizedBox(
+                            width: screenSize.width,
+                            height: calculatedHeight,
+                            child: VideoPlayer(_controller!),
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              );
+            }
+            
+            // 초기화 실패 시 오류 표시
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    '비디오 로딩 실패',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '파일 경로: ${widget.videoPath}',
+                    style: const TextStyle(color: Colors.white70),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: _initializeVideoPlayer,
+                    child: const Text('다시 시도'),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

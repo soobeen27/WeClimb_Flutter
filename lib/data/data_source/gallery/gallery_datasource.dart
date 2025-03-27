@@ -1,0 +1,25 @@
+import 'dart:typed_data';
+import 'package:weclimbRevive/domain/entity/attempt.dart';
+
+abstract class GalleryDataSource {
+  /// 갤러리 권한 요청
+  Future<bool> requestGalleryPermission();
+  
+  /// 비디오를 갤러리에 저장
+  Future<String?> saveVideoToGallery(String videoPath);
+  
+  /// 비디오에서 썸네일 생성
+  Future<String?> generateThumbnail(String videoPath);
+  
+  /// 비디오 썸네일 데이터 가져오기 (캐싱 포함)
+  Future<Uint8List?> getVideoThumbnail(String videoPath, {int quality});
+  
+  /// 캐시 정리
+  void clearCache();
+  
+  /// 임시 파일 정리
+  Future<void> cleanupTemporaryFiles();
+  
+  /// 갤러리에서 비디오 삭제
+  Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete);
+} 
