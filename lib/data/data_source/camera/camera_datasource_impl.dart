@@ -6,12 +6,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:video_thumbnail/video_thumbnail.dart' as vt;
 import 'package:flutter/services.dart';
+import 'package:weclimbRevive/data/data_source/camera/camera_datasource.dart';
 
-class CameraService {
+class CameraDataSourceImpl implements CameraDataSource {
   CameraController? _controller;
   List<CameraDescription>? cameras;
-  final ResolutionPreset _currentResolution =
-      ResolutionPreset.veryHigh;
+  final ResolutionPreset _currentResolution = ResolutionPreset.veryHigh;
 
   // 비율 관련 설정 - 고정된 9:16 비율 사용
   final double _targetAspectRatio = 9 / 16; // 16:9 세로모드
@@ -19,17 +19,13 @@ class CameraService {
   // 상태 추적 변수
   final bool _isChangingAspectRatio = false;
 
+  @override
   Future<void> initialize() async {
     try {
-      print('카메라 서비스 초기화 시작');
-
       // 이미 초기화된 컨트롤러가 있으면 해제
       if (_controller != null) {
-        print('기존 컨트롤러 상태: initialized=${_controller!.value.isInitialized}');
         if (_controller!.value.isInitialized) {
-          print('기존 카메라 컨트롤러 해제 시도...');
           await _controller!.dispose();
-          print('기존 카메라 컨트롤러 해제 완료');
         }
       }
 
@@ -39,7 +35,6 @@ class CameraService {
       
       while (retryCount < maxRetries) {
         try {
-          print('사용 가능한 카메라 검색 중... (시도 ${retryCount + 1}/$maxRetries)');
           cameras = await availableCameras().timeout(
             const Duration(seconds: 5),
             onTimeout: () {
@@ -54,16 +49,9 @@ class CameraService {
             );
           }
 
-          print('사용 가능한 카메라: ${cameras!.length}개');
-          cameras!.forEach((camera) {
-            print('- ${camera.name} (${camera.lensDirection})');
-          });
-
           // 아이폰 12에서 더 안정적인 결과를 얻기 위해 해상도 조정
           final resolution = Platform.isIOS ? ResolutionPreset.high : _currentResolution;
-          print('선택된 해상도: $resolution');
 
-          print('카메라 컨트롤러 생성 중...');
           _controller = CameraController(
             cameras![0],
             resolution,
@@ -73,7 +61,6 @@ class CameraService {
                 : ImageFormatGroup.yuv420,
           );
 
-          print('카메라 컨트롤러 초기화 중...');
           await _controller!.initialize().timeout(
             const Duration(seconds: 5),
             onTimeout: () {
@@ -83,19 +70,15 @@ class CameraService {
 
           // 카메라 방향을 세로 모드로 고정
           await _controller!.lockCaptureOrientation(DeviceOrientation.portraitUp);
-          
-          print('카메라 초기화 성공');
           break;
         } catch (e) {
           retryCount++;
-          print('카메라 초기화 실패 ($retryCount/$maxRetries): $e');
           
           if (_controller != null) {
             try {
               await _controller!.dispose();
-              print('실패한 컨트롤러 해제됨');
             } catch (disposeError) {
-              print('컨트롤러 해제 중 오류: $disposeError');
+              // 컨트롤러 해제 중 오류 무시
             }
           }
 
@@ -104,16 +87,15 @@ class CameraService {
           }
           
           // 재시도 전 대기
-          print('재시도 전 1초 대기...');
           await Future.delayed(const Duration(seconds: 1));
         }
       }
     } catch (e) {
-      print('카메라 서비스 초기화 실패: $e');
       rethrow;
     }
   }
 
+  @override
   CameraController get controller {
     if (_controller == null) {
       throw StateError('카메라 컨트롤러가 초기화되지 않았습니다.');
@@ -121,51 +103,73 @@ class CameraService {
     return _controller!;
   }
 
-  // 비율 변경 중인지 확인하는 getter
-  bool get isChangingAspectRatio => false; // 항상 false 반환
+  @override
+  bool get isChangingAspectRatio => _isChangingAspectRatio;
 
+  @override
   void dispose() {
     try {
       if (_controller != null && _controller!.value.isInitialized) {
         _controller!.dispose();
-        print('카메라 컨트롤러 해제됨');
       }
     } catch (e) {
-      print('카메라 컨트롤러 해제 중 오류: $e');
+      // 오류 무시
     }
   }
 
-  // 카메라 비율 설정 메소드 - 비활성화 (항상 9:16 비율 사용)
+  @override
   Future<void> setAspectRatio(double aspectRatio) async {
     // 비율 변경 기능 비활성화 (항상 9:16 비율 사용)
     return;
   }
 
-  // 카메라 미리보기 일시정지
+  @override
   Future<void> pausePreview() async {
     try {
       await _controller?.pausePreview();
     } catch (e) {
-      print('미리보기 일시정지 실패: $e');
+      // 오류 무시
     }
   }
 
-  // 카메라 미리보기 재개
+  @override
   Future<void> resumePreview() async {
     try {
       await _controller?.resumePreview();
     } catch (e) {
-      print('미리보기 재개 실패: $e');
+      // 오류 무시
     }
   }
 
-  // 임시 파일 경로 생성
+  @override
   Future<String> getFilePath(String extension) async {
-    final directory = await getTemporaryDirectory();
-    return '${directory.path}/${DateTime.now().millisecondsSinceEpoch}.$extension';
+    try {
+      // 앱의 영구 저장소 디렉토리 가져오기
+      final appDir = await getApplicationDocumentsDirectory();
+      final videoDir = Directory('${appDir.path}/videos');
+      
+      // 비디오 디렉토리가 없으면 생성
+      if (!await videoDir.exists()) {
+        await videoDir.create(recursive: true);
+      }
+      
+      // 파일명 생성 (타임스탬프 + 랜덤 문자열)
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final random = (timestamp % 1000000).toString();
+      final fileName = 'REC$timestamp$random$extension';
+      
+      return '${videoDir.path}/$fileName';
+    } catch (e) {
+      // 에러 발생 시 임시 디렉토리 사용
+      final tempDir = await getTemporaryDirectory();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final random = (timestamp % 1000000).toString();
+      final fileName = 'REC$timestamp$random$extension';
+      return '${tempDir.path}/$fileName';
+    }
   }
 
-  // 갤러리에서 썸네일 생성 (메모리 최적화)
+  @override
   Future<String?> generateThumbnail(String videoPath) async {
     try {
       final thumbnailDir = await getTemporaryDirectory();
@@ -182,12 +186,11 @@ class CameraService {
       );
       return thumbnail;
     } catch (e) {
-      print('썸네일 생성 실패: $e');
       return null;
     }
   }
 
-  // 녹화 시작
+  @override
   Future<void> startRecording() async {
     final controller = _controller;
     if (controller == null) {
@@ -199,19 +202,17 @@ class CameraService {
     }
 
     if (controller.value.isRecordingVideo) {
-      print('이미 녹화 중입니다.');
       return;
     }
 
     try {
       await controller.startVideoRecording();
     } catch (e) {
-      print('녹화 시작 실패: $e');
       rethrow;
     }
   }
 
-  // 녹화 중지 - 개선된 메모리 관리 버전
+  @override
   Future<RecordingResult> stopRecording() async {
     final controller = _controller;
     if (controller == null) {
@@ -224,33 +225,36 @@ class CameraService {
 
     try {
       final xFile = await controller.stopVideoRecording();
-      // TODO: 썸네일 생성 로직 추가
+      
+      // 비디오 파일을 영구 저장소로 복사
+      final appDir = await getApplicationDocumentsDirectory();
+      final videoDir = Directory('${appDir.path}/videos');
+      if (!await videoDir.exists()) {
+        await videoDir.create(recursive: true);
+      }
+      
+      final fileName = xFile.path.split('/').last;
+      final newPath = '${videoDir.path}/$fileName';
+      await File(xFile.path).copy(newPath);
+      
+      // 썸네일 생성
+      final thumbnailPath = await generateThumbnail(newPath) ?? '';
+      
       return RecordingResult(
-        videoPath: xFile.path,
-        thumbnailPath: '', // 임시로 빈 문자열
+        videoPath: newPath,
+        thumbnailPath: thumbnailPath,
       );
     } catch (e) {
-      print('녹화 중지 실패: $e');
       rethrow;
     }
   }
 
+  @override
   Future<List<CameraDescription>> getAvailableCameras() async {
     try {
       return await availableCameras();
     } catch (e) {
-      print('카메라 목록 가져오기 실패: $e');
       return [];
     }
   }
-}
-
-class RecordingResult {
-  final String videoPath;
-  final String thumbnailPath;
-
-  RecordingResult({
-    required this.videoPath,
-    required this.thumbnailPath,
-  });
-}
+} 

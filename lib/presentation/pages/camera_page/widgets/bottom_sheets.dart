@@ -256,7 +256,10 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: _selectedSatisfaction > 0 ? () => widget.onFinishWorkout(_selectedSatisfaction) : null,
+                          onPressed: _selectedSatisfaction > 0 ? () {
+                            Navigator.pop(context);
+                            widget.onFinishWorkout(_selectedSatisfaction);
+                          } : null,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _selectedSatisfaction > 0 ? const Color(0xFF8726E3) : Colors.grey,
                             padding: const EdgeInsets.symmetric(vertical: 16),

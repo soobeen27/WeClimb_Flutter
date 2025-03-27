@@ -7,8 +7,9 @@ import 'package:camera/camera.dart';
 import 'package:weclimbRevive/presentation/pages/home_page/home_page.dart';
 import 'package:weclimbRevive/presentation/pages/search_page/search_page.dart';
 import 'package:weclimbRevive/presentation/pages/gym_search_page/gym_search_page.dart';
-import 'package:weclimbRevive/data/tmep/camera_initializer_service.dart';
+import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
 import 'package:weclimbRevive/presentation/pages/camera_page/camera_screen.dart';
+
 List<CameraDescription>? cameras;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,8 +17,11 @@ void main() async {
   // Firebase 초기화
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  // ProviderContainer 생성
+  final container = ProviderContainer();
+  
   // 사용 가능한 카메라 가져오기
-  cameras = await CameraInitializerService.initializeCameras();
+  cameras = await container.read(cameraInitializerUsecaseProvider).initializeCameras();
 
   runApp(ProviderScope(child: MyApp(cameras: cameras!)));
 }
@@ -44,8 +48,8 @@ class MyApp extends StatelessWidget {
       ),
       initialRoute: '/',
       routes: {
-        // '/': (context) => const HomePage(),
-        '/': (context) => const GymSearchPage(searchType: GymSearchType.camera),
+        '/': (context) => const HomePage(),
+        // '/': (context) => const GymSearchPage(searchType: GymSearchType.camera),
         '/search':
             (context) => const GymSearchPage(searchType: GymSearchType.home),
         '/camera': (context) => const CameraPage(),

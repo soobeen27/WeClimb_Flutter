@@ -1,0 +1,48 @@
+import 'dart:typed_data';
+import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimbRevive/domain/entity/attempt.dart';
+import 'package:weclimbRevive/domain/repository/gallery/gallery_repository.dart';
+
+class GalleryRepositoryImpl implements GalleryRepository {
+  final GalleryDataSource _galleryDataSource;
+
+  GalleryRepositoryImpl(this._galleryDataSource);
+
+  @override
+  Future<bool> requestGalleryPermission() {
+    return _galleryDataSource.requestGalleryPermission();
+  }
+
+  @override
+  Future<String?> saveVideoToGallery(String videoPath) {
+    return _galleryDataSource.saveVideoToGallery(videoPath);
+  }
+
+  @override
+  Future<String?> generateThumbnail(String videoPath) {
+    return _galleryDataSource.generateThumbnail(videoPath);
+  }
+
+  @override
+  Future<Uint8List?> getVideoThumbnail(
+    String videoPath, {
+    int quality = 50,
+  }) {
+    return _galleryDataSource.getVideoThumbnail(videoPath, quality: quality);
+  }
+
+  @override
+  void clearCache() {
+    _galleryDataSource.clearCache();
+  }
+
+  @override
+  Future<void> cleanupTemporaryFiles() {
+    return _galleryDataSource.cleanupTemporaryFiles();
+  }
+
+  @override
+  Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete) {
+    return _galleryDataSource.deleteVideosFromGallery(attemptsToDelete);
+  }
+} 

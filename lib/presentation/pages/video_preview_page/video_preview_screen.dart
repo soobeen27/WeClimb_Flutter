@@ -36,8 +36,14 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
     });
 
     try {
+      // 파일 존재 여부 확인
+      final videoFile = File(widget.videoPath);
+      if (!await videoFile.exists()) {
+        throw Exception('비디오 파일을 찾을 수 없습니다: ${widget.videoPath}');
+      }
+
       // 직접 컨트롤러 생성 (프로바이더 사용하지 않음)
-      _controller = VideoPlayerController.file(File(widget.videoPath));
+      _controller = VideoPlayerController.file(videoFile);
       
       await _controller!.initialize().timeout(
         const Duration(seconds: 10),
@@ -146,6 +152,12 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                   const Text(
                     '비디오 로딩 실패',
                     style: TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '파일 경로: ${widget.videoPath}',
+                    style: const TextStyle(color: Colors.white70),
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
                   ElevatedButton(

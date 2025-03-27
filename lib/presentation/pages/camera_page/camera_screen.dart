@@ -140,19 +140,35 @@ class  CameraPageState extends ConsumerState<CameraPage> {
           return false;
         }
 
-        // 등반 마무리 확인 다이얼로그 표시
+        // 운동 종료 확인 다이얼로그 표시
         final result = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('등반 마무리'),
-            content: const Text('등반을 마무리하시겠습니까?'),
+            title: const Text('운동 종료'),
+            content: const Text('기록을 종료하시겠습니까?'),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
+                onPressed: () => Navigator.pop(context, false),
                 child: const Text('취소'),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
+                onPressed: () {
+                  Navigator.pop(context, true);
+                  final problems = ref.read(cameraViewModelProvider).problems;
+                  if (problems.isNotEmpty) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ProblemListScreen(
+                          problems: problems,
+                          navigateToHomeAfterComplete: true,
+                        ),
+                      ),
+                    );
+                  } else {
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  }
+                },
                 child: const Text('확인'),
               ),
             ],

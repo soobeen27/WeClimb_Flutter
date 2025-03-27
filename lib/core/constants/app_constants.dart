@@ -121,3 +121,15 @@ class AppConstants {
     fontWeight: FontWeight.bold,
   );
 }
+
+class SnackBarConfig {
+  static SnackBar create({
+    required String content,
+    Duration? duration,
+  }) {
+    return SnackBar(
+      content: Text(content),
+      duration: duration ?? const Duration(seconds: 2),
+    );
+  }
+}
