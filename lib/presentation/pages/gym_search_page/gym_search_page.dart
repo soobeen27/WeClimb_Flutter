@@ -49,86 +49,83 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        return true;
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: Padding(
-            padding: EdgeInsets.only(left: 4.0, right: 16.0),
-            child: TextField(
-              onChanged: (query) {
-                ref.read(gymSearchViewModel.notifier).setSearchQuery(query);
-              },
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: '검색어를 입력해 주세요.',
-                hintStyle: TextStyle(color: Colors.grey[500]),
-                prefixIcon: Icon(Icons.search, color: Colors.grey[500]),
-                suffixIcon: IconButton(
-                  icon: Icon(Icons.close, color: Colors.grey[500]),
-                  onPressed: () => _searchController.clear(),
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  vertical: 8.0,
-                  horizontal: 12.0,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                  borderSide: BorderSide(color: Colors.black),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                  borderSide: BorderSide(color: Colors.black),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8.0),
-                  borderSide: BorderSide(color: Colors.black),
-                ),
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Padding(
+          padding: EdgeInsets.only(left: 4.0, right: 16.0),
+          child: TextField(
+            onChanged: (query) {
+              ref.read(gymSearchViewModel.notifier).setSearchQuery(query);
+            },
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: '검색어를 입력해 주세요.',
+              hintStyle: TextStyle(color: Colors.grey[500]),
+              prefixIcon: Icon(
+                Icons.search,
+                color: const Color.fromARGB(255, 7, 3, 3),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(Icons.close, color: Colors.grey[500]),
+                onPressed: () => _searchController.clear(),
+              ),
+              contentPadding: EdgeInsets.symmetric(
+                vertical: 8.0,
+                horizontal: 12.0,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.0),
+                borderSide: BorderSide(color: Colors.black),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.0),
+                borderSide: BorderSide(color: Colors.black),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8.0),
+                borderSide: BorderSide(color: Colors.black),
               ),
             ),
           ),
-          backgroundColor: Colors.white,
         ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: Consumer(
-                  builder: (context, ref, child) {
-                    final gymsState = ref.watch(gymSearchViewModel);
+        backgroundColor: Colors.white,
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Consumer(
+                builder: (context, ref, child) {
+                  final gymsState = ref.watch(gymSearchViewModel);
 
-                    return gymsState.when(
-                      data:
-                          (gyms) =>
-                              gyms.filteredGyms.isEmpty
-                                  ? const Center(child: Text('검색 결과가 없습니다.'))
-                                  : ListView.builder(
-                                    itemCount: gyms.filteredGyms.length,
-                                    itemBuilder: (context, index) {
-                                      final gym = gyms.filteredGyms[index];
-                                      return ListTile(
-                                        leading: GymProfileImage(gym: gym),
-                                        title: Text(gym.name),
-                                        subtitle: Text(gym.formattedLocation),
-                                        onTap: () => _cellTap(gym),
-                                      );
-                                    },
-                                  ),
-                      loading:
-                          () =>
-                              const Center(child: CircularProgressIndicator()),
-                      error:
-                          (error, stack) =>
-                              Center(child: Text('오류가 발생했습니다: $error')),
-                    );
-                  },
-                ),
+                  return gymsState.when(
+                    data:
+                        (gyms) =>
+                            gyms.filteredGyms.isEmpty
+                                ? const Center(child: Text('검색 결과가 없습니다.'))
+                                : ListView.builder(
+                                  itemCount: gyms.filteredGyms.length,
+                                  itemBuilder: (context, index) {
+                                    final gym = gyms.filteredGyms[index];
+                                    return ListTile(
+                                      leading: GymProfileImage(gym: gym),
+                                      title: Text(gym.name),
+                                      subtitle: Text(gym.formattedLocation),
+                                      onTap: () => _cellTap(gym),
+                                    );
+                                  },
+                                ),
+                    loading:
+                        () => const Center(child: CircularProgressIndicator()),
+                    error:
+                        (error, stack) =>
+                            Center(child: Text('오류가 발생했습니다: $error')),
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

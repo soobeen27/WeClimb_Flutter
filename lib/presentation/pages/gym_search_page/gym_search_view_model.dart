@@ -2,19 +2,15 @@ import 'dart:async';
 
 import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
 import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
+import 'package:weclimbRevive/presentation/providers/gyms_provider.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class GymSearchState {
-  final List<ClimbingGym> gyms;
   final List<ClimbingGym> filteredGyms;
   final String searchQuery;
 
-  GymSearchState({
-    required this.gyms,
-    required this.filteredGyms,
-    required this.searchQuery,
-  });
+  GymSearchState({required this.filteredGyms, required this.searchQuery});
 
   GymSearchState copyWith({
     List<ClimbingGym>? gyms,
@@ -22,7 +18,6 @@ class GymSearchState {
     String? searchQuery,
   }) {
     return GymSearchState(
-      gyms: gyms ?? this.gyms,
       filteredGyms: filteredGyms ?? this.filteredGyms,
       searchQuery: searchQuery ?? this.searchQuery,
     );
@@ -32,14 +27,7 @@ class GymSearchState {
 class GymSearchViewModel extends AutoDisposeAsyncNotifier<GymSearchState> {
   @override
   GymSearchState build() {
-    _fetchGyms();
-    return GymSearchState(gyms: [], filteredGyms: [], searchQuery: '');
-  }
-
-  Future<void> _fetchGyms() async {
-    state = const AsyncValue.loading();
-    final gyms = await ref.read(gymUsecaseProvider).excute();
-    state = AsyncValue.data(state.value!.copyWith(gyms: gyms));
+    return GymSearchState(filteredGyms: [], searchQuery: '');
   }
 
   void setSearchQuery(String query) {
@@ -48,12 +36,13 @@ class GymSearchViewModel extends AutoDisposeAsyncNotifier<GymSearchState> {
   }
 
   void _filterGyms() {
+    final gyms = ref.read(gymsProvider).value ?? [];
     if (state.value!.searchQuery == " " || state.value!.searchQuery.isEmpty) {
       state = AsyncValue.data(state.value!.copyWith(filteredGyms: []));
       return;
     }
     final filteredGyms =
-        state.value!.gyms
+        gyms
             .where(
               (gym) =>
                   gym.name.toLowerCase().contains(state.value!.searchQuery),
