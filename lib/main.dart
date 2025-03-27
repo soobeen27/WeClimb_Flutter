@@ -5,8 +5,8 @@ import 'package:weclimbRevive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:weclimbRevive/presentation/pages/home_page/home_page.dart';
-import 'package:weclimbRevive/presentation/pages/search_page/search_page.dart';
 import 'package:weclimbRevive/presentation/pages/gym_search_page/gym_search_page.dart';
+import 'package:weclimbRevive/presentation/pages/user_page/user_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +40,7 @@ class MyApp extends StatelessWidget {
         '/': (context) => const HomePage(),
         '/search':
             (context) => const GymSearchPage(searchType: GymSearchType.home),
+        '/user': (context) => const UserPage(),
       },
     );
   }

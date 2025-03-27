@@ -105,12 +105,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                     Image.asset('assets/images/appIcon.png', height: 36),
                     const SizedBox(width: 8),
                     SvgPicture.asset('assets/images/typo.svg', height: 18),
+                    const Spacer(),
+                    // CircleAvatar(child: Icon(Icons.person)),
+                    IconButton(
+                      onPressed: () => {Navigator.pushNamed(context, '/user')},
+                      icon: Icon(Icons.person),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 GestureDetector(
                   onTap: () {
-                    print('tap');
                     Navigator.pushNamed(context, '/search');
                   },
                   child: Container(
