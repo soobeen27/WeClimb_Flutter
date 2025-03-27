@@ -1,5 +1,5 @@
 import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
-import 'package:weclimbRevive/domain/repository/gym_repository.dart';
+import 'package:weclimbRevive/domain/repository/gym/gym_repository.dart';
 
 abstract class GymUsecase {
   Future<List<ClimbingGym>> excute();

@@ -3,22 +3,36 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:weclimbRevive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:camera/camera.dart';
 import 'package:weclimbRevive/presentation/pages/home_page/home_page.dart';
 import 'package:weclimbRevive/presentation/pages/gym_search_page/gym_search_page.dart';
 import 'package:weclimbRevive/presentation/pages/user_page/user_page.dart';
+import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
+import 'package:weclimbRevive/presentation/pages/camera_page/camera_screen.dart';
 
+List<CameraDescription>? cameras;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Firebase 초기화
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const ProviderScope(child: MyApp()));
+  // ProviderContainer 생성
+  final container = ProviderContainer();
+
+  // 사용 가능한 카메라 가져오기
+  cameras =
+      await container
+          .read(cameraInitializerUsecaseProvider)
+          .initializeCameras();
+
+  runApp(ProviderScope(child: MyApp(cameras: cameras!)));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final List<CameraDescription> cameras;
+
+  const MyApp({super.key, required this.cameras});
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +52,11 @@ class MyApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => const HomePage(),
+        // '/': (context) => const GymSearchPage(searchType: GymSearchType.camera),
         '/search':
             (context) => const GymSearchPage(searchType: GymSearchType.home),
         '/user': (context) => const UserPage(),
+        '/camera': (context) => const CameraPage(),
       },
     );
   }
