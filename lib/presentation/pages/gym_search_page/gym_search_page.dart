@@ -22,7 +22,15 @@ class GymSearchPage extends ConsumerStatefulWidget {
 class _GymSearchPageState extends ConsumerState<GymSearchPage> {
   final TextEditingController _searchController = TextEditingController();
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _navigateToCameraPage(ClimbingGym gym) {
+    // 검색창 포커스 해제
+    FocusScope.of(context).unfocus();
     //카메라 스크린 이동 로직
     Navigator.push(
       context,

@@ -1,44 +1,49 @@
 import 'package:weclimbRevive/domain/entity/attempt.dart';
 
 class BoulderProblem {
-  final String id;
-  final String name;
-  final String difficulty;
-  final String holdColor;
-  final List<Attempt> attempts;
-  final bool isCompleted;
-  final int? satisfaction;  // 만족도 별점 (1-5)
+  final String uid;
+  final String gymName;
+  final String grade;
+  final String hold;
+  final int tryTimes;
+  final bool finish;
+  final int? satisfaction;
+  final DateTime date;
+  final List<Attempt> attempts; // 이전 호환성을 위해 유지
 
-  BoulderProblem({
-    required this.id,
-    required this.name,
-    required this.difficulty,
-    required this.holdColor,
-    List<Attempt>? attempts,
-    this.isCompleted = false,
+  const BoulderProblem({
+    required this.uid,
+    required this.gymName,
+    required this.grade,
+    required this.hold,
+    required this.tryTimes,
+    required this.date,
+    required this.finish,
     this.satisfaction,
-  }) : attempts = attempts ?? [];
-
-  int get attemptsCount => attempts.length;
-  DateTime get createdAt => attempts.first.createdAt;
+    this.attempts = const [],
+  });
 
   BoulderProblem copyWith({
-    String? id,
-    String? name,
-    String? difficulty,
-    String? holdColor,
-    List<Attempt>? attempts,
-    bool? isCompleted,
+    String? uid,
+    String? gymName,
+    String? grade,
+    String? hold,
+    int? tryTimes,
+    DateTime? date,
+    bool? finish,
     int? satisfaction,
+    List<Attempt>? attempts,
   }) {
     return BoulderProblem(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      difficulty: difficulty ?? this.difficulty,
-      holdColor: holdColor ?? this.holdColor,
-      attempts: attempts ?? this.attempts,
-      isCompleted: isCompleted ?? this.isCompleted,
+      uid: uid ?? this.uid,
+      gymName: gymName ?? this.gymName,
+      grade: grade ?? this.grade,
+      hold: hold ?? this.hold,
+      tryTimes: tryTimes ?? this.tryTimes,
+      date: date ?? this.date,
+      finish: finish ?? this.finish,
       satisfaction: satisfaction ?? this.satisfaction,
+      attempts: attempts ?? this.attempts,
     );
   }
 }

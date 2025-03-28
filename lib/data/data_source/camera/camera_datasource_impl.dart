@@ -144,28 +144,14 @@ class CameraDataSourceImpl implements CameraDataSource {
   @override
   Future<String> getFilePath(String extension) async {
     try {
-      // 앱의 영구 저장소 디렉토리 가져오기
-      final appDir = await getApplicationDocumentsDirectory();
-      final videoDir = Directory('${appDir.path}/videos');
-      
-      // 비디오 디렉토리가 없으면 생성
-      if (!await videoDir.exists()) {
-        await videoDir.create(recursive: true);
-      }
-      
-      // 파일명 생성 (타임스탬프 + 랜덤 문자열)
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
-      final random = (timestamp % 1000000).toString();
-      final fileName = 'REC$timestamp$random$extension';
-      
-      return '${videoDir.path}/$fileName';
-    } catch (e) {
-      // 에러 발생 시 임시 디렉토리 사용
+      // 임시 디렉토리 사용
       final tempDir = await getTemporaryDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final random = (timestamp % 1000000).toString();
       final fileName = 'REC$timestamp$random$extension';
       return '${tempDir.path}/$fileName';
+    } catch (e) {
+      throw Exception('임시 파일 경로 생성 실패: $e');
     }
   }
 
@@ -226,22 +212,24 @@ class CameraDataSourceImpl implements CameraDataSource {
     try {
       final xFile = await controller.stopVideoRecording();
       
-      // 비디오 파일을 영구 저장소로 복사
-      final appDir = await getApplicationDocumentsDirectory();
-      final videoDir = Directory('${appDir.path}/videos');
-      if (!await videoDir.exists()) {
-        await videoDir.create(recursive: true);
-      }
+      // 임시 저장소에 파일 이동
+      final tempDir = await getTemporaryDirectory();
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final random = (timestamp % 1000000).toString();
+      final fileName = 'REC$timestamp$random.mp4';
+      final tempPath = '${tempDir.path}/$fileName';
       
-      final fileName = xFile.path.split('/').last;
-      final newPath = '${videoDir.path}/$fileName';
-      await File(xFile.path).copy(newPath);
+      // 파일 이동
+      await File(xFile.path).copy(tempPath);
+      
+      // 원본 파일 삭제
+      await File(xFile.path).delete();
       
       // 썸네일 생성
-      final thumbnailPath = await generateThumbnail(newPath) ?? '';
+      final thumbnailPath = await generateThumbnail(tempPath) ?? '';
       
       return RecordingResult(
-        videoPath: newPath,
+        videoPath: tempPath,  // 임시 저장소의 파일 경로 반환
         thumbnailPath: thumbnailPath,
       );
     } catch (e) {

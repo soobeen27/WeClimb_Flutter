@@ -49,8 +49,8 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final difficultyChipAsset = ColorConstants.getDifficultyChipAsset(widget.problem.difficulty);
-    final holdChipAsset = ColorConstants.getHoldChipAsset(widget.problem.holdColor);
+    final difficultyChipAsset = ColorConstants.getDifficultyChipAsset(widget.problem.grade);
+    final holdChipAsset = ColorConstants.getHoldChipAsset(widget.problem.hold);
 
     return Container(
       constraints: BoxConstraints(
@@ -110,7 +110,7 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
                       children: [
                         // 날짜
                         Text(
-                          DateFormat('yyyy.MM.dd').format(DateTime.now()),
+                          DateFormat('yyyy.MM.dd').format(widget.problem.date),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
@@ -120,7 +120,7 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
 
                         // 시도, 난이도, 홀드색
                         ProblemAttemptRow(
-                          attempts: widget.problem.attempts.length,
+                          attempts: widget.problem.tryTimes,
                           width: 48,
                           height: 24,
                         ),
@@ -131,18 +131,18 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
                             // 난이도
                             ProblemInfoRow(
                               label: '난이도',
-                              svgAsset: difficultyChipAsset ?? 'assets/chips/GradesImage/gradeB1.svg',
-                              svgWidth: 16,
-                              svgHeight: 16,
+                              svgAsset: ColorConstants.getDifficultyChipAsset(widget.problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
+                              svgWidth: 48,
+                              svgHeight: 24,
                             ),
                             const SizedBox(height: 12),
                             
                             // 홀드색
                             ProblemInfoRow(
                               label: '홀드색',
-                              svgAsset: holdChipAsset ?? 'assets/chips/ColorsImage/colorWhite.svg',
-                              svgWidth: 16,
-                              svgHeight: 16,
+                              svgAsset: ColorConstants.getHoldChipAsset(widget.problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
+                              svgWidth: 48,
+                              svgHeight: 24,
                             ),
                           ],
                         ),
@@ -597,7 +597,7 @@ class ProblemListBottomSheet extends StatelessWidget {
         children: [
           // 날짜
           Text(
-            DateFormat('yyyy.MM.dd').format(DateTime.now()),
+            DateFormat('yyyy.MM.dd').format(problem.date),
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -607,7 +607,7 @@ class ProblemListBottomSheet extends StatelessWidget {
 
           // 시도, 난이도, 홀드색
           ProblemAttemptRow(
-            attempts: problem.attempts.length,
+            attempts: problem.tryTimes,
             width: 48,
             height: 24,
           ),
@@ -618,7 +618,7 @@ class ProblemListBottomSheet extends StatelessWidget {
               // 난이도
               ProblemInfoRow(
                 label: '난이도',
-                svgAsset: ColorConstants.getDifficultyChipAsset(problem.difficulty) ?? 'assets/chips/GradesImage/gradeB1.svg',
+                svgAsset: ColorConstants.getDifficultyChipAsset(problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
                 svgWidth: 16,
                 svgHeight: 16,
               ),
@@ -627,7 +627,7 @@ class ProblemListBottomSheet extends StatelessWidget {
               // 홀드색
               ProblemInfoRow(
                 label: '홀드색',
-                svgAsset: ColorConstants.getHoldChipAsset(problem.holdColor) ?? 'assets/chips/ColorsImage/colorWhite.svg',
+                svgAsset: ColorConstants.getHoldChipAsset(problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
                 svgWidth: 16,
                 svgHeight: 16,
               ),
@@ -637,65 +637,83 @@ class ProblemListBottomSheet extends StatelessWidget {
 
           // 만족도
           ProblemSatisfactionRow(
-            isCompleted: problem.isCompleted,
+            isCompleted: problem.finish,
             satisfaction: problem.satisfaction,
           ),
           const SizedBox(height: 12),
 
           // 썸네일 목록
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              ...List.generate(
-                problem.attempts.length,
-                (index) => Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => VideoPreviewScreen(
-                            videoPath: problem.attempts[index].videoPath,
-                          ),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        image: DecorationImage(
-                          image: problem.attempts[index].thumbnailPath != null
-                              ? FileImage(File(problem.attempts[index].thumbnailPath!))
-                              : FileImage(File(problem.attempts[index].videoPath)),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '${problem.attempts.length - index}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            shadows: [
-                              Shadow(
-                                offset: Offset(0, 1),
-                                blurRadius: 3.0,
-                                color: Color.fromARGB(255, 0, 0, 0),
+          if (problem.attempts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  // 가로 스크롤 중에는 상위 스크롤 이벤트를 무시
+                  return true;
+                },
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: List.generate(
+                      problem.attempts.length,
+                      (index) {
+                        final reversedIndex = problem.attempts.length - 1 - index;
+                        final attempt = problem.attempts[reversedIndex];
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => VideoPreviewScreen(
+                                    videoPath: attempt.videoPath,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                image: DecorationImage(
+                                  image: attempt.thumbnailPath != null
+                                      ? FileImage(File(attempt.thumbnailPath!))
+                                      : FileImage(File(attempt.videoPath)),
+                                  fit: BoxFit.cover,
+                                ),
                               ),
-                            ],
+                              child: Center(
+                                child: Text(
+                                  '${problem.attempts.length - index}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    shadows: [
+                                      Shadow(
+                                        offset: Offset(0, 1),
+                                        blurRadius: 3.0,
+                                        color: Color.fromARGB(255, 0, 0, 0),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ],
       ),
     );

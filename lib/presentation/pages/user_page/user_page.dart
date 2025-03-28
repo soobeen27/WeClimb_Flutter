@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:weclimbRevive/presentation/providers/user_provider.dart';
 import 'package:weclimbRevive/presentation/pages/user_page/widgets/user_profile.dart';
+import 'package:weclimbRevive/presentation/widgets/floating_action_button.dart';
+import 'package:weclimbRevive/presentation/widgets/record_type_bottom_sheet.dart';
 import 'package:weclimbRevive/presentation/pages/user_page/widgets/sum_list.dart';
 
 final selectedSegmentProvider = StateProvider<int>((ref) => 0);
@@ -102,6 +104,42 @@ class UserPage extends ConsumerWidget {
                   ),
                 ),
               ],
+            ),
+            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+            floatingActionButton: CustomFloatingActionButton(
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  backgroundColor: Colors.transparent,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  barrierColor: Colors.black.withOpacity(0.5),
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.95,
+                  ),
+                  builder:
+                      (context) => Container(
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(20),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            bottom:
+                                MediaQuery.of(context).viewInsets.bottom +
+                                MediaQuery.of(context).padding.bottom,
+                          ),
+                          child: const RecordTypeBottomSheet(),
+                        ),
+                      ),
+                );
+              },
+              backgroundColor: const Color(0xFF8726E3),
+              textColor: Colors.white,
+              height: 56.0,
+              elevation: 4.0,
             ),
           ),
     );

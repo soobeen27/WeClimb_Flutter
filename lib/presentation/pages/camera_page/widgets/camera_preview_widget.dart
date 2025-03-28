@@ -65,10 +65,6 @@ class CameraPreviewWidget extends StatelessWidget {
     // 목표 비율 설정 (9:16)
     final targetRatio = 9.0 / 16.0;
     
-    print('=== 카메라 미리보기 계산 ===');
-    print('화면 크기: ${previewWidth.toStringAsFixed(1)} x ${previewHeight.toStringAsFixed(1)}');
-    print('목표 비율 (9:16): ${targetRatio.toStringAsFixed(3)}');
-    
     // 화면을 꽉 채우기 위한 스케일 계산
     double scale = 1.0;
     double displayRatio = targetRatio;
