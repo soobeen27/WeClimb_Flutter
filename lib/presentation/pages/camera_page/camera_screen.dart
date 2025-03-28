@@ -297,6 +297,50 @@ class  CameraPageState extends ConsumerState<CameraPage> {
                   },
                 ),
               ),
+
+            // 카메라 비율 변경 버튼 (상단 중앙)
+            if (!viewModel.isRecording) // 녹화 중이 아닐 때만 표시
+              Positioned(
+                top: screenHeight * 0.025,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: InkWell(
+                    onTap: () {
+                      _showAspectRatioOptions(context, viewModel);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black45,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.aspect_ratio,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            viewModel.currentAspectRatio,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -1171,6 +1215,91 @@ class  CameraPageState extends ConsumerState<CameraPage> {
           ),
         );
       },
+    );
+  }
+
+  // 카메라 비율 옵션 표시
+  void _showAspectRatioOptions(BuildContext context, CameraViewModel viewModel) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              '화면 비율 선택',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...viewModel.availableAspectRatios.map((ratio) {
+              final isSelected = viewModel.currentAspectRatio == ratio;
+              return ListTile(
+                title: Text(
+                  ratio,
+                  style: TextStyle(
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    color: isSelected ? const Color(0xFF8726E3) : Colors.black,
+                  ),
+                ),
+                leading: isSelected
+                    ? const Icon(
+                        Icons.check_circle,
+                        color: Color(0xFF8726E3),
+                      )
+                    : const Icon(
+                        Icons.circle_outlined,
+                        color: Colors.grey,
+                      ),
+                onTap: () async {
+                  // 화면 닫기
+                  Navigator.pop(context);
+                  
+                  // 비율 변경
+                  try {
+                    await viewModel.setAspectRatio(ratio);
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('비율 변경 중 오류가 발생했습니다: $e'),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    }
+                  }
+                },
+              );
+            }).toList(),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.grey[300],
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                child: const Text('취소'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

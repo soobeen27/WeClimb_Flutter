@@ -232,10 +232,11 @@ class GalleryDataSourceImpl implements GalleryDataSource {
             if (file != null) {
               final videoFilename = file.path.split('/').last;
               
+              // 파일명이 정확히 일치하거나, 경로가 일치하거나, 부분 일치하는 경우
               if (videoFilename == filename || 
                   file.path == attempt.videoPath || 
                   attempt.videoPath.contains(videoFilename) ||
-                  videoFilename.contains(filename)) {  // 부분 일치도 확인
+                  videoFilename.contains(filename)) {
                 videoIdsToDelete.add(video.id);
                 processedVideos[attempt.videoPath] = true;
                 found = true;
@@ -269,7 +270,8 @@ class GalleryDataSourceImpl implements GalleryDataSource {
               await file.delete();
             }
           } catch (e) {
-            // 파일 삭제 실패 무시
+            print('파일 삭제 실패: $path, 오류: $e');
+            // 파일 삭제 실패는 무시하고 계속 진행
           }
         }
       }
@@ -283,13 +285,15 @@ class GalleryDataSourceImpl implements GalleryDataSource {
               await thumbnailFile.delete();
             }
           } catch (e) {
-            // 썸네일 삭제 실패 무시
+            print('썸네일 삭제 실패: ${attempt.thumbnailPath}, 오류: $e');
+            // 썸네일 삭제 실패는 무시하고 계속 진행
           }
         }
       }
 
       return true;
     } catch (e) {
+      print('갤러리 삭제 중 오류 발생: $e');
       return false;
     }
   }

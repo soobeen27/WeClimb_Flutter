@@ -5,7 +5,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 
 /// 카메라 미리보기 위젯
-class CameraPreviewWidget extends StatelessWidget {
+class CameraPreviewWidget extends StatefulWidget {
   final CameraViewModel viewModel;
   final double topPadding;
   final double bottomPadding;
@@ -20,13 +20,21 @@ class CameraPreviewWidget extends StatelessWidget {
   });
 
   @override
+  State<CameraPreviewWidget> createState() => _CameraPreviewWidgetState();
+}
+
+class _CameraPreviewWidgetState extends State<CameraPreviewWidget> {
+  // 줌 관련 변수
+  double _baseScale = 1.0;
+
+  @override
   Widget build(BuildContext context) {
     // 화면 크기 정보
     final size = MediaQuery.of(context).size;
     final screenHeight = size.height;
     final screenWidth = size.width;
 
-    final controller = viewModel.controller;
+    final controller = widget.viewModel.controller;
     
     // 카메라가 초기화되지 않은 경우
     if (controller == null || !controller.value.isInitialized) {
@@ -58,67 +66,89 @@ class CameraPreviewWidget extends StatelessWidget {
       );
     }
 
-    // 카메라 미리보기 크기 계산
-    final previewHeight = screenHeight - topPadding - bottomPadding;
-    final previewWidth = screenWidth;
+    // 목표 비율 설정 (viewModel에서 선택된 비율 가져오기)
+    final targetRatio = widget.viewModel.aspectRatioValue;
     
-    // 목표 비율 설정 (9:16)
-    final targetRatio = 9.0 / 16.0;
-    
-    // 화면을 꽉 채우기 위한 스케일 계산
-    double scale = 1.0;
-    double displayRatio = targetRatio;
-
-    if (Platform.isAndroid) {
-      // 안드로이드에서는 화면 너비에 맞추고 높이를 조정
-      final cameraRatio = controller.value.aspectRatio;
-      print('카메라 원본 비율: ${cameraRatio.toStringAsFixed(3)}');
-      
-      // 화면 너비를 기준으로 높이 계산
-      final targetHeight = previewWidth / targetRatio;
-      scale = previewHeight / targetHeight;
-      
-      print('안드로이드 계산:');
-      print('목표 높이: ${targetHeight.toStringAsFixed(1)}');
-      print('계산된 스케일: ${scale.toStringAsFixed(3)}');
-    } else {
-      // iOS에서는 기존 방식 유지
-      final scaledWidth = previewHeight * targetRatio;
-      scale = previewWidth / scaledWidth;
-      
-      print('iOS 계산:');
-      print('스케일된 너비: ${scaledWidth.toStringAsFixed(1)}');
-      print('계산된 스케일: ${scale.toStringAsFixed(3)}');
+    // 줌 기능을 적용한 카메라 미리보기 위젯 빌드
+    Widget cameraPreviewWithZoom(Widget previewWidget) {
+      return GestureDetector(
+        onScaleStart: (ScaleStartDetails details) {
+          _baseScale = widget.viewModel.currentZoom;
+        },
+        onScaleUpdate: (ScaleUpdateDetails details) {
+          // 스케일 조정 (기본 스케일에 현재 스케일 변화량을 곱함)
+          final double scale = (_baseScale * details.scale).clamp(
+            widget.viewModel.minZoom,
+            widget.viewModel.maxZoom,
+          );
+          
+          widget.viewModel.setZoomLevel(scale);
+        },
+        child: previewWidget,
+      );
     }
+    
+    // 9:16 비율인 경우 기존 방식 사용
+    if (widget.viewModel.currentAspectRatio == '16:9') {
+      double scale = 1.0;
+      
+      if (Platform.isAndroid) {
+        // 안드로이드에서는 화면 너비에 맞추고 높이를 조정
+        final targetHeight = screenWidth / targetRatio;
+        scale = (screenHeight - widget.topPadding - widget.bottomPadding) / targetHeight;
+      } else {
+        // iOS에서는 기존 방식 유지
+        final scaledWidth = (screenHeight - widget.topPadding - widget.bottomPadding) * targetRatio;
+        scale = screenWidth / scaledWidth;
+      }
 
-    return Container(
-      padding: EdgeInsets.only(
-        top: topPadding,
-        bottom: bottomPadding,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(0),
-        child: Transform.scale(
-          scale: scale,
-          alignment: Alignment.center,
+      return Container(
+        padding: EdgeInsets.only(
+          top: widget.topPadding,
+          bottom: widget.bottomPadding,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(0),
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.center,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: targetRatio,
+                child: cameraPreviewWithZoom(CameraPreview(controller)),
+              ),
+            ),
+          ),
+        ),
+      );
+    } 
+    // 1:1 비율인 경우 새로운 방식 사용
+    else {
+      // 16:9와 동일한 컨테이너 구조 사용
+      return Container(
+        padding: EdgeInsets.only(
+          top: widget.topPadding,
+          bottom: widget.bottomPadding,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(0),
           child: Center(
             child: AspectRatio(
-              aspectRatio: targetRatio,
-              child: CameraPreview(
-                controller,
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Colors.transparent,
-                      width: 0,
-                    ),
-                  ),
+              aspectRatio: targetRatio, // 1:1 비율
+              child: ClipRect(
+                child: OverflowBox(
+                  alignment: const Alignment(0, 0), // Y축 위치 조정 (-0.2에서 -0.3으로 변경)
+                  minWidth: screenWidth,
+                  maxWidth: screenWidth,
+                  minHeight: screenWidth * controller.value.aspectRatio,
+                  maxHeight: screenWidth * controller.value.aspectRatio,
+                  child: cameraPreviewWithZoom(CameraPreview(controller)),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
 }

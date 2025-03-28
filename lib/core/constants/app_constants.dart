@@ -35,7 +35,7 @@ class AppConstants {
   static const String defaultAspectRatio = '16:9';
 
   // 카메라 비율 관련
-  static const List<String> aspectRatios = ['16:9', '4:3', '1:1'];
+  static const List<String> aspectRatios = ['16:9', '1:1'];
   static const Map<String, double> aspectRatioValues = {
     '16:9': 9 / 16, // 세로 모드에서는 반대로 설정
     '4:3': 3 / 4,

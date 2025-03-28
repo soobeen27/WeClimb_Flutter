@@ -27,7 +27,10 @@ class CameraViewModel extends ChangeNotifier {
   BoulderProblem? _currentProblem;
 
   // 카메라 비율 관련 프로퍼티
-  final String _currentAspectRatio = AppConstants.defaultAspectRatio;
+  String _currentAspectRatio = AppConstants.defaultAspectRatio;
+  double _currentZoom = 1.0;
+  double _minZoom = 1.0;
+  double _maxZoom = 5.0;
 
   // 새 문제 생성 여부를 결정하는 플래그
   bool _shouldCreateNewProblem = true;
@@ -76,11 +79,20 @@ class CameraViewModel extends ChangeNotifier {
       _cameraUsecase.isChangingAspectRatio;
 
   // 카메라 비율 관련 getter
-  String get currentAspectRatio => '16:9'; // 항상 16:9 비율 사용
-  List<String> get availableAspectRatios => []; // 비율 옵션 숨김
+  String get currentAspectRatio => _currentAspectRatio;
+  List<String> get availableAspectRatios => AppConstants.aspectRatios;
 
   // 비율에 따른 AspectRatio 값 반환
-  double get aspectRatioValue => 9 / 16; // 항상 9/16 (16:9 세로모드) 반환
+  double get aspectRatioValue {
+    switch (_currentAspectRatio) {
+      case '16:9':
+        return 9 / 16;
+      case '1:1':
+        return 1.0;
+      default:
+        return 9 / 16;
+    }
+  }
 
   // 기본값 사용 여부 확인 - 난이도나 홀드 색상 중 하나라도 기본값이면 true
   bool get isUsingDefaultSettings =>
@@ -128,7 +140,20 @@ class CameraViewModel extends ChangeNotifier {
       _initializeControllerFuture = _cameraUsecase.initialize();
       await _initializeControllerFuture;
 
-      // 4. 설정 초기화
+      // 4. 최소/최대 줌 레벨 가져오기
+      try {
+        _minZoom = await controller.getMinZoomLevel();
+        _maxZoom = await controller.getMaxZoomLevel();
+        _currentZoom = _minZoom;
+      } catch (e) {
+        print('줌 레벨 초기화 오류: $e');
+        // 기본값 사용
+        _minZoom = 1.0;
+        _maxZoom = 5.0;
+        _currentZoom = 1.0;
+      }
+
+      // 5. 설정 초기화
       resetSettings();
 
       _isInitialized = true;
@@ -468,6 +493,56 @@ class CameraViewModel extends ChangeNotifier {
     _currentHoldColor = problem.hold;
     
     notifyListeners();
+  }
+
+  // 카메라 비율 변경
+  Future<void> setAspectRatio(String ratio) async {
+    if (ratio == _currentAspectRatio) {
+      return;
+    }
+
+    try {
+      _currentAspectRatio = ratio;
+      
+      double aspectRatioValue;
+      switch (ratio) {
+        case '16:9':
+          aspectRatioValue = 9 / 16;
+          break;
+        case '1:1':
+          aspectRatioValue = 1.0;
+          break;
+        default:
+          aspectRatioValue = 9 / 16;
+      }
+      
+      // UI 레벨에서만 비율 변경 처리
+      await _cameraUsecase.setAspectRatio(aspectRatioValue);
+      notifyListeners();
+    } catch (e) {
+      // 오류 처리 (더 단순화됨)
+      _currentAspectRatio = AppConstants.defaultAspectRatio;
+      notifyListeners();
+    }
+  }
+
+  // Zoom 관련 getter
+  double get currentZoom => _currentZoom;
+  double get minZoom => _minZoom;
+  double get maxZoom => _maxZoom;
+
+  // 줌 레벨 설정
+  Future<void> setZoomLevel(double zoom) async {
+    if (zoom < _minZoom) zoom = _minZoom;
+    if (zoom > _maxZoom) zoom = _maxZoom;
+
+    try {
+      await controller.setZoomLevel(zoom);
+      _currentZoom = zoom;
+      notifyListeners();
+    } catch (e) {
+      print('줌 설정 오류: $e');
+    }
   }
 
   // 자원 해제

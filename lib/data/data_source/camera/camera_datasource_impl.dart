@@ -13,11 +13,9 @@ class CameraDataSourceImpl implements CameraDataSource {
   List<CameraDescription>? cameras;
   final ResolutionPreset _currentResolution = ResolutionPreset.veryHigh;
 
-  // 비율 관련 설정 - 고정된 9:16 비율 사용
-  final double _targetAspectRatio = 9 / 16; // 16:9 세로모드
-
-  // 상태 추적 변수
-  final bool _isChangingAspectRatio = false;
+  // 비율 관련 설정 - UI 표시 목적으로만 사용
+  double _targetAspectRatio = 9 / 16; // 기본값 9:16
+  bool _isChangingAspectRatio = false;
 
   @override
   Future<void> initialize() async {
@@ -96,12 +94,7 @@ class CameraDataSourceImpl implements CameraDataSource {
   }
 
   @override
-  CameraController get controller {
-    if (_controller == null) {
-      throw StateError('카메라 컨트롤러가 초기화되지 않았습니다.');
-    }
-    return _controller!;
-  }
+  CameraController get controller => _controller!;
 
   @override
   bool get isChangingAspectRatio => _isChangingAspectRatio;
@@ -119,7 +112,13 @@ class CameraDataSourceImpl implements CameraDataSource {
 
   @override
   Future<void> setAspectRatio(double aspectRatio) async {
-    // 비율 변경 기능 비활성화 (항상 9:16 비율 사용)
+    // UI 레벨에서만 비율을 변경하므로 컨트롤러를 재초기화할 필요 없음
+    if (_targetAspectRatio == aspectRatio) {
+      return;
+    }
+    
+    _targetAspectRatio = aspectRatio;
+    // 실제 카메라 재초기화 없이 비율 변경
     return;
   }
 
