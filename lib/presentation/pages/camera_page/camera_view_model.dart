@@ -24,10 +24,10 @@ class CameraViewModel extends ChangeNotifier {
   String _currentDifficulty = AppConstants.defaultDifficulty;
   String _currentHoldColor = AppConstants.defaultHoldColor;
   ClimbingGym? _selectedGym;
+  BoulderProblem? _currentProblem;
 
   // 카메라 비율 관련 프로퍼티
-  final String _currentAspectRatio =
-      AppConstants.defaultAspectRatio; // 기본 비율 사용
+  final String _currentAspectRatio = AppConstants.defaultAspectRatio;
 
   // 새 문제 생성 여부를 결정하는 플래그
   bool _shouldCreateNewProblem = true;
@@ -59,6 +59,17 @@ class CameraViewModel extends ChangeNotifier {
   Future<void>? get initializeControllerFuture =>
       _initializeControllerFuture;
   ClimbingGym? get selectedGym => _selectedGym;
+  BoulderProblem? get currentProblem {
+    print('=== currentProblem getter ===');
+    print('_problems.isEmpty: ${_problems.isEmpty}');
+    print('_shouldCreateNewProblem: $_shouldCreateNewProblem');
+    print('_problems.length: ${_problems.length}');
+    if (_problems.isNotEmpty) {
+      print('첫 번째 문제 ID: ${_problems.first.uid}');
+      print('첫 번째 문제 시도 수: ${_problems.first.tryTimes}');
+    }
+    return _problems.isNotEmpty && !_shouldCreateNewProblem ? _problems.first : null;
+  }
 
   // 카메라 비율 변경 중인지 여부
   bool get isChangingAspectRatio =>
@@ -77,19 +88,6 @@ class CameraViewModel extends ChangeNotifier {
       _currentHoldColor == AppConstants.defaultHoldColor;
 
   bool get isInitialized => _isInitialized;
-
-  // 현재 문제 가져오기
-  BoulderProblem? get currentProblem {
-    print('=== currentProblem getter ===');
-    print('_problems.isEmpty: ${_problems.isEmpty}');
-    print('_shouldCreateNewProblem: $_shouldCreateNewProblem');
-    print('_problems.length: ${_problems.length}');
-    if (_problems.isNotEmpty) {
-      print('첫 번째 문제 ID: ${_problems.first.uid}');
-      print('첫 번째 문제 시도 수: ${_problems.first.tryTimes}');
-    }
-    return _problems.isNotEmpty && !_shouldCreateNewProblem ? _problems.first : null;
-  }
 
   // 선택된 암장의 난이도 색상 가져오기
   String? getCurrentGradeColor() {
@@ -439,6 +437,37 @@ class CameraViewModel extends ChangeNotifier {
     } catch (e) {
       return false;
     }
+  }
+
+  // 문제 다시 시도하기
+  void retryProblem(BoulderProblem problem) {
+    // 기존 문제를 삭제
+    _problems.removeWhere((p) => p.uid == problem.uid);
+    
+    // 새로운 문제 생성 (기존 시도 정보 유지)
+    final newProblem = BoulderProblem(
+      uid: DateTime.now().millisecondsSinceEpoch.toString(),  // 새로운 ID 부여
+      gymName: problem.gymName,
+      grade: problem.grade,
+      hold: problem.hold,
+      tryTimes: problem.tryTimes,
+      date: DateTime.now(),
+      finish: false,
+      satisfaction: null,
+      attempts: problem.attempts,  // 기존 시도 정보 유지
+    );
+    
+    // 새 문제를 리스트의 맨 앞에 추가
+    _problems.insert(0, newProblem);
+    
+    // 새 문제 생성 플래그 비활성화
+    _shouldCreateNewProblem = false;
+    
+    // 난이도와 홀드색 설정
+    _currentDifficulty = problem.grade;
+    _currentHoldColor = problem.hold;
+    
+    notifyListeners();
   }
 
   // 자원 해제

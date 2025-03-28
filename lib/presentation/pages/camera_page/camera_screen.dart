@@ -138,55 +138,12 @@ class  CameraPageState extends ConsumerState<CameraPage> {
 
     return WillPopScope(
       onWillPop: () async {
-        if (!mounted) return true;
-        
-        // 녹화 중이면 뒤로가기 막기
         if (cameraViewModel.isRecording) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('녹화 중에는 뒤로갈 수 없습니다.'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-          return false;
+          return false;  // 녹화 중에는 뒤로가기 비활성화
         }
-
-        // 운동 종료 확인 다이얼로그 표시
-        final result = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('운동 종료'),
-            content: const Text('기록을 종료하시겠습니까?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('취소'),
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(context, true);
-                  final problems = ref.read(cameraViewModelProvider).problems;
-                  if (problems.isNotEmpty) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ProblemListScreen(
-                          problems: problems,
-                          navigateToHomeAfterComplete: true,
-                        ),
-                      ),
-                    );
-                  } else {
-                    Navigator.of(context).popUntil((route) => route.isFirst);
-                  }
-                },
-                child: const Text('확인'),
-              ),
-            ],
-          ),
-        );
-
-        return result ?? false;
+        // 녹화 중이 아닐 때는 종료 다이얼로그 표시
+        _showExitDialog(context, cameraViewModel);
+        return false;  // 다이얼로그를 표시하고 뒤로가기는 막음
       },
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -335,39 +292,7 @@ class  CameraPageState extends ConsumerState<CameraPage> {
                     if (hasAttempts) {
                       _handleNewProblem(context, viewModel);
                     } else {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('운동 종료'),
-                          content: const Text('기록을 종료하시겠습니까?'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('취소'),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                final problems = ref.read(cameraViewModelProvider).problems;
-                                if (problems.isNotEmpty) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => ProblemListScreen(
-                                        problems: problems,
-                                        navigateToHomeAfterComplete: true,
-                                      ),
-                                    ),
-                                  );
-                                } else {
-                                  Navigator.of(context).popUntil((route) => route.isFirst);
-                                }
-                              },
-                              child: const Text('확인'),
-                            ),
-                          ],
-                        ),
-                      );
+                      _showExitDialog(context, viewModel);
                     }
                   },
                 ),
@@ -423,16 +348,6 @@ class  CameraPageState extends ConsumerState<CameraPage> {
     final bool hasAttempts = !viewModel.shouldCreateNewProblem && 
         viewModel.currentProblem != null && 
         viewModel.currentProblem!.attempts.isNotEmpty;
-    
-    // 디버깅을 위한 로그 추가
-    if (viewModel.currentProblem != null) {
-      print('현재 문제: ${viewModel.currentProblem!.uid}');
-      print('시도 수(attempts.length): ${viewModel.currentProblem!.attempts.length}');
-      print('시도 수(tryTimes): ${viewModel.currentProblem!.tryTimes}');
-      print('hasAttempts: $hasAttempts');
-    } else {
-      print('currentProblem이 null입니다');
-    }
 
     return Positioned(
       bottom: captureButtonBottom + (screenHeight * 0.01),
@@ -475,36 +390,37 @@ class  CameraPageState extends ConsumerState<CameraPage> {
                 size: galleryButtonSize * 0.6,
               ),
             ),
-            // 시도 횟수를 항상 표시
-            Positioned(
-              top: -10,
-              right: -8,
-              child: Container(
-                width: galleryButtonSize * 0.55,
-                height: galleryButtonSize * 0.55,
-                decoration: BoxDecoration(
-                  color: Color(0xFF8726E3),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 3.0,
-                      spreadRadius: 1.0,
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    hasAttempts ? '${viewModel.currentProblem!.attempts.length}' : '1',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: galleryButtonSize * 0.28,
-                      fontWeight: FontWeight.bold,
+            // 시도 횟수를 문제 시도 중일 때만 표시
+            if (hasAttempts)
+              Positioned(
+                top: -10,
+                right: -8,
+                child: Container(
+                  width: galleryButtonSize * 0.55,
+                  height: galleryButtonSize * 0.55,
+                  decoration: BoxDecoration(
+                    color: Color(0xFF8726E3),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 3.0,
+                        spreadRadius: 1.0,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${viewModel.currentProblem!.attempts.length}',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: galleryButtonSize * 0.28,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -1099,6 +1015,9 @@ class  CameraPageState extends ConsumerState<CameraPage> {
         problems: viewModel.problems,
         onClose: () => Navigator.pop(context),
         selectedGym: viewModel.selectedGym!,
+        onRetryProblem: (problem) {
+          viewModel.retryProblem(problem);
+        },
       ),
     );
   }
@@ -1141,6 +1060,117 @@ class  CameraPageState extends ConsumerState<CameraPage> {
           ),
         ],
       ),
+    );
+  }
+
+  // 상단 X 버튼 클릭 시 다이얼로그
+  void _showExitDialog(BuildContext context, CameraViewModel viewModel) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 제목
+                Text(
+                  '운동을 종료할까요?',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 8),
+                // 부제목
+                Text(
+                  '지금까지의 기록을 저장하고 종료합니다.',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[800],
+                  ),
+                ),
+                SizedBox(height: 12),
+                // 버튼 영역
+                Row(
+                  children: [
+                    // 계속하기 버튼
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.of(context).pop(); // 다이얼로그 닫기
+                        },
+                        child: Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey[400]!),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '계속하기',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 12),
+                    // 종료하기 버튼
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.pop(context);
+                          final problems = viewModel.problems;
+                          if (problems.isNotEmpty) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ProblemListScreen(
+                                  problems: problems,
+                                  navigateToHomeAfterComplete: true,
+                                ),
+                              ),
+                            );
+                          } else {
+                            Navigator.of(context).popUntil((route) => route.isFirst);
+                          }
+                        },
+                        child: Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Color(0xFF8726E3), // 보라색 배경
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '종료하기',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
