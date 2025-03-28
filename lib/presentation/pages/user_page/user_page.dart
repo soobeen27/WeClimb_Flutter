@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:weclimbRevive/presentation/providers/user_provider.dart';
 import 'package:weclimbRevive/presentation/pages/user_page/widgets/user_profile.dart';
+import 'package:weclimbRevive/presentation/pages/user_page/widgets/sum_list.dart';
 
 final selectedSegmentProvider = StateProvider<int>((ref) => 0);
 
@@ -90,7 +91,11 @@ class UserPage extends ConsumerWidget {
                   child: IndexedStack(
                     index: ref.watch(selectedSegmentProvider),
                     children: [
-                      Center(child: Text('요약 페이지')),
+                      Center(
+                        child: SumList(
+                          boulderProblems: user.recordedProblems ?? [],
+                        ),
+                      ),
                       Center(child: Text('기록 페이지')),
                       Center(child: Text('패스 페이지')),
                     ],
