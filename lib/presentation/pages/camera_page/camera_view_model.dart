@@ -245,7 +245,7 @@ class CameraViewModel extends ChangeNotifier {
           grade: _currentDifficulty,
           hold: _currentHoldColor,
           tryTimes: 1,
-          date: Timestamp.now(),
+          date: DateTime.now(),
           finish: false,
           attempts: [attempt],
         );
@@ -287,33 +287,16 @@ class CameraViewModel extends ChangeNotifier {
           grade: _currentDifficulty,
           hold: _currentHoldColor,
           tryTimes: 1,
-          date: Timestamp.now(),
+          date: DateTime.now(),
           finish: false,
           attempts: [attempt],
         );
 
-        print('첫 번째 문제 생성됨:');
-        print('- ID: ${problem.uid}');
-        print('- 이름: ${problem.gymName}');
-        print('- 난이도: ${problem.grade}');
-        print('- 홀드색: ${problem.hold}');
-
         _problems.add(problem);
-        print('첫 번째 문제가 목록에 추가됨');
       }
 
       // 임시 파일 정리
       await _galleryUsecase.cleanupTemporaryFiles();
-
-      print('=== stopRecording 완료 ===');
-      print('최종 _problems.length: ${_problems.length}');
-      print('최종 _shouldCreateNewProblem: $_shouldCreateNewProblem');
-      if (_problems.isNotEmpty) {
-        print('최종 첫 번째 문제:');
-        print('- ID: ${_problems.first.uid}');
-        print('- 이름: ${_problems.first.gymName}');
-        print('- 시도 수: ${_problems.first.tryTimes}');
-      }
       
       notifyListeners();
       return;
@@ -364,7 +347,7 @@ class CameraViewModel extends ChangeNotifier {
       grade: _currentDifficulty,
       hold: _currentHoldColor,
       tryTimes: 1,
-      date: Timestamp.now(),
+      date: DateTime.now(),
       finish: isCompleted,
       attempts: [_unassignedAttempts.first],
     );

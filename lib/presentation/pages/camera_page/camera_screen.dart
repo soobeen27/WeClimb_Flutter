@@ -229,7 +229,7 @@ class  CameraPageState extends ConsumerState<CameraPage> {
     final cameraTopPadding = topBarHeight + safeAreaTopPadding;  // safe area를 고려한 카메라 미리보기 시작 위치
     final captureButtonBottom = screenHeight * 0.09;
     final captureButtonSize = screenWidth * 0.15;
-    final galleryButtonSize = screenWidth * 0.1;
+    final galleryButtonSize = screenWidth * 0.11;
     final filterButtonWidth = screenWidth * 0.16;
     final smallFontSize = screenWidth * 0.033;
     final titleFontSize = screenWidth * 0.045;
@@ -423,6 +423,16 @@ class  CameraPageState extends ConsumerState<CameraPage> {
     final bool hasAttempts = !viewModel.shouldCreateNewProblem && 
         viewModel.currentProblem != null && 
         viewModel.currentProblem!.attempts.isNotEmpty;
+    
+    // 디버깅을 위한 로그 추가
+    if (viewModel.currentProblem != null) {
+      print('현재 문제: ${viewModel.currentProblem!.uid}');
+      print('시도 수(attempts.length): ${viewModel.currentProblem!.attempts.length}');
+      print('시도 수(tryTimes): ${viewModel.currentProblem!.tryTimes}');
+      print('hasAttempts: $hasAttempts');
+    } else {
+      print('currentProblem이 null입니다');
+    }
 
     return Positioned(
       bottom: captureButtonBottom + (screenHeight * 0.01),
@@ -443,23 +453,59 @@ class  CameraPageState extends ConsumerState<CameraPage> {
             _handleGalleryButtonPressed(context, viewModel);
           }
         },
-        child: Container(
-          width: galleryButtonSize,
-          height: galleryButtonSize,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(screenWidth * 0.02),
-            image: hasAttempts && viewModel.currentProblem != null ? DecorationImage(
-              image: viewModel.currentProblem!.attempts.last.thumbnailPath != null
-                ? FileImage(File(viewModel.currentProblem!.attempts.last.thumbnailPath!))
-                : FileImage(File(viewModel.currentProblem!.attempts.last.videoPath)),
-              fit: BoxFit.cover,
-            ) : null,
-          ),
-          child: hasAttempts ? null : Icon(
-            Icons.photo_library,
-            size: galleryButtonSize * 0.6,
-          ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // 기본 갤러리 버튼
+            Container(
+              width: galleryButtonSize,
+              height: galleryButtonSize,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(screenWidth * 0.02),
+                image: hasAttempts && viewModel.currentProblem != null ? DecorationImage(
+                  image: viewModel.currentProblem!.attempts.last.thumbnailPath != null
+                    ? FileImage(File(viewModel.currentProblem!.attempts.last.thumbnailPath!))
+                    : FileImage(File(viewModel.currentProblem!.attempts.last.videoPath)),
+                  fit: BoxFit.cover,
+                ) : null,
+              ),
+              child: hasAttempts ? null : Icon(
+                Icons.photo_library,
+                size: galleryButtonSize * 0.6,
+              ),
+            ),
+            // 시도 횟수를 항상 표시
+            Positioned(
+              top: -10,
+              right: -8,
+              child: Container(
+                width: galleryButtonSize * 0.55,
+                height: galleryButtonSize * 0.55,
+                decoration: BoxDecoration(
+                  color: Color(0xFF8726E3),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 3.0,
+                      spreadRadius: 1.0,
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    hasAttempts ? '${viewModel.currentProblem!.attempts.length}' : '1',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: galleryButtonSize * 0.28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -879,27 +925,122 @@ class  CameraPageState extends ConsumerState<CameraPage> {
       return;
     }
 
-    // 패스 처리
-    final success = await viewModel.markAsPassed();
-    if (!mounted) return;
+    // 패스 확인 다이얼로그 표시
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 제목
+                Text(
+                  '해당 문제는 패스할까요?',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 8),
+                // 부제목
+                Text(
+                  '패스해도 나중에 다시 시도할 수 있어요!',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[800],
+                  ),
+                ),
+                SizedBox(height: 12),
+                // 버튼 영역
+                Row(
+                  children: [
+                    // 좀만 더 하기 버튼
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.of(context).pop(); // 다이얼로그 닫기
+                        },
+                        child: Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey[400]!),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '좀만 더 하기',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 12),
+                    // 새로운 문제 풀기 버튼
+                    Expanded(
+                      child: InkWell(
+                        onTap: () async {
+                          Navigator.of(context).pop(); // 다이얼로그 닫기
+                          
+                          // 패스 처리
+                          final success = await viewModel.markAsPassed();
+                          if (!mounted) return;
 
-    if (success) {
-      // 썸네일 초기화를 위해 setState 호출
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('현재 문제는 패스 처리되었으며, 다음 촬영은 새 문제로 생성됩니다.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('패스 처리에 실패했습니다.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
+                          if (success) {
+                            // 썸네일 초기화를 위해 setState 호출
+                            setState(() {});
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('현재 문제는 패스 처리되었으며, 다음 촬영은 새 문제로 생성됩니다.'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('패스 처리에 실패했습니다.'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: Color(0xFF8726E3), // 보라색 배경
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '새로운 문제 풀기',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   // 비디오 목록 보기

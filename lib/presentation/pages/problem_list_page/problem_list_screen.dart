@@ -173,7 +173,7 @@ class ProblemListScreen extends ConsumerWidget {
                                       children: [
                                         // 날짜
                                         Text(
-                                          DateFormat('yyyy.MM.dd').format(problem.createdAt),
+                                          DateFormat('yyyy.MM.dd').format(problem.date),
                                           style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
