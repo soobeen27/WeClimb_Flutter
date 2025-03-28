@@ -110,7 +110,7 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
                       children: [
                         // 날짜
                         Text(
-                          DateFormat('yyyy.MM.dd').format(DateTime.now()),
+                          DateFormat('yyyy.MM.dd').format(widget.problem.date),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w500,
@@ -597,7 +597,7 @@ class ProblemListBottomSheet extends StatelessWidget {
         children: [
           // 날짜
           Text(
-            DateFormat('yyyy.MM.dd').format(problem.createdAt),
+            DateFormat('yyyy.MM.dd').format(problem.date),
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,

@@ -100,7 +100,7 @@ class ProblemListViewModel extends ChangeNotifier {
 
   /// 문제 정렬 - 날짜순
   void sortByDate() {
-    _problems.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    _problems.sort((a, b) => b.date.compareTo(a.date));
     notifyListeners();
   }
 
