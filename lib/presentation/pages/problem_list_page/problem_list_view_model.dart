@@ -27,12 +27,12 @@ class ProblemListViewModel extends ChangeNotifier {
 
   // 완등된 문제 목록 반환
   List<BoulderProblem> get completedProblems {
-    return _problems.where((problem) => problem.isCompleted).toList();
+    return _problems.where((problem) => problem.finish).toList();
   }
 
   // 미완등 문제 목록 반환
   List<BoulderProblem> get uncompletedProblems {
-    return _problems.where((problem) => !problem.isCompleted).toList();
+    return _problems.where((problem) => !problem.finish).toList();
   }
 
   // 삭제할 영상 개수 계산
@@ -41,15 +41,15 @@ class ProblemListViewModel extends ChangeNotifier {
 
     // 완등된 문제: 마지막 시도를 제외한 모든 이전 시도
     for (final problem in completedProblems) {
-      if (problem.attempts.length > 1) {
-        final deleteCount = problem.attempts.length - 1;
+      if (problem.tryTimes > 1) {
+        final deleteCount = problem.tryTimes - 1;
         count += deleteCount;
       }
     }
 
     // 미완등 문제: 모든 시도
     for (final problem in uncompletedProblems) {
-      final deleteCount = problem.attempts.length;
+      final deleteCount = problem.tryTimes;
       count += deleteCount;
     }
 
@@ -77,9 +77,9 @@ class ProblemListViewModel extends ChangeNotifier {
     if (index < 0 || index >= _problems.length) return false;
 
     final problem = _problems[index];
-    final wasCompleted = problem.isCompleted;
+    final wasCompleted = problem.finish;
     final updatedProblem = problem.copyWith(
-      isCompleted: !wasCompleted,
+      finish: !wasCompleted,
     );
 
     _problems[index] = updatedProblem;
@@ -91,8 +91,8 @@ class ProblemListViewModel extends ChangeNotifier {
   void sortByDifficulty() {
     _problems.sort((a, b) {
       // V0, V1, V2 등의 난이도 문자열에서 숫자만 추출
-      final aLevel = int.tryParse(a.difficulty.substring(1)) ?? 0;
-      final bLevel = int.tryParse(b.difficulty.substring(1)) ?? 0;
+      final aLevel = int.tryParse(a.grade.substring(1)) ?? 0;
+      final bLevel = int.tryParse(b.grade.substring(1)) ?? 0;
       return aLevel.compareTo(bLevel);
     });
     notifyListeners();
@@ -107,10 +107,10 @@ class ProblemListViewModel extends ChangeNotifier {
   /// 문제 정렬 - 완등 여부
   void sortByCompletion() {
     _problems.sort((a, b) {
-      if (a.isCompleted == b.isCompleted) {
+      if (a.finish == b.finish) {
         return 0;
       }
-      return a.isCompleted ? -1 : 1;
+      return a.finish ? -1 : 1;
     });
     notifyListeners();
   }
@@ -120,13 +120,13 @@ class ProblemListViewModel extends ChangeNotifier {
     if (query.isEmpty) return _problems;
 
     return _problems.where((problem) {
-      return problem.name.toLowerCase().contains(
+      return problem.gymName.toLowerCase().contains(
             query.toLowerCase(),
           ) ||
-          problem.difficulty.toLowerCase().contains(
+          problem.grade.toLowerCase().contains(
             query.toLowerCase(),
           ) ||
-          problem.holdColor.toLowerCase().contains(
+          problem.hold.toLowerCase().contains(
             query.toLowerCase(),
           );
     }).toList();

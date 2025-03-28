@@ -31,7 +31,30 @@ class GalleryDataSourceImpl implements GalleryDataSource {
       if (success != true) {
         return null;
       }
-      return videoPath;
+
+      // 갤러리에 저장된 비디오의 실제 경로 가져오기
+      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+        type: RequestType.video,
+        hasAll: true,
+        onlyAll: true,
+      );
+
+      if (albums.isEmpty) {
+        return null;
+      }
+
+      final recentAlbum = albums.first;
+      final List<AssetEntity> videos = await recentAlbum.getAssetListRange(
+        start: 0,
+        end: 1,  // 가장 최근 비디오만 가져오기
+      );
+
+      if (videos.isEmpty) {
+        return null;
+      }
+
+      final File? file = await videos.first.originFile;
+      return file?.path;
     } catch (e) {
       return null;
     }
