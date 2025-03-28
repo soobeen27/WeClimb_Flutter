@@ -12,17 +12,17 @@ class FormatUtils {
 
   /// 문제 정보를 문자열로 반환
   static String getProblemInfo(BoulderProblem problem) {
-    String diffText = problem.difficulty;
-    String holdText = problem.holdColor;
+    String diffText = problem.grade;
+    String holdText = problem.hold;
 
-    if (problem.difficulty != AppConstants.defaultDifficulty) {
-      diffText = '난이도 ${problem.difficulty}';
+    if (problem.grade != AppConstants.defaultDifficulty) {
+      diffText = '난이도 ${problem.grade}';
     } else {
       diffText = '기본 난이도';
     }
 
-    if (problem.holdColor != AppConstants.defaultHoldColor) {
-      holdText = '홀드 ${problem.holdColor}';
+    if (problem.hold != AppConstants.defaultHoldColor) {
+      holdText = '홀드 ${problem.hold}';
     } else {
       holdText = '기본 홀드';
     }

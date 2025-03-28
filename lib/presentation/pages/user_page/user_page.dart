@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:weclimbRevive/presentation/providers/user_provider.dart';
 import 'package:weclimbRevive/presentation/pages/user_page/widgets/user_profile.dart';
+import 'package:weclimbRevive/presentation/widgets/floating_action_button.dart';
+import 'package:weclimbRevive/presentation/widgets/record_type_bottom_sheet.dart';
 
 final selectedSegmentProvider = StateProvider<int>((ref) => 0);
 
@@ -17,88 +19,118 @@ class UserPage extends ConsumerWidget {
     return userAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stack) => Center(child: Text('Error: $error')),
-      data:
-          (user) => Scaffold(
-            appBar: AppBar(
+      data: (user) => Scaffold(
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          actions: [
+            IconButton(
+              icon: Icon(Icons.settings, color: Colors.black),
+              onPressed: () {
+                // 설정 페이지로 이동
+              },
+            ),
+          ],
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            UserProfile(user: user),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<int>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment<int>(
+                    value: 0,
+                    label: Text('요약', style: TextStyle(fontSize: 16)),
+                  ),
+                  ButtonSegment<int>(
+                    value: 1,
+                    label: Text('기록', style: TextStyle(fontSize: 16)),
+                  ),
+                  ButtonSegment<int>(
+                    value: 2,
+                    label: Text('패스', style: TextStyle(fontSize: 16)),
+                  ),
+                ],
+                selected: {ref.watch(selectedSegmentProvider)},
+                onSelectionChanged: (Set<int> newSelection) {
+                  ref.read(selectedSegmentProvider.notifier).state =
+                      newSelection.first;
+                },
+                style: ButtonStyle(
+                  backgroundColor: WidgetStateProperty.all(
+                    Colors.transparent,
+                  ),
+                  side: WidgetStateProperty.all(BorderSide.none),
+                  padding: WidgetStateProperty.all(
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                  ),
+                  overlayColor: WidgetStateProperty.all(Colors.transparent),
+                  foregroundColor: WidgetStateProperty.resolveWith<Color>((
+                    states,
+                  ) {
+                    if (states.contains(MaterialState.selected)) {
+                      return Colors.black;
+                    }
+                    return Colors.grey;
+                  }),
+                  textStyle: WidgetStateProperty.resolveWith<TextStyle>((
+                    states,
+                  ) {
+                    if (states.contains(MaterialState.selected)) {
+                      return TextStyle(fontWeight: FontWeight.bold);
+                    }
+                    return TextStyle(fontWeight: FontWeight.normal);
+                  }),
+                ),
+              ),
+            ),
+            Expanded(
+              child: IndexedStack(
+                index: ref.watch(selectedSegmentProvider),
+                children: [
+                  Center(child: Text('요약 페이지')),
+                  Center(child: Text('기록 페이지')),
+                  Center(child: Text('패스 페이지')),
+                ],
+              ),
+            ),
+          ],
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        floatingActionButton: CustomFloatingActionButton(
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
               backgroundColor: Colors.transparent,
-              elevation: 0,
-              actions: [
-                IconButton(
-                  icon: Icon(Icons.settings, color: Colors.black),
-                  onPressed: () {
-                    // 설정 페이지로 이동
-                  },
+              isScrollControlled: true,
+              useSafeArea: true,
+              barrierColor: Colors.black.withOpacity(0.5),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.95,
+              ),
+              builder: (context) => Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),
-              ],
-            ),
-            body: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                UserProfile(user: user),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment<int>(
-                        value: 0,
-                        label: Text('요약', style: TextStyle(fontSize: 16)),
-                      ),
-                      ButtonSegment<int>(
-                        value: 1,
-                        label: Text('기록', style: TextStyle(fontSize: 16)),
-                      ),
-                      ButtonSegment<int>(
-                        value: 2,
-                        label: Text('패스', style: TextStyle(fontSize: 16)),
-                      ),
-                    ],
-                    selected: {ref.watch(selectedSegmentProvider)},
-                    onSelectionChanged: (Set<int> newSelection) {
-                      ref.read(selectedSegmentProvider.notifier).state =
-                          newSelection.first;
-                    },
-                    style: ButtonStyle(
-                      backgroundColor: WidgetStateProperty.all(
-                        Colors.transparent,
-                      ),
-                      side: WidgetStateProperty.all(BorderSide.none),
-                      padding: WidgetStateProperty.all(
-                        EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                      ),
-                      overlayColor: WidgetStateProperty.all(Colors.transparent),
-                      foregroundColor: WidgetStateProperty.resolveWith<Color>((
-                        states,
-                      ) {
-                        if (states.contains(MaterialState.selected)) {
-                          return Colors.black;
-                        }
-                        return Colors.grey;
-                      }),
-                      textStyle: WidgetStateProperty.resolveWith<TextStyle>((
-                        states,
-                      ) {
-                        if (states.contains(MaterialState.selected)) {
-                          return TextStyle(fontWeight: FontWeight.bold);
-                        }
-                        return TextStyle(fontWeight: FontWeight.normal);
-                      }),
-                    ),
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom,
                   ),
+                  child: const RecordTypeBottomSheet(),
                 ),
-                Expanded(
-                  child: IndexedStack(
-                    index: ref.watch(selectedSegmentProvider),
-                    children: [
-                      Center(child: Text('요약 페이지')),
-                      Center(child: Text('기록 페이지')),
-                      Center(child: Text('패스 페이지')),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
+          backgroundColor: const Color(0xFF8726E3),
+          textColor: Colors.white,
+          height: 56.0,
+          elevation: 4.0,
+        ),
+      ),
     );
   }
 }

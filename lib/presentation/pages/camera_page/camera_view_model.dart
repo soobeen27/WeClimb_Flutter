@@ -10,6 +10,7 @@ import 'package:weclimbRevive/core/constants/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
@@ -78,8 +79,17 @@ class CameraViewModel extends ChangeNotifier {
   bool get isInitialized => _isInitialized;
 
   // 현재 문제 가져오기
-  BoulderProblem? get currentProblem => 
-    _problems.isNotEmpty && !_shouldCreateNewProblem ? _problems.last : null;
+  BoulderProblem? get currentProblem {
+    print('=== currentProblem getter ===');
+    print('_problems.isEmpty: ${_problems.isEmpty}');
+    print('_shouldCreateNewProblem: $_shouldCreateNewProblem');
+    print('_problems.length: ${_problems.length}');
+    if (_problems.isNotEmpty) {
+      print('첫 번째 문제 ID: ${_problems.first.uid}');
+      print('첫 번째 문제 시도 수: ${_problems.first.tryTimes}');
+    }
+    return _problems.isNotEmpty && !_shouldCreateNewProblem ? _problems.first : null;
+  }
 
   // 선택된 암장의 난이도 색상 가져오기
   String? getCurrentGradeColor() {
@@ -188,6 +198,14 @@ class CameraViewModel extends ChangeNotifier {
     if (!_isRecording) return;
 
     try {
+      print('=== stopRecording 시작 ===');
+      print('_shouldCreateNewProblem: $_shouldCreateNewProblem');
+      print('_problems.length: ${_problems.length}');
+      if (_problems.isNotEmpty) {
+        print('현재 문제 ID: ${_problems.first.uid}');
+        print('현재 문제 시도 수: ${_problems.first.tryTimes}');
+      }
+      
       final result = await _cameraUsecase.stopRecording();
       _isRecording = false;
       
@@ -197,13 +215,16 @@ class CameraViewModel extends ChangeNotifier {
         throw Exception('갤러리 저장 실패');
       }
       
+      print('비디오 저장 경로: $savedVideoPath');
+      
       // 썸네일 생성
       String thumbnailPath = '';
       try {
         final generatedThumbnail = await _galleryUsecase.generateThumbnail(savedVideoPath);
         thumbnailPath = generatedThumbnail ?? '';
+        print('썸네일 생성 경로: $thumbnailPath');
       } catch (e) {
-        // 썸네일 생성 실패 무시
+        print('썸네일 생성 실패: $e');
       }
 
       // Attempt 생성
@@ -214,38 +235,90 @@ class CameraViewModel extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
 
-      // 기존 문제가 있고 새 문제를 생성할 필요가 없는 경우
-      if (!_shouldCreateNewProblem && _problems.isNotEmpty) {
-        // 가장 최근 문제에 시도 추가
-        final problem = _problems.first;
-        final updatedProblem = problem.copyWith(
-          attempts: [...problem.attempts, attempt],
-        );
-        _problems[0] = updatedProblem;
-      } else {
+      // 문제 생성 또는 시도 추가 로직
+      if (_shouldCreateNewProblem) {
+        print('새로운 문제 생성 (완등/패스 후)');
         // 새 문제 생성
         final problem = BoulderProblem(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          name: '${_problems.length + 1}번 문제',
-          difficulty: _currentDifficulty,
-          holdColor: _currentHoldColor,
+          uid: DateTime.now().millisecondsSinceEpoch.toString(),
+          gymName: '${_problems.length + 1}번 문제',
+          grade: _currentDifficulty,
+          hold: _currentHoldColor,
+          tryTimes: 1,
+          date: Timestamp.now(),
+          finish: false,
           attempts: [attempt],
-          isCompleted: false,
         );
+
+        print('새로운 문제 생성됨:');
+        print('- ID: ${problem.uid}');
+        print('- 이름: ${problem.gymName}');
+        print('- 난이도: ${problem.grade}');
+        print('- 홀드색: ${problem.hold}');
 
         // 문제 목록에 추가
         _problems.insert(0, problem);
+        print('새로운 문제가 목록의 첫 번째 위치에 추가됨');
 
-        // 새 문제 생성 후 플래그 비활성화 (다음 촬영은 이 문제에 시도 추가)
+        // 새 문제 생성 후 플래그 비활성화
         _shouldCreateNewProblem = false;
+        print('_shouldCreateNewProblem을 false로 설정');
+      } else if (_problems.isNotEmpty) {
+        print('기존 문제에 시도 추가');
+        // 기존 문제에 시도 추가
+        final problem = _problems.first;
+        print('기존 문제 정보:');
+        print('- ID: ${problem.uid}');
+        print('- 이름: ${problem.gymName}');
+        print('- 현재 시도 수: ${problem.tryTimes}');
+        
+        final updatedProblem = problem.copyWith(
+          tryTimes: problem.tryTimes + 1,
+          attempts: [...problem.attempts, attempt],
+        );
+        _problems[0] = updatedProblem;
+        print('시도 추가 완료 (새로운 시도 수: ${updatedProblem.tryTimes})');
+      } else {
+        print('첫 번째 문제 생성');
+        // 첫 번째 문제 생성
+        final problem = BoulderProblem(
+          uid: DateTime.now().millisecondsSinceEpoch.toString(),
+          gymName: '1번 문제',
+          grade: _currentDifficulty,
+          hold: _currentHoldColor,
+          tryTimes: 1,
+          date: Timestamp.now(),
+          finish: false,
+          attempts: [attempt],
+        );
+
+        print('첫 번째 문제 생성됨:');
+        print('- ID: ${problem.uid}');
+        print('- 이름: ${problem.gymName}');
+        print('- 난이도: ${problem.grade}');
+        print('- 홀드색: ${problem.hold}');
+
+        _problems.add(problem);
+        print('첫 번째 문제가 목록에 추가됨');
       }
 
       // 임시 파일 정리
       await _galleryUsecase.cleanupTemporaryFiles();
 
+      print('=== stopRecording 완료 ===');
+      print('최종 _problems.length: ${_problems.length}');
+      print('최종 _shouldCreateNewProblem: $_shouldCreateNewProblem');
+      if (_problems.isNotEmpty) {
+        print('최종 첫 번째 문제:');
+        print('- ID: ${_problems.first.uid}');
+        print('- 이름: ${_problems.first.gymName}');
+        print('- 시도 수: ${_problems.first.tryTimes}');
+      }
+      
       notifyListeners();
       return;
     } catch (e) {
+      print('stopRecording 에러 발생: $e');
       _isRecording = false;
       notifyListeners();
       rethrow;
@@ -267,7 +340,7 @@ class CameraViewModel extends ChangeNotifier {
     if (_unassignedAttempts.isEmpty) return;
 
     final problemIndex = _problems.indexWhere(
-      (p) => p.id == problemId,
+      (p) => p.uid == problemId,
     );
     if (problemIndex == -1) return;
 
@@ -286,12 +359,14 @@ class CameraViewModel extends ChangeNotifier {
     if (_unassignedAttempts.isEmpty) return;
 
     final problem = BoulderProblem(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      name: name,
-      difficulty: _currentDifficulty,
-      holdColor: _currentHoldColor,
+      uid: DateTime.now().millisecondsSinceEpoch.toString(),
+      gymName: name,
+      grade: _currentDifficulty,
+      hold: _currentHoldColor,
+      tryTimes: 1,
+      date: Timestamp.now(),
+      finish: isCompleted,
       attempts: [_unassignedAttempts.first],
-      isCompleted: isCompleted,
     );
 
     _problems.insert(0, problem);
@@ -318,7 +393,7 @@ class CameraViewModel extends ChangeNotifier {
       final problem = _problems[problemIndex];
 
       // 이미 완등된 문제인지 확인
-      if (problem.isCompleted) {
+      if (problem.finish) {
         return false;
       }
 
@@ -329,7 +404,7 @@ class CameraViewModel extends ChangeNotifier {
 
       // 완등 상태로 업데이트
       final updatedProblem = problem.copyWith(
-        isCompleted: true,
+        finish: true,
         satisfaction: satisfaction,
       );
       _problems[problemIndex] = updatedProblem;
@@ -359,13 +434,13 @@ class CameraViewModel extends ChangeNotifier {
       final problem = _problems[problemIndex];
 
       // 이미 완등된 문제인지 확인
-      if (problem.isCompleted) {
+      if (problem.finish) {
         return false;
       }
 
       // 패스 상태로 업데이트 (만족도를 null로 설정)
       final updatedProblem = problem.copyWith(
-        isCompleted: true,
+        finish: true,
         satisfaction: null,  // 패스한 문제는 만족도를 null로 설정
       );
       _problems[problemIndex] = updatedProblem;

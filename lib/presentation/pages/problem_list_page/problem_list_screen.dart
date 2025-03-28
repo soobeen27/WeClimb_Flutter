@@ -183,7 +183,7 @@ class ProblemListScreen extends ConsumerWidget {
 
                                         // 시도 횟수
                                         ProblemAttemptRow(
-                                          attempts: problem.attempts.length,
+                                          attempts: problem.tryTimes,
                                           width: 24,
                                           height: 12,
                                         ),
@@ -192,7 +192,7 @@ class ProblemListScreen extends ConsumerWidget {
                                         // 난이도
                                         ProblemInfoRow(
                                           label: "난이도",
-                                          svgAsset: ColorConstants.getDifficultyChipAsset(problem.difficulty) ?? 'assets/chips/GradesImage/gradeB1.svg',
+                                          svgAsset: ColorConstants.getDifficultyChipAsset(problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
                                           svgWidth: 24,
                                           svgHeight: 12,
                                         ),
@@ -201,7 +201,7 @@ class ProblemListScreen extends ConsumerWidget {
                                         // 홀드색
                                         ProblemInfoRow(
                                           label: "홀드색",
-                                          svgAsset: ColorConstants.getHoldChipAsset(problem.holdColor) ?? 'assets/chips/ColorsImage/colorWhite.svg',
+                                          svgAsset: ColorConstants.getHoldChipAsset(problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
                                           svgWidth: 24,
                                           svgHeight: 12,
                                         ),
@@ -209,65 +209,68 @@ class ProblemListScreen extends ConsumerWidget {
 
                                         // 만족도
                                         ProblemSatisfactionRow(
-                                          isCompleted: problem.isCompleted,
+                                          isCompleted: problem.finish,
                                           satisfaction: problem.satisfaction,
                                         ),
 
                                         // 썸네일 목록
-                                        if (problem.attempts.isNotEmpty) ...[
+                                        if (problem.tryTimes > 0) ...[
                                           const SizedBox(height: 8),
-                                          Row(
-                                            mainAxisAlignment: MainAxisAlignment.end,
-                                            children: [
-                                              ...List.generate(
-                                                problem.attempts.length,
-                                                (index) => Padding(
-                                                  padding: const EdgeInsets.only(left: 8),
-                                                  child: GestureDetector(
-                                                    onTap: () {
-                                                      Navigator.push(
-                                                        context,
-                                                        MaterialPageRoute(
-                                                          builder: (context) => VideoPreviewScreen(
-                                                            videoPath: problem.attempts[index].videoPath,
+                                          SingleChildScrollView(
+                                            scrollDirection: Axis.horizontal,
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.end,
+                                              children: [
+                                                ...List.generate(
+                                                  problem.tryTimes,
+                                                  (index) => Padding(
+                                                    padding: const EdgeInsets.only(left: 8),
+                                                    child: GestureDetector(
+                                                      onTap: () {
+                                                        Navigator.push(
+                                                          context,
+                                                          MaterialPageRoute(
+                                                            builder: (context) => VideoPreviewScreen(
+                                                              videoPath: problem.attempts[index].videoPath,
+                                                            ),
+                                                          ),
+                                                        );
+                                                      },
+                                                      child: Container(
+                                                        width: 48,
+                                                        height: 48,
+                                                        decoration: BoxDecoration(
+                                                          borderRadius: BorderRadius.circular(8),
+                                                          image: DecorationImage(
+                                                            image: problem.attempts[index].thumbnailPath != null
+                                                                ? FileImage(File(problem.attempts[index].thumbnailPath!))
+                                                                : FileImage(File(problem.attempts[index].videoPath)),
+                                                            fit: BoxFit.cover,
                                                           ),
                                                         ),
-                                                      );
-                                                    },
-                                                    child: Container(
-                                                      width: 48,
-                                                      height: 48,
-                                                      decoration: BoxDecoration(
-                                                        borderRadius: BorderRadius.circular(8),
-                                                        image: DecorationImage(
-                                                          image: problem.attempts[index].thumbnailPath != null
-                                                              ? FileImage(File(problem.attempts[index].thumbnailPath!))
-                                                              : FileImage(File(problem.attempts[index].videoPath)),
-                                                          fit: BoxFit.cover,
-                                                        ),
-                                                      ),
-                                                      child: Center(
-                                                        child: Text(
-                                                          '${problem.attempts.length - index}',
-                                                          style: const TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: 16,
-                                                            fontWeight: FontWeight.bold,
-                                                            shadows: [
-                                                              Shadow(
-                                                                offset: Offset(0, 1),
-                                                                blurRadius: 3.0,
-                                                                color: Color.fromARGB(255, 0, 0, 0),
-                                                              ),
-                                                            ],
+                                                        child: Center(
+                                                          child: Text(
+                                                            '${problem.tryTimes - index}',
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontSize: 16,
+                                                              fontWeight: FontWeight.bold,
+                                                              shadows: [
+                                                                Shadow(
+                                                                  offset: Offset(0, 1),
+                                                                  blurRadius: 3.0,
+                                                                  color: Color.fromARGB(255, 0, 0, 0),
+                                                                ),
+                                                              ],
+                                                            ),
                                                           ),
                                                         ),
                                                       ),
                                                     ),
                                                   ),
                                                 ),
-                                              ),
-                                            ],
+                                              ],
+                                            ),
                                           ),
                                         ],
                                       ],
@@ -396,18 +399,18 @@ class ProblemListScreen extends ConsumerWidget {
                                     print('전체 문제 수: ${displayProblems.length}');
                                     print('문제 상태:');
                                     for (final problem in displayProblems) {
-                                      print('- ${problem.difficulty} / isCompleted: ${problem.isCompleted} / satisfaction: ${problem.satisfaction}');
+                                      print('- ${problem.grade} / isCompleted: ${problem.finish} / satisfaction: ${problem.satisfaction}');
                                     }
                                     
                                     final attemptsToDelete = <Attempt>[];
                                     
                                     for (final problem in displayProblems) {
-                                      if (!problem.isCompleted || (problem.isCompleted && (problem.satisfaction == null || problem.satisfaction == 0))) {
+                                      if (!problem.finish || (problem.finish && (problem.satisfaction == null || problem.satisfaction == 0))) {
                                         // 미완등 문제나 만족도가 없는 완등 문제는 모든 시도 삭제
                                         attemptsToDelete.addAll(problem.attempts);
-                                      } else if (problem.isCompleted && problem.attempts.length > 1) {
+                                      } else if (problem.finish && problem.tryTimes > 1) {
                                         // 완등된 문제는 마지막 시도를 제외한 모든 시도 삭제
-                                        attemptsToDelete.addAll(problem.attempts.sublist(0, problem.attempts.length - 1));
+                                        attemptsToDelete.addAll(problem.attempts.sublist(0, problem.tryTimes - 1));
                                       }
                                     }
                                     
