@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:weclimbRevive/data/data_source/camera/camera_datasource.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
@@ -43,6 +44,10 @@ class CameraViewModel extends ChangeNotifier {
   bool _isInitializing = false;
   bool _isInitialized = false;
   bool _isDisposed = false;
+
+  // 녹화 타이머 관련 변수 (View에서 이동)
+  int _recordingSeconds = 0;
+  Timer? _recordingTimer;
 
   CameraViewModel({
     required CameraUsecase cameraUsecase,
@@ -89,6 +94,9 @@ class CameraViewModel extends ChangeNotifier {
         return 9 / 16;
     }
   }
+
+  // 녹화 타이머 관련 getter 추가
+  int get recordingSeconds => _recordingSeconds;
 
   // 기본값 사용 여부 확인 - 난이도나 홀드 색상 중 하나라도 기본값이면 true
   bool get isUsingDefaultSettings =>
@@ -198,15 +206,43 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
+  // 촬영 타이머 시작 (View에서 이동)
+  void startRecordingTimer() {
+    _recordingSeconds = 0;
+    _recordingTimer?.cancel();
+    _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _recordingSeconds++;
+      notifyListeners();
+    });
+  }
+
+  // 촬영 타이머 정지 (View에서 이동)
+  void stopRecordingTimer() {
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    _recordingSeconds = 0;
+    notifyListeners();
+  }
+
+  // 녹화 상태 변경 감지 및 타이머 처리 (View에서 이동)
+  void checkRecordingStatus() {
+    if (_isRecording && _recordingTimer == null) {
+      startRecordingTimer();
+    } else if (!_isRecording && _recordingTimer != null) {
+      stopRecordingTimer();
+    }
+  }
+
   // 녹화 시작
   Future<void> startRecording() async {
-    if (_isRecording) return;
-
+    if (_isRecording || !_isInitialized) return;
     try {
       await _cameraUsecase.startRecording();
       _isRecording = true;
+      _startRecordingTimer(); // 녹화 시작 시 타이머도 시작
       notifyListeners();
     } catch (e) {
+      print('Error starting recording: $e');
       rethrow;
     }
   }
@@ -218,6 +254,7 @@ class CameraViewModel extends ChangeNotifier {
     try {
       final result = await _cameraUsecase.stopRecording();
       _isRecording = false;
+      _stopRecordingTimer(); // 녹화 중지 시 타이머도 중지
       
       // 카메라에서 받은 원본 비디오 경로 (임시 저장소)
       final originalVideoPath = result.videoPath;
@@ -227,8 +264,7 @@ class CameraViewModel extends ChangeNotifier {
       if (_currentAspectRatio == '1:1') {
         try {
           // 카메라 미리보기에서 설정된 Alignment 값 사용
-          // 미리보기 화면과 일치하도록 값 수정 (-0.2 -> -0.15)
-          final cropAlignment = const Alignment(0, -0.15);
+          final cropAlignment = const Alignment(0, 0);
           
           // 비디오 크롭 처리
           final croppedPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
@@ -376,9 +412,9 @@ class CameraViewModel extends ChangeNotifier {
       await _galleryUsecase.cleanupTemporaryFiles();
       
       notifyListeners();
-      return;
     } catch (e) {
       _isRecording = false;
+      print('Error stopping recording: $e');
       notifyListeners();
       rethrow;
     }
@@ -598,9 +634,31 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
+  /// 녹화 타이머 시작
+  void _startRecordingTimer() {
+    _recordingSeconds = 0;
+    _recordingTimer?.cancel();
+    _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _recordingSeconds++;
+      notifyListeners();
+    });
+  }
+
+  /// 녹화 타이머 정지
+  void _stopRecordingTimer() {
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    _recordingSeconds = 0;
+  }
+
   // 자원 해제
   @override
   void dispose() {
+    // 타이머 해제
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    _recordingSeconds = 0;
+    
     // 카메라 컨트롤러 해제
     _cameraUsecase.dispose();
     
