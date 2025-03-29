@@ -134,15 +134,40 @@ class GalleryDataSourceImpl implements GalleryDataSource {
 
   // LRU 캐시에 추가
   void _addToCache(String key, Uint8List value) {
-    // 캐시 크기 초과시 가장 오래된 항목 제거
+    // 캐시 크기 제한 확인
     if (_thumbnailCache.length >= _maxCacheSize) {
+      // 가장 오래된 항목 제거
       final oldestKey = _cacheOrder.removeAt(0);
       _thumbnailCache.remove(oldestKey);
     }
-
+    
     // 새 항목 추가
     _thumbnailCache[key] = value;
     _cacheOrder.add(key);
+    
+    // 큰 이미지를 캐싱하는 경우 메모리 부족 상황 방지
+    final totalCacheSize = _estimateCacheSize();
+    if (totalCacheSize > 100 * 1024 * 1024) { // 100MB 초과 시
+      _shrinkCache(50 * 1024 * 1024); // 50MB 목표로 축소
+    }
+  }
+  
+  // 캐시 크기 추정
+  int _estimateCacheSize() {
+    int totalSize = 0;
+    _thumbnailCache.forEach((_, data) {
+      totalSize += data.length;
+    });
+    return totalSize;
+  }
+  
+  // 캐시 축소
+  void _shrinkCache(int targetSizeBytes) {
+    // 현재 캐시 크기가 목표보다 크면 계속 축소
+    while (_estimateCacheSize() > targetSizeBytes && _cacheOrder.isNotEmpty) {
+      final oldestKey = _cacheOrder.removeAt(0);
+      _thumbnailCache.remove(oldestKey);
+    }
   }
 
   @override
@@ -155,27 +180,61 @@ class GalleryDataSourceImpl implements GalleryDataSource {
   Future<void> cleanupTemporaryFiles() async {
     try {
       final tempDir = await getTemporaryDirectory();
+      final files = await tempDir.list().toList();
       
-      // 썸네일 디렉토리 정리
-      final thumbnailDir = Directory('${tempDir.path}/thumbnails');
-      if (await thumbnailDir.exists()) {
-        await thumbnailDir.delete(recursive: true);
+      // 현재 시간 기준 1시간 이상 지난 임시 파일만 정리
+      final now = DateTime.now();
+      final oneHourAgo = now.subtract(const Duration(hours: 1));
+      
+      int deletedCount = 0;
+      int totalSize = 0;
+      
+      for (final entity in files) {
+        if (entity is File) {
+          try {
+            final stat = await entity.stat();
+            final fileModTime = stat.modified;
+            final fileSize = await entity.length();
+            
+            // 비디오/이미지 관련 파일만 정리 (임시 파일 패턴)
+            if ((entity.path.contains('.mp4') || 
+                 entity.path.contains('.jpg') || 
+                 entity.path.contains('_thumb_') ||
+                 entity.path.contains('cropped_')) && 
+                fileModTime.isBefore(oneHourAgo)) {
+              
+              await entity.delete();
+              deletedCount++;
+              totalSize += fileSize;
+            }
+          } catch (e) {
+            // 개별 파일 처리 오류는 무시
+          }
+        }
       }
       
-      // 임시 비디오 파일 정리
-      final tempFiles = await tempDir.list().where((entity) {
-        return entity.path.endsWith('.mp4') || 
-               entity.path.endsWith('.jpg') || 
-               entity.path.endsWith('.jpeg');
-      }).toList();
+      // 캐시 정리
+      _clearLRUCacheIfNeeded(true);
       
-      for (final file in tempFiles) {
-        if (await file.exists()) {
-          await file.delete();
+    } catch (e) {
+      // 임시 파일 정리 실패 - 무시하고 계속 진행
+    }
+  }
+  
+  // LRU 캐시 정리 - 필요시 강제 정리
+  void _clearLRUCacheIfNeeded(bool force) {
+    try {
+      // 캐시 크기가 제한을 초과하거나 강제 정리 요청이 있을 경우
+      if (force || _cacheOrder.length > _maxCacheSize) {
+        // 캐시 크기가 최대 크기의 70%가 될 때까지 정리
+        final targetSize = (_maxCacheSize * 0.7).toInt();
+        while (_cacheOrder.length > targetSize && _cacheOrder.isNotEmpty) {
+          final oldestKey = _cacheOrder.removeAt(0);
+          _thumbnailCache.remove(oldestKey);
         }
       }
     } catch (e) {
-      // 오류 무시
+      // 캐시 정리 중 오류 - 무시
     }
   }
 
@@ -270,7 +329,6 @@ class GalleryDataSourceImpl implements GalleryDataSource {
               await file.delete();
             }
           } catch (e) {
-            print('파일 삭제 실패: $path, 오류: $e');
             // 파일 삭제 실패는 무시하고 계속 진행
           }
         }
@@ -285,7 +343,6 @@ class GalleryDataSourceImpl implements GalleryDataSource {
               await thumbnailFile.delete();
             }
           } catch (e) {
-            print('썸네일 삭제 실패: ${attempt.thumbnailPath}, 오류: $e');
             // 썸네일 삭제 실패는 무시하고 계속 진행
           }
         }
@@ -293,7 +350,6 @@ class GalleryDataSourceImpl implements GalleryDataSource {
 
       return true;
     } catch (e) {
-      print('갤러리 삭제 중 오류 발생: $e');
       return false;
     }
   }

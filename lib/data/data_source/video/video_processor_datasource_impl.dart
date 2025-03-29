@@ -56,8 +56,6 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
           final probeSession = await FFprobeKit.execute('-v quiet -print_format json -show_format -show_streams "$videoPath"');
           final information = await probeSession.getOutput();
           
-          print('FFprobe 결과: $information');
-          
           if (information != null && information.isNotEmpty) {
             // JSON 파싱
             final jsonData = json.decode(information);
@@ -77,8 +75,6 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
               // 실제 비디오 크기 가져오기
               final width = videoStream['width'] as int;
               final height = videoStream['height'] as int;
-              
-              print('비디오 크기: ${width}x${height}');
               
               // 크롭 계산 - 정사각형 크기는 작은 쪽에 맞춤
               final cropSize = min(width, height);
@@ -101,8 +97,6 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
                   // -0.2는 살짝 위로 배치 = 약 10% 위로 이동
                   double shift = (height - cropSize) * (alignment.y * -0.5); // -0.5: 음수일 때 위로, 양수일 때 아래로
                   yOffset += shift.round();
-                  
-                  print('위쪽 정렬, alignment: ${alignment.y}, 중앙에서 ${shift.round()}px 이동, 최종 offset: $yOffset');
                 } else if (alignment.y > 0) {
                   // 중앙에서 아래쪽 배치
                   yOffset = (height - cropSize) ~/ 2;
@@ -110,59 +104,39 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
                   // alignment.y 값 반영 (미세 조정)
                   double shift = (height - cropSize) * (alignment.y * 0.5); // 양수일 때 아래로 이동
                   yOffset += shift.round();
-                  
-                  print('아래쪽 정렬, alignment: ${alignment.y}, 중앙에서 ${shift.round()}px 이동, 최종 offset: $yOffset');
                 } else {
                   // 정확히 가운데 정렬
                   yOffset = (height - cropSize) ~/ 2;
-                  print('가운데 정렬, offset: $yOffset (정중앙)');
                 }
               }
-              
-              print('계산된 크롭 값: 크기=$cropSize, X=$xOffset, Y=$yOffset');
               
               // 크롭 명령어 생성 - 인코딩 옵션 추가하여 안정성 향상
               final cropCommand = '-i "$videoPath" -vf "crop=$cropSize:$cropSize:$xOffset:$yOffset" -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -c:a aac "$outputPath"';
               
-              print('FFmpeg 크롭 명령어: $cropCommand');
-              
               // FFmpeg 실행
               final cropSession = await FFmpegKit.execute(cropCommand);
               final cropReturnCode = await cropSession.getReturnCode();
-              final cropLog = await cropSession.getOutput();
-              
-              print('FFmpeg 크롭 결과: ${ReturnCode.isSuccess(cropReturnCode) ? "성공" : "실패"}');
-              if (cropLog != null && cropLog.isNotEmpty) {
-                print('FFmpeg 크롭 로그 (일부): ${cropLog.substring(0, min(cropLog.length, 200))}');
-              }
               
               // 실행 결과 확인
               if (ReturnCode.isSuccess(cropReturnCode)) {
                 // 출력 파일이 생성되었는지 확인
                 final outputFile = File(outputPath);
                 if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
-                  print('크롭 성공: $outputPath (${outputFile.lengthSync()} bytes)');
+                  // 크롭 성공 후 임시 파일 정리 - 비디오 처리 후 불필요한 파일 제거
+                  if (outputPath != videoPath) {
+                    _scheduleFileDeletion(videoPath);
+                  }
                   return outputPath;
-                } else {
-                  print('결과 파일 검증 실패: 존재=${outputFile.existsSync()}, 크기=${outputFile.existsSync() ? outputFile.lengthSync() : 'N/A'}');
                 }
-              } else {
-                print('FFmpeg 처리 실패: $cropReturnCode');
               }
-            } else {
-              print('비디오 스트림을 찾을 수 없음');
             }
-          } else {
-            print('FFprobe 결과가 비어있음');
           }
         } catch (e) {
           // 메타데이터 가져오기 실패, 기본 방식으로 진행
-          print('메타데이터 가져오기 예외: $e');
         }
         
         // 동적 방식 실패시 기본 정적 방식 시도
         try {
-          print('기본 정적 방식으로 시도');
           // 720x1280 비디오 형식을 가정하고 크롭 (대부분의 iOS/Android 카메라)
           String basicCommand;
           
@@ -178,82 +152,61 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
             // -0.2 * -0.5 * (1280 - 720) = 0.1 * 560 = 약 56px 위로
             offsetY = baseCenterOffset + (alignment.y * -0.5 * (1280 - 720)).round();
             offsetY = max(0, offsetY); // 범위 제한
-            print('정적 방식 - 위쪽 정렬: $offsetY');
           } else if (alignment.y > 0) {
             // 아래쪽으로 조정
             offsetY = baseCenterOffset + (alignment.y * 0.5 * (1280 - 720)).round();
             offsetY = min(560, offsetY); // 범위 제한 (1280 - 720 = 560)
-            print('정적 방식 - 아래쪽 정렬: $offsetY');
           } else {
             // 정확히 중앙
             offsetY = baseCenterOffset;
-            print('정적 방식 - 중앙 정렬: $offsetY');
           }
           
           // 향상된 인코딩 옵션 적용
           basicCommand = '-i "$videoPath" -vf "crop=720:720:0:$offsetY" -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -c:a aac "$outputPath"';
           
-          print('기본 방식 FFmpeg 명령어: $basicCommand');
-          
           // FFmpeg 실행
           final session = await FFmpegKit.execute(basicCommand);
           final returnCode = await session.getReturnCode();
-          final output = await session.getOutput();
-          
-          print('기본 방식 FFmpeg 실행 결과: $output');
-          print('기본 방식 FFmpeg 반환 코드: $returnCode');
           
           // 실행 결과 확인
           if (ReturnCode.isSuccess(returnCode)) {
             // 출력 파일이 생성되었는지 확인
             final outputFile = File(outputPath);
             if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
-              print('기본 방식 크롭 성공: $outputPath (${outputFile.lengthSync()} bytes)');
+              // 크롭 성공 후 임시 파일 정리 - 비디오 처리 후 불필요한 파일 제거
+              if (outputPath != videoPath) {
+                _scheduleFileDeletion(videoPath);
+              }
               return outputPath;
-            } else {
-              print('기본 방식 결과 파일 검증 실패: 존재=${outputFile.existsSync()}, 크기=${outputFile.existsSync() ? outputFile.lengthSync() : 'N/A'}');
             }
-          } else {
-            print('기본 방식 FFmpeg 처리 실패: $returnCode');
           }
         } catch (e) {
           // 정적 방식도 실패하면 원본 반환
-          print('기본 방식 예외 발생: $e');
           return videoPath;
         }
       } else {
         // 1:1이 아닌 비율은 원본 복사
         try {
-          print('1:1이 아닌 비율 ($ratio)은 원본 복사');
-          
           String copyCommand = '-i "$videoPath" -c copy "$outputPath"';
-          
-          print('복사 명령어: $copyCommand');
           
           // FFmpeg 실행
           final copySession = await FFmpegKit.execute(copyCommand);
           final copyReturnCode = await copySession.getReturnCode();
-          final copyOutput = await copySession.getOutput();
-          
-          print('복사 결과: $copyOutput');
-          print('복사 반환 코드: $copyReturnCode');
           
           // 실행 결과 확인
           if (ReturnCode.isSuccess(copyReturnCode)) {
             // 출력 파일이 생성되었는지 확인
             final outputFile = File(outputPath);
             if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
-              print('복사 성공: $outputPath (${outputFile.lengthSync()} bytes)');
+              // 크롭 성공 후 임시 파일 정리 - 비디오 처리 후 불필요한 파일 제거
+              if (outputPath != videoPath) {
+                _scheduleFileDeletion(videoPath);
+              }
               return outputPath;
-            } else {
-              print('복사 결과 파일 검증 실패: 존재=${outputFile.existsSync()}, 크기=${outputFile.existsSync() ? outputFile.lengthSync() : 'N/A'}');
             }
-          } else {
-            print('복사 실패: $copyReturnCode');
           }
         } catch (e) {
           // 복사 실패시 원본 반환
-          print('복사 예외 발생: $e');
           return videoPath;
         }
       }
@@ -342,8 +295,6 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
           // alignment.y 값 반영 (미세 조정)
           double shift = (height - cropSize) * (alignment.y * -0.5); // -0.5: 음수일 때 위로, 양수일 때 아래로
           offsetY += shift.round();
-          
-          print('썸네일 위쪽 정렬, alignment: ${alignment.y}, 중앙에서 ${shift.round()}px 이동, 최종 offset: $offsetY');
         } else if (alignment.y > 0) {
           // 중앙에서 아래쪽 배치
           offsetY = (height - cropSize) ~/ 2;
@@ -351,12 +302,9 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
           // alignment.y 값 반영 (미세 조정)
           double shift = (height - cropSize) * (alignment.y * 0.5); // 양수일 때 아래로 이동
           offsetY += shift.round();
-          
-          print('썸네일 아래쪽 정렬, alignment: ${alignment.y}, 중앙에서 ${shift.round()}px 이동, 최종 offset: $offsetY');
         } else {
           // 정확히 가운데 정렬
           offsetY = (height - cropSize) ~/ 2;
-          print('썸네일 가운데 정렬, offset: $offsetY (정중앙)');
         }
         
         // 경계 확인
@@ -373,6 +321,10 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
         
         // 결과 파일 확인
         if (File(croppedFile.path).existsSync() && File(croppedFile.path).lengthSync() > 0) {
+          // 원본 썸네일과 경로가 다른 경우 임시 파일 정리
+          if (croppedFile.path != thumbnailPath) {
+            _scheduleFileDeletion(thumbnailPath);
+          }
           return croppedFile.path;
         }
         
@@ -400,5 +352,21 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
         : originalFileName;
     
     return '${tempDir.path}/${baseName}${suffix}_$timestamp$extension';
+  }
+
+  // 일정 시간 후 파일 삭제 (비동기 처리로 UI 블로킹 방지)
+  void _scheduleFileDeletion(String filePath) {
+    // 이 파일을 바로 삭제하면 다른 프로세스가 참조하고 있을 경우 문제 발생 가능
+    // 따라서 약간의 지연 후 삭제 시도
+    Future.delayed(const Duration(seconds: 5), () async {
+      try {
+        final file = File(filePath);
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (e) {
+        // 삭제 실패해도 앱 동작에 영향 없음
+      }
+    });
   }
 } 

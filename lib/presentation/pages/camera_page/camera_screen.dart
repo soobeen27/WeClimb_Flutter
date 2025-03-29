@@ -64,6 +64,15 @@ class  CameraPageState extends ConsumerState<CameraPage> {
     });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // 시스템 메모리 압박 상황에서 이미지 캐시 정리
+    PaintingBinding.instance.imageCache.maximumSize = 50;
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 50 * 1024 * 1024; // 50MB로 제한
+  }
+
   /// 시스템 UI 설정
   void _setupSystemUI() {
     SystemChrome.setEnabledSystemUIMode(
@@ -88,22 +97,25 @@ class  CameraPageState extends ConsumerState<CameraPage> {
 
   @override
   void dispose() {
-    // 시스템 UI 복원
+    // 타이머 해제
+    _recordingTimer?.cancel();
+    _recordingTimer = null;
+    _recordingSeconds = 0;
+    
+    // 시스템 UI 원복
     SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom],
+      SystemUiMode.edgeToEdge,
+      overlays: SystemUiOverlay.values,
     );
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-        systemNavigationBarColor: Colors.white,
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
-    );
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-    _stopRecordingTimer();
+    
+    // 방향 제한 해제
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    
     super.dispose();
   }
 

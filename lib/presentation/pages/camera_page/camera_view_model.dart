@@ -221,7 +221,6 @@ class CameraViewModel extends ChangeNotifier {
       
       // 카메라에서 받은 원본 비디오 경로 (임시 저장소)
       final originalVideoPath = result.videoPath;
-      print('원본 비디오 촬영 완료: $originalVideoPath');
       
       // 비디오 크롭 처리 (1:1 비율일 때만)
       String processedVideoPath = originalVideoPath;
@@ -230,8 +229,6 @@ class CameraViewModel extends ChangeNotifier {
           // 카메라 미리보기에서 설정된 Alignment 값 사용
           // 미리보기 화면과 일치하도록 값 수정 (-0.2 -> -0.15)
           final cropAlignment = const Alignment(0, -0.15);
-          
-          print('비디오 크롭 시작: $originalVideoPath, 비율: $_currentAspectRatio, alignment: $cropAlignment');
           
           // 비디오 크롭 처리
           final croppedPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
@@ -243,31 +240,21 @@ class CameraViewModel extends ChangeNotifier {
           // 크롭된 파일이 존재하고 크기가 0이 아닌지 확인
           final croppedFile = File(croppedPath);
           if (croppedFile.existsSync() && await croppedFile.length() > 0) {
-            print('비디오 크롭 성공: $croppedPath');
-            
             // 원본과 다른 경로인지 확인 (실제로 크롭된 것인지 확인)
             if (croppedPath != originalVideoPath) {
-              print('새 비디오 생성 확인 (원본과 다른 경로)');
               processedVideoPath = croppedPath;
-            } else {
-              print('비디오 크롭 실패: 반환된 경로가 원본과 동일함');
             }
-          } else {
-            print('비디오 크롭 실패: 결과 파일이 없거나 비어 있음');
           }
         } catch (e) {
-          print('비디오 크롭 예외 발생: $e');
           // 오류 무시하고 원본 비디오 사용
         }
       }
       
       // 처리된 비디오만 갤러리에 저장 (원본 또는 크롭된 비디오)
-      print('처리된 비디오 갤러리 저장 시작: $processedVideoPath');
       final savedVideoPath = await _galleryUsecase.saveVideoToGallery(processedVideoPath);
       if (savedVideoPath == null) {
         throw Exception('비디오 갤러리 저장 실패');
       }
-      print('비디오 갤러리 저장 완료: $savedVideoPath');
       
       // 저장된 비디오 경로로 업데이트 (Attempt에 사용)
       processedVideoPath = savedVideoPath;
@@ -611,61 +598,37 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
-  // 비디오 크롭 처리 메서드
-  Future<String> _processVideoIfNeeded(String videoPath) async {
-    // 1:1 비율인 경우에만 크롭 처리
-    if (_currentAspectRatio == '1:1') {
-      try {
-        // 카메라 미리보기에서 설정된 Alignment 값 사용
-        // 미리보기 화면과 일치하도록 값 수정 (-0.15 -> -0.15)
-        final cropAlignment = const Alignment(0, -0.15);
-        
-        // 비디오 크롭 처리
-        final croppedVideoPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
-          videoPath,
-          _currentAspectRatio,
-          cropAlignment,
-        );
-        
-        return croppedVideoPath;
-      } catch (e) {
-        return videoPath; // 실패 시 원본 반환
-      }
-    }
-    
-    return videoPath; // 16:9 비율이면 원본 그대로 반환
-  }
-  
-  // 썸네일 크롭 처리 메서드
-  Future<String> _processThumbnailIfNeeded(String thumbnailPath) async {
-    // 1:1 비율인 경우에만 크롭 처리
-    if (_currentAspectRatio == '1:1' && thumbnailPath.isNotEmpty) {
-      try {
-        // 카메라 미리보기에서 설정된 Alignment 값 사용
-        // 미리보기 화면과 일치하도록 값 수정 (-0.15 -> -0.15)
-        final cropAlignment = const Alignment(0, -0.15);
-        
-        // 썸네일 크롭 처리
-        final croppedThumbnailPath = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
-          thumbnailPath,
-          _currentAspectRatio,
-          cropAlignment,
-        );
-        
-        return croppedThumbnailPath;
-      } catch (e) {
-        return thumbnailPath; // 실패 시 원본 반환
-      }
-    }
-    
-    return thumbnailPath; // 16:9 비율이면 원본 그대로 반환
-  }
-
   // 자원 해제
   @override
   void dispose() {
-    _isDisposed = true;
+    // 카메라 컨트롤러 해제
     _cameraUsecase.dispose();
+    
+    // 임시 파일 정리
+    _cleanupResources();
+    
+    // 캐시 정리
+    _galleryUsecase.clearCache();
+    
     super.dispose();
+  }
+  
+  // 임시 파일 및 리소스 정리를 위한 메서드
+  Future<void> _cleanupResources() async {
+    try {
+      // 갤러리 임시 파일 정리
+      await _galleryUsecase.cleanupTemporaryFiles();
+      
+      // 메모리에 로드된 큰 객체 참조 해제
+      _problems.clear();
+      _currentProblem = null;
+      _shouldCreateNewProblem = true;
+      
+      // 이미지 캐시 정리
+      PaintingBinding.instance.imageCache.clear();
+      
+    } catch (e) {
+      // 정리 실패 시에도 계속 진행
+    }
   }
 } 
