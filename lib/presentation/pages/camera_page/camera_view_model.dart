@@ -6,6 +6,7 @@ import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
 import 'package:weclimbRevive/domain/usecase/camera/camera_usecase.dart';
 import 'package:weclimbRevive/domain/usecase/permission/permission_usecase.dart';
 import 'package:weclimbRevive/domain/usecase/gallery/gallery_usecase.dart';
+import 'package:weclimbRevive/domain/usecase/video/video_processor_usecase.dart';
 import 'package:weclimbRevive/core/constants/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
@@ -16,6 +17,7 @@ class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
   final GalleryUsecase _galleryUsecase;
   final PermissionUsecase _permissionUsecase;
+  final VideoProcessorUsecase _videoProcessorUsecase;
 
   bool _isRecording = false;
   bool _hasPermission = false;
@@ -46,9 +48,11 @@ class CameraViewModel extends ChangeNotifier {
     required CameraUsecase cameraUsecase,
     required GalleryUsecase galleryUsecase,
     required PermissionUsecase permissionUsecase,
+    required VideoProcessorUsecase videoProcessorUsecase,
   }) : _cameraUsecase = cameraUsecase,
        _galleryUsecase = galleryUsecase,
-       _permissionUsecase = permissionUsecase;
+       _permissionUsecase = permissionUsecase,
+       _videoProcessorUsecase = videoProcessorUsecase;
 
   // Getters
   bool get isRecording => _isRecording;
@@ -63,14 +67,6 @@ class CameraViewModel extends ChangeNotifier {
       _initializeControllerFuture;
   ClimbingGym? get selectedGym => _selectedGym;
   BoulderProblem? get currentProblem {
-    print('=== currentProblem getter ===');
-    print('_problems.isEmpty: ${_problems.isEmpty}');
-    print('_shouldCreateNewProblem: $_shouldCreateNewProblem');
-    print('_problems.length: ${_problems.length}');
-    if (_problems.isNotEmpty) {
-      print('첫 번째 문제 ID: ${_problems.first.uid}');
-      print('첫 번째 문제 시도 수: ${_problems.first.tryTimes}');
-    }
     return _problems.isNotEmpty && !_shouldCreateNewProblem ? _problems.first : null;
   }
 
@@ -146,7 +142,6 @@ class CameraViewModel extends ChangeNotifier {
         _maxZoom = await controller.getMaxZoomLevel();
         _currentZoom = _minZoom;
       } catch (e) {
-        print('줌 레벨 초기화 오류: $e');
         // 기본값 사용
         _minZoom = 1.0;
         _maxZoom = 5.0;
@@ -221,46 +216,133 @@ class CameraViewModel extends ChangeNotifier {
     if (!_isRecording) return;
 
     try {
-      print('=== stopRecording 시작 ===');
-      print('_shouldCreateNewProblem: $_shouldCreateNewProblem');
-      print('_problems.length: ${_problems.length}');
-      if (_problems.isNotEmpty) {
-        print('현재 문제 ID: ${_problems.first.uid}');
-        print('현재 문제 시도 수: ${_problems.first.tryTimes}');
-      }
-      
       final result = await _cameraUsecase.stopRecording();
       _isRecording = false;
       
-      // 갤러리에 저장
-      final savedVideoPath = await _galleryUsecase.saveVideoToGallery(result.videoPath);
-      if (savedVideoPath == null) {
-        throw Exception('갤러리 저장 실패');
+      // 카메라에서 받은 원본 비디오 경로 (임시 저장소)
+      final originalVideoPath = result.videoPath;
+      print('원본 비디오 촬영 완료: $originalVideoPath');
+      
+      // 비디오 크롭 처리 (1:1 비율일 때만)
+      String processedVideoPath = originalVideoPath;
+      if (_currentAspectRatio == '1:1') {
+        try {
+          // 카메라 미리보기에서 설정된 Alignment 값 사용
+          // 미리보기 화면과 일치하도록 값 수정 (-0.2 -> -0.15)
+          final cropAlignment = const Alignment(0, -0.15);
+          
+          print('비디오 크롭 시작: $originalVideoPath, 비율: $_currentAspectRatio, alignment: $cropAlignment');
+          
+          // 비디오 크롭 처리
+          final croppedPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
+            originalVideoPath,
+            _currentAspectRatio,  // String 타입 전달
+            cropAlignment,
+          );
+          
+          // 크롭된 파일이 존재하고 크기가 0이 아닌지 확인
+          final croppedFile = File(croppedPath);
+          if (croppedFile.existsSync() && await croppedFile.length() > 0) {
+            print('비디오 크롭 성공: $croppedPath');
+            
+            // 원본과 다른 경로인지 확인 (실제로 크롭된 것인지 확인)
+            if (croppedPath != originalVideoPath) {
+              print('새 비디오 생성 확인 (원본과 다른 경로)');
+              processedVideoPath = croppedPath;
+            } else {
+              print('비디오 크롭 실패: 반환된 경로가 원본과 동일함');
+            }
+          } else {
+            print('비디오 크롭 실패: 결과 파일이 없거나 비어 있음');
+          }
+        } catch (e) {
+          print('비디오 크롭 예외 발생: $e');
+          // 오류 무시하고 원본 비디오 사용
+        }
       }
       
-      print('비디오 저장 경로: $savedVideoPath');
+      // 처리된 비디오만 갤러리에 저장 (원본 또는 크롭된 비디오)
+      print('처리된 비디오 갤러리 저장 시작: $processedVideoPath');
+      final savedVideoPath = await _galleryUsecase.saveVideoToGallery(processedVideoPath);
+      if (savedVideoPath == null) {
+        throw Exception('비디오 갤러리 저장 실패');
+      }
+      print('비디오 갤러리 저장 완료: $savedVideoPath');
       
-      // 썸네일 생성
-      String thumbnailPath = '';
+      // 저장된 비디오 경로로 업데이트 (Attempt에 사용)
+      processedVideoPath = savedVideoPath;
+      
+      // 썸네일 생성 - 완전히 새로운 안전한 방식 적용
+      String? thumbnailPath;
       try {
-        final generatedThumbnail = await _galleryUsecase.generateThumbnail(savedVideoPath);
-        thumbnailPath = generatedThumbnail ?? '';
-        print('썸네일 생성 경로: $thumbnailPath');
+        // 1단계: 비디오 경로 확인
+        final videoFile = File(processedVideoPath);
+        if (!videoFile.existsSync() || await videoFile.length() == 0) {
+          throw Exception('유효하지 않은 비디오 파일');
+        }
+        
+        // 2단계: 썸네일 생성
+        final tempThumbnail = await _galleryUsecase.generateThumbnail(processedVideoPath);
+        
+        // 3단계: 썸네일 파일 확인
+        if (tempThumbnail != null && tempThumbnail.isNotEmpty) {
+          final thumbnailFile = File(tempThumbnail);
+          if (thumbnailFile.existsSync() && await thumbnailFile.length() > 0) {
+            // 4단계: 1:1 비율에서만 크롭 시도
+            if (_currentAspectRatio == '1:1') {
+              try {
+                // 미리보기 화면과 일치하도록 값 수정 (-0.15 -> -0.15)
+                final cropAlignment = const Alignment(0, -0.15);
+                
+                // 5단계: 결과 미리 확인
+                final tempDir = await getTemporaryDirectory();
+                final backupPath = '${tempDir.path}/backup_thumb_${DateTime.now().millisecondsSinceEpoch}.jpg';
+                
+                // 안전하게 백업 생성
+                await thumbnailFile.copy(backupPath);
+                
+                // 6단계: 크롭 시도
+                final croppedResult = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
+                  tempThumbnail,
+                  _currentAspectRatio,  // String 타입 전달
+                  cropAlignment,
+                );
+                
+                // 7단계: 결과 파일 검증
+                final resultFile = File(croppedResult);
+                if (resultFile.existsSync() && await resultFile.length() > 0) {
+                  thumbnailPath = croppedResult;
+                } else if (File(backupPath).existsSync()) {
+                  // 백업 사용
+                  thumbnailPath = backupPath;
+                } else {
+                  // 원본 사용
+                  thumbnailPath = tempThumbnail;
+                }
+              } catch (e) {
+                // 원본 썸네일 사용
+                thumbnailPath = tempThumbnail;
+              }
+            } else {
+              // 1:1이 아닌 경우 크롭 없이 사용
+              thumbnailPath = tempThumbnail;
+            }
+          }
+        }
       } catch (e) {
-        print('썸네일 생성 실패: $e');
+        // 썸네일 없이 진행
       }
 
       // Attempt 생성
       final attempt = Attempt(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        videoPath: savedVideoPath,
+        videoPath: processedVideoPath,
         thumbnailPath: thumbnailPath,
         createdAt: DateTime.now(),
       );
 
       // 문제 생성 또는 시도 추가 로직
       if (_shouldCreateNewProblem) {
-        print('새로운 문제 생성 (완등/패스 후)');
         // 새 문제 생성
         final problem = BoulderProblem(
           uid: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -273,36 +355,21 @@ class CameraViewModel extends ChangeNotifier {
           attempts: [attempt],
         );
 
-        print('새로운 문제 생성됨:');
-        print('- ID: ${problem.uid}');
-        print('- 이름: ${problem.gymName}');
-        print('- 난이도: ${problem.grade}');
-        print('- 홀드색: ${problem.hold}');
-
         // 문제 목록에 추가
         _problems.insert(0, problem);
-        print('새로운 문제가 목록의 첫 번째 위치에 추가됨');
 
         // 새 문제 생성 후 플래그 비활성화
         _shouldCreateNewProblem = false;
-        print('_shouldCreateNewProblem을 false로 설정');
       } else if (_problems.isNotEmpty) {
-        print('기존 문제에 시도 추가');
         // 기존 문제에 시도 추가
         final problem = _problems.first;
-        print('기존 문제 정보:');
-        print('- ID: ${problem.uid}');
-        print('- 이름: ${problem.gymName}');
-        print('- 현재 시도 수: ${problem.tryTimes}');
         
         final updatedProblem = problem.copyWith(
           tryTimes: problem.tryTimes + 1,
           attempts: [...problem.attempts, attempt],
         );
         _problems[0] = updatedProblem;
-        print('시도 추가 완료 (새로운 시도 수: ${updatedProblem.tryTimes})');
       } else {
-        print('첫 번째 문제 생성');
         // 첫 번째 문제 생성
         final problem = BoulderProblem(
           uid: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -324,7 +391,6 @@ class CameraViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     } catch (e) {
-      print('stopRecording 에러 발생: $e');
       _isRecording = false;
       notifyListeners();
       rethrow;
@@ -541,8 +607,58 @@ class CameraViewModel extends ChangeNotifier {
       _currentZoom = zoom;
       notifyListeners();
     } catch (e) {
-      print('줌 설정 오류: $e');
+      // 오류 무시
     }
+  }
+
+  // 비디오 크롭 처리 메서드
+  Future<String> _processVideoIfNeeded(String videoPath) async {
+    // 1:1 비율인 경우에만 크롭 처리
+    if (_currentAspectRatio == '1:1') {
+      try {
+        // 카메라 미리보기에서 설정된 Alignment 값 사용
+        // 미리보기 화면과 일치하도록 값 수정 (-0.15 -> -0.15)
+        final cropAlignment = const Alignment(0, -0.15);
+        
+        // 비디오 크롭 처리
+        final croppedVideoPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
+          videoPath,
+          _currentAspectRatio,
+          cropAlignment,
+        );
+        
+        return croppedVideoPath;
+      } catch (e) {
+        return videoPath; // 실패 시 원본 반환
+      }
+    }
+    
+    return videoPath; // 16:9 비율이면 원본 그대로 반환
+  }
+  
+  // 썸네일 크롭 처리 메서드
+  Future<String> _processThumbnailIfNeeded(String thumbnailPath) async {
+    // 1:1 비율인 경우에만 크롭 처리
+    if (_currentAspectRatio == '1:1' && thumbnailPath.isNotEmpty) {
+      try {
+        // 카메라 미리보기에서 설정된 Alignment 값 사용
+        // 미리보기 화면과 일치하도록 값 수정 (-0.15 -> -0.15)
+        final cropAlignment = const Alignment(0, -0.15);
+        
+        // 썸네일 크롭 처리
+        final croppedThumbnailPath = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
+          thumbnailPath,
+          _currentAspectRatio,
+          cropAlignment,
+        );
+        
+        return croppedThumbnailPath;
+      } catch (e) {
+        return thumbnailPath; // 실패 시 원본 반환
+      }
+    }
+    
+    return thumbnailPath; // 16:9 비율이면 원본 그대로 반환
   }
 
   // 자원 해제

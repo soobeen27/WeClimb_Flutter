@@ -51,17 +51,26 @@ class CurrentProblemVideosScreen extends StatelessWidget {
                     height: itemHeight,
                     child: Container(
                       decoration: BoxDecoration(
+                        color: Colors.black, // 1:1 비율용 배경색
                         borderRadius: BorderRadius.circular(8),
-                        image: DecorationImage(
-                          image: attempt.thumbnailPath != null
-                              ? FileImage(File(attempt.thumbnailPath!))
-                              : FileImage(File(attempt.videoPath)),
-                          fit: BoxFit.cover,
-                        ),
                       ),
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
+                          // 이미지/썸네일 표시
+                          Center(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                image: DecorationImage(
+                                  image: attempt.thumbnailPath != null
+                                      ? FileImage(File(attempt.thumbnailPath!))
+                                      : FileImage(File(attempt.videoPath)),
+                                  fit: BoxFit.contain, // 이미지 비율 유지
+                                ),
+                              ),
+                            ),
+                          ),
+                          // 반투명 오버레이
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.black.withOpacity(0.3),

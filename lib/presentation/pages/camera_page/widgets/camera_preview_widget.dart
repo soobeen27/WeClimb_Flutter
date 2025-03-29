@@ -137,7 +137,7 @@ class _CameraPreviewWidgetState extends State<CameraPreviewWidget> {
               aspectRatio: targetRatio, // 1:1 비율
               child: ClipRect(
                 child: OverflowBox(
-                  alignment: const Alignment(0, 0), // Y축 위치 조정 (-0.2에서 -0.3으로 변경)
+                  alignment: const Alignment(0, 0),
                   minWidth: screenWidth,
                   maxWidth: screenWidth,
                   minHeight: screenWidth * controller.value.aspectRatio,

@@ -31,6 +31,12 @@ import 'package:weclimbRevive/data/repository_impl/gallery/gallery_repository_im
 import 'package:weclimbRevive/domain/repository/gallery/gallery_repository.dart';
 import 'package:weclimbRevive/domain/usecase/gallery/gallery_usecase.dart';
 
+import 'package:weclimbRevive/data/data_source/video/video_processor_datasource.dart';
+import 'package:weclimbRevive/data/data_source/video/video_processor_datasource_impl.dart';
+import 'package:weclimbRevive/data/repository_impl/video/video_processor_repository_impl.dart';
+import 'package:weclimbRevive/domain/repository/video/video_processor_repository.dart';
+import 'package:weclimbRevive/domain/usecase/video/video_processor_usecase.dart';
+
 // 데이터소스 제공자
 final _gymDataSourceProvider = Provider<GymDataSource>((ref) {
   return GymDataSourceImpl(FirebaseFirestore.instance);
@@ -50,6 +56,10 @@ final _cameraInitializerDataSourceProvider = Provider<CameraInitializerDataSourc
 
 final _galleryDataSourceProvider = Provider<GalleryDataSource>((ref) {
   return GalleryDataSourceImpl();
+});
+
+final _videoProcessorDataSourceProvider = Provider<VideoProcessorDataSource>((ref) {
+  return VideoProcessorDataSourceImpl();
 });
 
 // 레파지토리 제공자
@@ -73,6 +83,10 @@ final _galleryRepositoryProvider = Provider<GalleryRepository>((ref) {
   return GalleryRepositoryImpl(ref.read(_galleryDataSourceProvider));
 });
 
+final _videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((ref) {
+  return VideoProcessorRepositoryImpl(ref.read(_videoProcessorDataSourceProvider));
+});
+
 // 유스케이스 제공자
 final gymUsecaseProvider = Provider<GymUsecase>((ref) {
   return GymUsecaseImpl(ref.read(_gymRepositoryProvider));
@@ -92,4 +106,8 @@ final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((ref
 
 final galleryUsecaseProvider = Provider<GalleryUsecase>((ref) {
   return GalleryUsecaseImpl(ref.read(_galleryRepositoryProvider));
+});
+
+final videoProcessorUsecaseProvider = Provider<VideoProcessorUsecase>((ref) {
+  return VideoProcessorUsecaseImpl(ref.read(_videoProcessorRepositoryProvider));
 });

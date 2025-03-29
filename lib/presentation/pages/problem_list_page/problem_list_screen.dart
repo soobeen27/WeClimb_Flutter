@@ -426,12 +426,21 @@ class ProblemListScreen extends ConsumerWidget {
                                       final success = await galleryUsecase.deleteVideosFromGallery(attemptsToDelete);
                                       
                                       if (success) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('${attemptsToDelete.length}개의 미완등 영상이 삭제되었습니다.'),
-                                            duration: const Duration(seconds: 2),
-                                          ),
+                                        final snackBar = SnackBar(
+                                          content: Text('${attemptsToDelete.length}개의 미완등 영상이 삭제되었습니다.'),
+                                          duration: const Duration(seconds: 2),
                                         );
+
+                                        // 스낵바 먼저 보여주고 약간의 지연 후 화면 전환
+                                        ScaffoldMessenger.of(context).showSnackBar(snackBar);
+                                        await Future.delayed(const Duration(milliseconds: 300));
+
+                                        // 그 후 네비게이션
+                                        if (navigateToHomeAfterComplete) {
+                                          Navigator.of(context).popUntil((route) => route.isFirst);
+                                        } else {
+                                          Navigator.of(context).pop();
+                                        }
                                       } else {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           const SnackBar(
@@ -441,13 +450,6 @@ class ProblemListScreen extends ConsumerWidget {
                                         );
                                       }
                                     }
-                                  }
-                                  
-                                  // 초기화면으로 이동
-                                  if (navigateToHomeAfterComplete) {
-                                    Navigator.of(context).popUntil((route) => route.isFirst);
-                                  } else {
-                                    Navigator.of(context).pop();
                                   }
                                 },
                                 style: ElevatedButton.styleFrom(
