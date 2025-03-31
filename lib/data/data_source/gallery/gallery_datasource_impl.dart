@@ -20,16 +20,16 @@ class GalleryDataSourceImpl implements GalleryDataSource {
   }
 
   @override
-  Future<String?> saveVideoToGallery(String videoPath) async {
+  Future<Map<String, String?>> saveVideoToGallery(String videoPath) async {
     try {
       final hasPermission = await requestGalleryPermission();
       if (!hasPermission) {
-        return null;
+        return {'path': null, 'assetId': null};
       }
 
       final success = await GallerySaver.saveVideo(videoPath);
       if (success != true) {
-        return null;
+        return {'path': null, 'assetId': null};
       }
 
       // 갤러리에 저장된 비디오의 실제 경로 가져오기
@@ -40,7 +40,7 @@ class GalleryDataSourceImpl implements GalleryDataSource {
       );
 
       if (albums.isEmpty) {
-        return null;
+        return {'path': null, 'assetId': null};
       }
 
       final recentAlbum = albums.first;
@@ -50,12 +50,38 @@ class GalleryDataSourceImpl implements GalleryDataSource {
       );
 
       if (videos.isEmpty) {
-        return null;
+        return {'path': null, 'assetId': null};
       }
 
-      final File? file = await videos.first.originFile;
-      return file?.path;
+      final video = videos.first;
+      final file = await video.file;
+      
+      if (file == null) {
+        return {'path': null, 'assetId': null};
+      }
+      
+      return {
+        'path': file.path,
+        'assetId': video.id,
+      };
     } catch (e) {
+      print('갤러리에 비디오 저장 실패: $e');
+      return {'path': null, 'assetId': null};
+    }
+  }
+
+  @override
+  Future<File?> getVideoFileById(String assetId) async {
+    try {
+      final asset = await AssetEntity.fromId(assetId);
+      if (asset == null) {
+        print('ID로 비디오를 찾을 수 없음: $assetId');
+        return null;
+      }
+      
+      return await asset.file;
+    } catch (e) {
+      print('ID로 비디오 가져오기 실패: $e');
       return null;
     }
   }
@@ -240,71 +266,57 @@ class GalleryDataSourceImpl implements GalleryDataSource {
 
   @override
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete) async {
-    if (attemptsToDelete.isEmpty) return true;
-
     try {
-      final hasPermission = await requestGalleryPermission();
-      if (!hasPermission) {
-        return false;
-      }
-
-      // 모든 앨범에서 비디오 검색
-      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
-        type: RequestType.video,
-        hasAll: true,
-        onlyAll: true,  // 모든 미디어를 포함하는 앨범만 가져오기
-      );
-
-      if (albums.isEmpty) {
-        return false;
-      }
-
-      final recentAlbum = albums.first;
-
-      // 최근 500개 비디오 검색 (충분한 범위 확보)
-      final List<AssetEntity> videos = await recentAlbum.getAssetListRange(
-        start: 0,
-        end: 500,
-      );
-
-      if (videos.isEmpty) {
-        return false;
+      if (attemptsToDelete.isEmpty) {
+        return true;
       }
 
       final List<String> videoIdsToDelete = [];
       final List<String> notFoundPaths = [];
       final Map<String, bool> processedVideos = {};
 
-      // 각 시도 영상에 대해 처리
+      // 먼저 assetId가 있는 경우 해당 ID로 직접 삭제
+      for (final attempt in attemptsToDelete) {
+        if (attempt.assetId != null && attempt.assetId!.isNotEmpty) {
+          videoIdsToDelete.add(attempt.assetId!);
+          processedVideos[attempt.videoPath] = true;
+          print('갤러리 ID로 삭제 예정: ${attempt.assetId}');
+        }
+      }
+
+      // assetId가 없는 경우 경로로 찾아서 삭제
       for (final attempt in attemptsToDelete) {
         if (processedVideos[attempt.videoPath] == true) {
           continue;
         }
 
         bool found = false;
-        final filename = attempt.videoPath.split('/').last;
-        
-        // 갤러리의 각 비디오와 매칭 시도
-        for (final video in videos) {
-          try {
-            final File? file = await video.originFile;
-            if (file != null) {
-              final videoFilename = file.path.split('/').last;
-              
-              // 파일명이 정확히 일치하거나, 경로가 일치하거나, 부분 일치하는 경우
-              if (videoFilename == filename || 
-                  file.path == attempt.videoPath || 
-                  attempt.videoPath.contains(videoFilename) ||
-                  videoFilename.contains(filename)) {
-                videoIdsToDelete.add(video.id);
+        try {
+          final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+            type: RequestType.video,
+          );
+
+          for (final album in albums) {
+            final List<AssetEntity> assets = await album.getAssetListRange(
+              start: 0,
+              end: 50, // 최근 50개 비디오만 검색
+            );
+
+            for (final asset in assets) {
+              final File? file = await asset.file;
+              if (file == null) continue;
+
+              if (file.path == attempt.videoPath) {
+                videoIdsToDelete.add(asset.id);
                 processedVideos[attempt.videoPath] = true;
                 found = true;
+                print('파일 경로로 갤러리 ID 찾음: ${asset.id}');
                 break;
               }
             }
-          } catch (e) {
-            continue;
           }
+        } catch (e) {
+          continue;
         }
 
         if (!found) {
@@ -314,22 +326,29 @@ class GalleryDataSourceImpl implements GalleryDataSource {
 
       // 갤러리에서 비디오 삭제
       if (videoIdsToDelete.isNotEmpty) {
+        print('갤러리에서 ${videoIdsToDelete.length}개의 비디오 삭제 시도');
         final result = await PhotoManager.editor.deleteWithIds(videoIdsToDelete);
         if (result == false) {
+          print('갤러리에서 비디오 삭제 실패');
           return false;
         }
+        print('갤러리에서 비디오 삭제 성공');
       }
 
       // 갤러리에서 찾지 못한 비디오는 파일 시스템에서 직접 삭제 시도
       if (notFoundPaths.isNotEmpty) {
+        print('파일 시스템에서 ${notFoundPaths.length}개의 비디오 삭제 시도');
         for (final path in notFoundPaths) {
           try {
             final file = File(path);
             if (await file.exists()) {
               await file.delete();
+              print('파일 시스템에서 비디오 삭제 성공: $path');
+            } else {
+              print('파일이 존재하지 않음: $path');
             }
           } catch (e) {
-            // 파일 삭제 실패는 무시하고 계속 진행
+            print('파일 시스템에서 비디오 삭제 실패: $path, 오류: $e');
           }
         }
       }
@@ -341,15 +360,17 @@ class GalleryDataSourceImpl implements GalleryDataSource {
             final thumbnailFile = File(attempt.thumbnailPath!);
             if (await thumbnailFile.exists()) {
               await thumbnailFile.delete();
+              print('썸네일 삭제 성공: ${attempt.thumbnailPath}');
             }
           } catch (e) {
-            // 썸네일 삭제 실패는 무시하고 계속 진행
+            print('썸네일 삭제 실패: ${attempt.thumbnailPath}, 오류: $e');
           }
         }
       }
 
       return true;
     } catch (e) {
+      print('비디오 삭제 중 오류 발생: $e');
       return false;
     }
   }

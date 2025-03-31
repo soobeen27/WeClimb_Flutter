@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:io';
 import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
 import 'package:weclimbRevive/domain/entity/attempt.dart';
 import 'package:weclimbRevive/domain/repository/gallery/gallery_repository.dart';
@@ -14,7 +15,7 @@ class GalleryRepositoryImpl implements GalleryRepository {
   }
 
   @override
-  Future<String?> saveVideoToGallery(String videoPath) {
+  Future<Map<String, String?>> saveVideoToGallery(String videoPath) {
     return _galleryDataSource.saveVideoToGallery(videoPath);
   }
 
@@ -29,6 +30,11 @@ class GalleryRepositoryImpl implements GalleryRepository {
     int quality = 50,
   }) {
     return _galleryDataSource.getVideoThumbnail(videoPath, quality: quality);
+  }
+
+  @override
+  Future<File?> getVideoFileById(String assetId) {
+    return _galleryDataSource.getVideoFileById(assetId);
   }
 
   @override

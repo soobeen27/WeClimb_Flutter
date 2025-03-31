@@ -17,6 +17,7 @@ import 'package:intl/intl.dart';
 import 'dart:io';
 import 'package:flutter_svg/flutter_svg.dart';
 
+// 항상 false(체크 해제) 상태로 시작하도록 설정
 final saveOnlyCompletedVideosProvider = StateProvider<bool>((ref) => false);
 
 class ProblemListScreen extends ConsumerWidget {
@@ -241,29 +242,32 @@ class ProblemListScreen extends ConsumerWidget {
                                                         height: 48,
                                                         decoration: BoxDecoration(
                                                           borderRadius: BorderRadius.circular(8),
-                                                          image: DecorationImage(
-                                                            image: problem.attempts[index].thumbnailPath != null
-                                                                ? FileImage(File(problem.attempts[index].thumbnailPath!))
-                                                                : FileImage(File(problem.attempts[index].videoPath)),
-                                                            fit: BoxFit.cover,
-                                                          ),
+                                                          image: problem.attempts[index].thumbnailPath != null
+                                                              ? DecorationImage(
+                                                                  image: FileImage(File(problem.attempts[index].thumbnailPath!)),
+                                                                  fit: BoxFit.cover,
+                                                                )
+                                                              : null,
+                                                          color: Colors.grey[300], // 썸네일 없을 때 배경색
                                                         ),
                                                         child: Center(
-                                                          child: Text(
-                                                            '${problem.tryTimes - index}',
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontSize: 16,
-                                                              fontWeight: FontWeight.bold,
-                                                              shadows: [
-                                                                Shadow(
-                                                                  offset: Offset(0, 1),
-                                                                  blurRadius: 3.0,
-                                                                  color: Color.fromARGB(255, 0, 0, 0),
+                                                          child: problem.attempts[index].thumbnailPath == null
+                                                              ? const Icon(Icons.play_circle_outline, color: Colors.white, size: 24)
+                                                              : Text(
+                                                                  '${problem.tryTimes - index}',
+                                                                  style: const TextStyle(
+                                                                    color: Colors.white,
+                                                                    fontSize: 16,
+                                                                    fontWeight: FontWeight.bold,
+                                                                    shadows: [
+                                                                      Shadow(
+                                                                        offset: Offset(0, 1),
+                                                                        blurRadius: 3.0,
+                                                                        color: Color.fromARGB(255, 0, 0, 0),
+                                                                      ),
+                                                                    ],
+                                                                  ),
                                                                 ),
-                                                              ],
-                                                            ),
-                                                          ),
                                                         ),
                                                       ),
                                                     ),
@@ -311,8 +315,8 @@ class ProblemListScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         SizedBox(
-                          height: 28,
-                          width: 28,
+                          height: 32,
+                          width: 32,
                           child: Consumer(
                             builder: (context, ref, _) {
                               final saveOnlyCompleted = ref.watch(saveOnlyCompletedVideosProvider);
@@ -325,33 +329,27 @@ class ProblemListScreen extends ConsumerWidget {
                             },
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              ref.read(saveOnlyCompletedVideosProvider.notifier).state = 
-                                  !ref.read(saveOnlyCompletedVideosProvider);
-                            },
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  "갤러리에 완등 영상만 저장하기",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black,
-                                  ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "갤러리에 완등 영상만 저장하기",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
                                 ),
-                                Text(
-                                  "체크하면 시도 영상은 갤러리에 저장되지 않아요",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                  ),
+                              ),
+                              Text(
+                                "체크하면 시도 영상은 갤러리에 저장되지 않아요",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -435,6 +433,9 @@ class ProblemListScreen extends ConsumerWidget {
                                         ScaffoldMessenger.of(context).showSnackBar(snackBar);
                                         await Future.delayed(const Duration(milliseconds: 300));
 
+                                        // 체크박스 값 초기화
+                                        ref.read(saveOnlyCompletedVideosProvider.notifier).state = false;
+
                                         // 그 후 네비게이션
                                         if (navigateToHomeAfterComplete) {
                                           Navigator.of(context).popUntil((route) => route.isFirst);
@@ -449,6 +450,15 @@ class ProblemListScreen extends ConsumerWidget {
                                           ),
                                         );
                                       }
+                                    }
+                                  } else {
+                                    // 체크박스가 체크되지 않은 경우에도 값 초기화 후 네비게이션
+                                    ref.read(saveOnlyCompletedVideosProvider.notifier).state = false;
+                                    
+                                    if (navigateToHomeAfterComplete) {
+                                      Navigator.of(context).popUntil((route) => route.isFirst);
+                                    } else {
+                                      Navigator.of(context).pop();
                                     }
                                   }
                                 },

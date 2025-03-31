@@ -47,8 +47,8 @@ class CameraDataSourceImpl implements CameraDataSource {
             );
           }
 
-          // 아이폰 12에서 더 안정적인 결과를 얻기 위해 해상도 조정
-          final resolution = Platform.isIOS ? ResolutionPreset.high : _currentResolution;
+          // 모든 기기에서 1080p 해상도 사용
+          final resolution = ResolutionPreset.veryHigh;
 
           _controller = CameraController(
             cameras![0],

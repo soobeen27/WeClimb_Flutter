@@ -111,32 +111,46 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                   children: [
                     Builder(
                       builder: (context) {
+                        // 비디오 비율 확인
                         final videoWidth = _controller!.value.size.width;
                         final videoHeight = _controller!.value.size.height;
-                        final videoRatio = videoWidth / videoHeight;
-                        final calculatedHeight = screenSize.width / videoRatio;
-
-                        if (Platform.isAndroid) {
-                          return Container(
-                            width: screenSize.width,
-                            height: calculatedHeight,
-                            alignment: Alignment.center,
-                            child: Transform.scale(
-                              scale: 1.8,
-                              child: SizedBox(
-                                width: screenSize.width,
-                                height: calculatedHeight,
-                                child: VideoPlayer(_controller!),
-                              ),
-                            ),
-                          );
+                        final aspectRatio = videoWidth / videoHeight;
+                        
+                        // 비디오 비율에 따라 표시 방식 결정
+                        final width = screenSize.width;
+                        double height;
+                        
+                        // 비디오 플레이어 위젯 생성
+                        Widget videoWidget;
+                        
+                        if (aspectRatio >= 0.95 && aspectRatio <= 1.05) {
+                          // 1:1 비율 (정사각형)
+                          height = width;
+                          
+                          if (Platform.isAndroid) {
+                            // 안드로이드에서 1:1 비율일 때 약간 확대
+                            videoWidget = Transform.scale(
+                              scale: 1.014, // 양옆으로 1.5픽셀씩 더 크게 (1000픽셀 기준 약 3픽셀)
+                              child: VideoPlayer(_controller!),
+                            );
+                          } else {
+                            // iOS에서는 기본 크기 유지
+                            videoWidget = VideoPlayer(_controller!);
+                          }
                         } else {
-                          return SizedBox(
-                            width: screenSize.width,
-                            height: calculatedHeight,
-                            child: VideoPlayer(_controller!),
-                          );
+                          // 16:9 세로 비율 (9:16)
+                          height = width * (16 / 9);
+                          videoWidget = VideoPlayer(_controller!);
                         }
+                        
+                        // 비디오 컨테이너 반환
+                        return Container(
+                          width: width,
+                          height: height,
+                          alignment: Alignment.center,
+                          color: Colors.black,
+                          child: videoWidget,
+                        );
                       },
                     ),
                   ],

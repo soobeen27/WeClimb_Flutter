@@ -256,6 +256,31 @@ class CameraPageState extends ConsumerState<CameraPage> {
             onHoldColorPressed: () => _showHoldColorDialog(context, viewModel),
             onNewProblemPressed: () => _handleNewProblem(context, viewModel),
           ),
+
+        // 비디오 후처리 중 로딩 인디케이터
+        if (viewModel.isCroppingVideo)
+          Positioned(
+            bottom: captureButtonBottom + (screenHeight * 0.01),
+            left: screenWidth * 0.05,
+            child: Container(
+              width: galleryButtonSize,
+              height: galleryButtonSize,
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.7),
+                borderRadius: BorderRadius.circular(screenWidth * 0.02),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    strokeWidth: 2,
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -269,72 +294,71 @@ class CameraPageState extends ConsumerState<CameraPage> {
   // 녹화 완료 처리
   void _handleRecordingComplete(BuildContext context, CameraViewModel viewModel) async {
     try {
-      // 먼저 녹화 중지
-      await viewModel.stopRecording();
-      
-      if (!mounted) return;
+      // 녹화 중지 - 이제 백그라운드에서 처리됨
+    await viewModel.stopRecording();
+    
+    if (!mounted) return;
 
-      // 완등 바텀시트 표시
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        isDismissible: false,  // 외부 터치로 닫히지 않도록 설정
-        enableDrag: false,     // 드래그로도 닫히지 않도록 설정
-        builder: (context) => CompletionBottomSheet(
-          problem: viewModel.problems.first,
-          onNextRecord: (satisfaction) async {
-            // 만족도를 입력한 후 문제 완료 처리
-            final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
-            if (!mounted) return;
-            
-            if (success) {
+      // 지연 없이 바로 다음 화면으로 전환
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+        isDismissible: false,
+        enableDrag: false,
+      builder: (context) => CompletionBottomSheet(
+        problem: viewModel.problems.first,
+        onNextRecord: (satisfaction) async {
+          // 만족도를 입력한 후 문제 완료 처리
+          final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
+          if (!mounted) return;
+          
+          if (success) {
+              setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('문제가 완료 처리되었습니다.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('문제 완료 처리에 실패했습니다.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        },
+        onFinishWorkout: (satisfaction) async {
+          // 만족도를 입력한 후 문제 완료 처리
+          final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
+          if (!mounted) return;
+          
+          if (success) {
               // 썸네일 초기화를 위해 setState 호출
               setState(() {});
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('문제가 완료 처리되었습니다.'),
-                  duration: Duration(seconds: 2),
+            // 문제목록 화면으로 이동하고 등반 완료 후 홈 화면으로 이동하도록 설정
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ProblemListScreen(
+                  problems: viewModel.problems,
+                  navigateToHomeAfterComplete: true,
                 ),
-              );
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('문제 완료 처리에 실패했습니다.'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            }
-          },
-          onFinishWorkout: (satisfaction) async {
-            // 만족도를 입력한 후 문제 완료 처리
-            final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
-            if (!mounted) return;
-            
-            if (success) {
-              // 썸네일 초기화를 위해 setState 호출
-              setState(() {});
-              // 문제목록 화면으로 이동하고 등반 완료 후 홈 화면으로 이동하도록 설정
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ProblemListScreen(
-                    problems: viewModel.problems,
-                    navigateToHomeAfterComplete: true,
-                  ),
-                ),
-              );
-            } else {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('문제 완료 처리에 실패했습니다.'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            }
-          },
-        ),
-      );
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('문제 완료 처리에 실패했습니다.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        },
+      ),
+    );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -345,7 +369,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
       );
     }
   }
-  
+
   /// 난이도 선택 다이얼로그 표시
   Future<void> _showDifficultyDialog(BuildContext context, CameraViewModel viewModel) async {
     if (viewModel.selectedGym == null) {
@@ -486,28 +510,28 @@ class CameraPageState extends ConsumerState<CameraPage> {
                       child: InkWell(
                         onTap: () async {
                           Navigator.of(context).pop(); // 다이얼로그 닫기
-                          
-                          // 패스 처리
-                          final success = await viewModel.markAsPassed();
-                          if (!mounted) return;
 
-                          if (success) {
+    // 패스 처리
+    final success = await viewModel.markAsPassed();
+    if (!mounted) return;
+
+    if (success) {
                             // 썸네일 초기화를 위해 setState 호출
                             setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('현재 문제는 패스 처리되었으며, 다음 촬영은 새 문제로 생성됩니다.'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('패스 처리에 실패했습니다.'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('현재 문제는 패스 처리되었으며, 다음 촬영은 새 문제로 생성됩니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('패스 처리에 실패했습니다.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
                         },
                         child: Container(
                           height: 56,

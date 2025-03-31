@@ -225,54 +225,66 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // 버튼들
+                  
+                  const SizedBox(height: 20),
+                  
+                  // 버튼 행
                   Row(
                     children: [
+                      // 다음 촬영 버튼
                       Expanded(
-                        child: OutlinedButton(
-                          onPressed: _selectedSatisfaction > 0 ? () {
+                        flex: 1,
+                        child: GestureDetector(
+                          onTap: () {
+                            // 버튼 클릭 시 모달 닫기 및 콜백 호출
+                            Navigator.of(context).pop();
                             widget.onNextRecord(_selectedSatisfaction);
-                            Navigator.pop(context);
-                          } : null,
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            side: const BorderSide(color: Colors.grey),
-                            shape: RoundedRectangleBorder(
+                          },
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: Colors.grey[300]!,
+                                width: 1,
+                              ),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                          ),
-                          child: Text(
-                            '다음 기록 추가',
-                            style: TextStyle(
-                              color: _selectedSatisfaction > 0 ? Colors.black : Colors.grey,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                            alignment: Alignment.center,
+                            child: const Text(
+                              '다음 촬영',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
+                      
+                      // 등반 완료 버튼
                       Expanded(
-                        child: ElevatedButton(
-                          onPressed: _selectedSatisfaction > 0 ? () {
-                            Navigator.pop(context);
+                        flex: 1,
+                        child: GestureDetector(
+                          onTap: () {
+                            // 버튼 클릭 시 모달 닫기 및 콜백 호출
+                            Navigator.of(context).pop();
                             widget.onFinishWorkout(_selectedSatisfaction);
-                          } : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _selectedSatisfaction > 0 ? const Color(0xFF8726E3) : Colors.grey,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
+                          },
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF8726E3),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                          ),
-                          child: Text(
-                            '오늘 운동 종료',
-                            style: TextStyle(
-                              color: _selectedSatisfaction > 0 ? Colors.white : Colors.grey[300],
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
+                            alignment: Alignment.center,
+                            child: const Text(
+                              '등반 완료',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),

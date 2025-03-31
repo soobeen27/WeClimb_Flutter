@@ -49,6 +49,9 @@ class CameraViewModel extends ChangeNotifier {
   int _recordingSeconds = 0;
   Timer? _recordingTimer;
 
+  // 상태 관련 변수들
+  bool _isCroppingVideo = false; // 비디오 크롭 진행 중 상태
+
   CameraViewModel({
     required CameraUsecase cameraUsecase,
     required GalleryUsecase galleryUsecase,
@@ -259,108 +262,11 @@ class CameraViewModel extends ChangeNotifier {
       // 카메라에서 받은 원본 비디오 경로 (임시 저장소)
       final originalVideoPath = result.videoPath;
       
-      // 비디오 크롭 처리 (1:1 비율일 때만)
-      String processedVideoPath = originalVideoPath;
-      if (_currentAspectRatio == '1:1') {
-        try {
-          // 카메라 미리보기에서 설정된 Alignment 값 사용
-          final cropAlignment = const Alignment(0, 0);
-          
-          // 비디오 크롭 처리
-          final croppedPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
-            originalVideoPath,
-            _currentAspectRatio,  // String 타입 전달
-            cropAlignment,
-          );
-          
-          // 크롭된 파일이 존재하고 크기가 0이 아닌지 확인
-          final croppedFile = File(croppedPath);
-          if (croppedFile.existsSync() && await croppedFile.length() > 0) {
-            // 원본과 다른 경로인지 확인 (실제로 크롭된 것인지 확인)
-            if (croppedPath != originalVideoPath) {
-              processedVideoPath = croppedPath;
-            }
-          }
-        } catch (e) {
-          // 오류 무시하고 원본 비디오 사용
-        }
-      }
-      
-      // 처리된 비디오만 갤러리에 저장 (원본 또는 크롭된 비디오)
-      final savedVideoPath = await _galleryUsecase.saveVideoToGallery(processedVideoPath);
-      if (savedVideoPath == null) {
-        throw Exception('비디오 갤러리 저장 실패');
-      }
-      
-      // 저장된 비디오 경로로 업데이트 (Attempt에 사용)
-      processedVideoPath = savedVideoPath;
-      
-      // 썸네일 생성 - 완전히 새로운 안전한 방식 적용
-      String? thumbnailPath;
-      try {
-        // 1단계: 비디오 경로 확인
-        final videoFile = File(processedVideoPath);
-        if (!videoFile.existsSync() || await videoFile.length() == 0) {
-          throw Exception('유효하지 않은 비디오 파일');
-        }
-        
-        // 2단계: 썸네일 생성
-        final tempThumbnail = await _galleryUsecase.generateThumbnail(processedVideoPath);
-        
-        // 3단계: 썸네일 파일 확인
-        if (tempThumbnail != null && tempThumbnail.isNotEmpty) {
-          final thumbnailFile = File(tempThumbnail);
-          if (thumbnailFile.existsSync() && await thumbnailFile.length() > 0) {
-            // 4단계: 1:1 비율에서만 크롭 시도
-            if (_currentAspectRatio == '1:1') {
-              try {
-                // 미리보기 화면과 일치하도록 값 수정 (-0.15 -> -0.15)
-                final cropAlignment = const Alignment(0, -0.15);
-                
-                // 5단계: 결과 미리 확인
-                final tempDir = await getTemporaryDirectory();
-                final backupPath = '${tempDir.path}/backup_thumb_${DateTime.now().millisecondsSinceEpoch}.jpg';
-                
-                // 안전하게 백업 생성
-                await thumbnailFile.copy(backupPath);
-                
-                // 6단계: 크롭 시도
-                final croppedResult = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
-                  tempThumbnail,
-                  _currentAspectRatio,  // String 타입 전달
-                  cropAlignment,
-                );
-                
-                // 7단계: 결과 파일 검증
-                final resultFile = File(croppedResult);
-                if (resultFile.existsSync() && await resultFile.length() > 0) {
-                  thumbnailPath = croppedResult;
-                } else if (File(backupPath).existsSync()) {
-                  // 백업 사용
-                  thumbnailPath = backupPath;
-                } else {
-                  // 원본 사용
-                  thumbnailPath = tempThumbnail;
-                }
-              } catch (e) {
-                // 원본 썸네일 사용
-                thumbnailPath = tempThumbnail;
-              }
-            } else {
-              // 1:1이 아닌 경우 크롭 없이 사용
-              thumbnailPath = tempThumbnail;
-            }
-          }
-        }
-      } catch (e) {
-        // 썸네일 없이 진행
-      }
-
-      // Attempt 생성
+      // Attempt 생성 - 일단 원본 비디오로 생성
       final attempt = Attempt(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
-        videoPath: processedVideoPath,
-        thumbnailPath: thumbnailPath,
+        videoPath: originalVideoPath,
+        thumbnailPath: null, // 썸네일은 후처리로 설정
         createdAt: DateTime.now(),
       );
 
@@ -407,11 +313,24 @@ class CameraViewModel extends ChangeNotifier {
 
         _problems.add(problem);
       }
-
-      // 임시 파일 정리
-      await _galleryUsecase.cleanupTemporaryFiles();
       
+      // 즉시 UI 업데이트하여 다음 화면으로 넘어갈 수 있도록 함
       notifyListeners();
+
+      // 백그라운드에서 비디오 후처리 시작 (1:1 비율일 때만)
+      if (_currentAspectRatio == '1:1') {
+        _isCroppingVideo = true;
+        notifyListeners(); // 크롭 상태 업데이트
+        
+        // 별도 Future로 분리하여 UI 차단 방지
+        _processVideoInBackground(
+          originalVideoPath: originalVideoPath,
+          attemptId: attempt.id,
+        );
+      } else {
+        // 1:1이 아닌 경우 갤러리 저장만 진행
+        _saveToGalleryInBackground(originalVideoPath, attempt.id);
+      }
     } catch (e) {
       _isRecording = false;
       print('Error stopping recording: $e');
@@ -419,6 +338,159 @@ class CameraViewModel extends ChangeNotifier {
       rethrow;
     }
   }
+
+  // 별도 백그라운드 작업으로 비디오 처리 (UI 차단 방지)
+  Future<void> _processVideoInBackground({
+    required String originalVideoPath,
+    required String attemptId,
+  }) async {
+    try {
+      // 카메라 미리보기에서 설정된 Alignment 값 사용
+      final cropAlignment = const Alignment(0, 0);
+      
+      // 비디오 크롭 처리
+      final croppedPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
+        originalVideoPath,
+        _currentAspectRatio,  // String 타입 전달
+        cropAlignment,
+      );
+      
+      // 크롭된 파일이 존재하고 크기가 0이 아닌지 확인
+      final croppedFile = File(croppedPath);
+      String processedVideoPath = originalVideoPath;
+      if (croppedFile.existsSync() && await croppedFile.length() > 0) {
+        // 원본과 다른 경로인지 확인 (실제로 크롭된 것인지 확인)
+        if (croppedPath != originalVideoPath) {
+          processedVideoPath = croppedPath;
+        }
+      }
+      
+      // 갤러리 저장 처리
+      _saveToGalleryInBackground(processedVideoPath, attemptId);
+    } catch (e) {
+      print('비디오 크롭 처리 오류: $e');
+      // 오류 발생시 원본 비디오 사용하여 갤러리 저장
+      _saveToGalleryInBackground(originalVideoPath, attemptId);
+    }
+  }
+  
+  // 갤러리 저장 및 썸네일 처리
+  Future<void> _saveToGalleryInBackground(String videoPath, String attemptId) async {
+    try {
+      // 갤러리에 저장
+      final savedResult = await _galleryUsecase.saveVideoToGallery(videoPath);
+      final savedVideoPath = savedResult['path'];
+      final assetId = savedResult['assetId'];
+      
+      if (savedVideoPath == null) {
+        throw Exception('비디오 갤러리 저장 실패');
+      }
+      
+      // 썸네일 생성 및 처리
+      String? thumbnailPath;
+      try {
+        // 썸네일 생성
+        final tempThumbnail = await _galleryUsecase.generateThumbnail(savedVideoPath);
+        
+        // 썸네일 파일 확인
+        if (tempThumbnail != null && tempThumbnail.isNotEmpty) {
+          final thumbnailFile = File(tempThumbnail);
+          if (thumbnailFile.existsSync() && await thumbnailFile.length() > 0) {
+            // 1:1 비율에서만 크롭 시도
+            if (_currentAspectRatio == '1:1') {
+              try {
+                final cropAlignment = const Alignment(0, -0.15);
+                
+                final tempDir = await getTemporaryDirectory();
+                final backupPath = '${tempDir.path}/backup_thumb_${DateTime.now().millisecondsSinceEpoch}.jpg';
+                
+                // 안전하게 백업 생성
+                await thumbnailFile.copy(backupPath);
+                
+                // 크롭 시도
+                final croppedResult = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
+                  tempThumbnail,
+                  _currentAspectRatio,
+                  cropAlignment,
+                );
+                
+                // 결과 파일 검증
+                final resultFile = File(croppedResult);
+                if (resultFile.existsSync() && await resultFile.length() > 0) {
+                  thumbnailPath = croppedResult;
+                } else if (File(backupPath).existsSync()) {
+                  thumbnailPath = backupPath;
+                } else {
+                  thumbnailPath = tempThumbnail;
+                }
+              } catch (e) {
+                thumbnailPath = tempThumbnail;
+              }
+            } else {
+              // 1:1이 아닌 경우 크롭 없이 사용
+              thumbnailPath = tempThumbnail;
+            }
+          }
+        }
+      } catch (e) {
+        // 썸네일 없이 진행
+      }
+      
+      // 문제 목록에서 해당 Attempt 찾아 업데이트
+      _updateAttemptInfo(attemptId, savedVideoPath, thumbnailPath, assetId);
+      
+      // 임시 파일 정리
+      await _galleryUsecase.cleanupTemporaryFiles();
+      
+    } catch (e) {
+      print('비디오 갤러리 저장 오류: $e');
+    } finally {
+      _isCroppingVideo = false;
+      notifyListeners(); // 처리 완료 상태 업데이트
+    }
+  }
+  
+  // 특정 Attempt 정보 업데이트
+  void _updateAttemptInfo(String attemptId, String videoPath, String? thumbnailPath, String? assetId) {
+    // 모든 문제 순회
+    for (int i = 0; i < _problems.length; i++) {
+      final problem = _problems[i];
+      
+      // 해당 문제의 모든 시도 순회
+      for (int j = 0; j < problem.attempts.length; j++) {
+        final attempt = problem.attempts[j];
+        
+        // ID로 일치하는 Attempt 찾기
+        if (attempt.id == attemptId) {
+          // 업데이트된 Attempt 생성
+          final updatedAttempt = attempt.copyWith(
+            videoPath: videoPath,
+            thumbnailPath: thumbnailPath,
+            assetId: assetId,
+          );
+          
+          // 기존 Attempt 목록에서 업데이트된 것으로 교체
+          final updatedAttempts = List<Attempt>.from(problem.attempts);
+          updatedAttempts[j] = updatedAttempt;
+          
+          // 문제 업데이트
+          final updatedProblem = problem.copyWith(
+            attempts: updatedAttempts,
+          );
+          
+          // 문제 목록 업데이트
+          _problems[i] = updatedProblem;
+          
+          // 찾았으니 상태 업데이트 후 종료
+          notifyListeners();
+          return;
+        }
+      }
+    }
+  }
+
+  // 크롭 진행 중인지 확인하는 getter
+  bool get isCroppingVideo => _isCroppingVideo;
 
   // 카메라 미리보기 일시정지
   Future<void> pauseCamera() async {
