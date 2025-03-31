@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/domain/usecase/camera/camera_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/permission/permission_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/gallery/gallery_usecase.dart';
-import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/usecase/camera/camera_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/permission/permission_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-import 'package:weclimbRevive/presentation/providers/user_provider.dart';
-import 'package:weclimbRevive/presentation/pages/user_page/widgets/user_profile.dart';
-import 'package:weclimbRevive/presentation/widgets/floating_action_button.dart';
-import 'package:weclimbRevive/presentation/widgets/record_type_bottom_sheet.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/widgets/user_profile.dart';
+import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
+import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dart';
 
 final selectedSegmentProvider = StateProvider<int>((ref) => 0);
 

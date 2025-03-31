@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_view_model.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 

@@ -1,4 +1,4 @@
-import 'package:weclimbRevive/domain/repository/permission/permission_repository.dart';
+import 'package:weclimb_revive/domain/repository/permission/permission_repository.dart';
 
 abstract class PermissionUsecase {
   /// 앱 권한 요청

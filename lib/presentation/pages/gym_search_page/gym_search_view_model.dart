@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
-import 'package:weclimbRevive/presentation/providers/gyms_provider.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

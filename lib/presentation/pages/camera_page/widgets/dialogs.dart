@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/core/constants/color_constants.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/core/constants/color_constants.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 
 /// 색상 선택 다이얼로그
 Future<String?> showColorSelectionDialog(

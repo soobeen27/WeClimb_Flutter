@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/domain/repository/boulder_problem_repository.dart';
-import 'package:weclimbRevive/data/dto/boulder_problem_dto.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem_repository.dart';
+import 'package:weclimb_revive/data/dto/boulder_problem_dto.dart';
 
 class BoulderProblemRepositoryImpl implements BoulderProblemRepository {
   final FirebaseFirestore _firestore;

@@ -2,7 +2,7 @@
 // import 'dart:async';
 // import 'package:flutter/material.dart';
 // import 'package:video_player/video_player.dart';
-// import 'package:weclimbRevive/core/constants/app_constants.dart';
+// import 'package:weclimb_revive/core/constants/app_constants.dart';
 
 // class VideoPlayerViewModel extends ChangeNotifier {
 //   late VideoPlayerController _controller;

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_screen.dart'; 
-import 'package:weclimbRevive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart'; 
+import 'package:weclimb_revive/presentation/providers/providers.dart';
 
-import 'package:weclimbRevive/presentation/pages/gym_search_page/gym_search_view_model.dart';
+import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_view_model.dart';
 
 enum GymSearchType { home, camera, favourite }
 
