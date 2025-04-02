@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/presentation/pages/video_preview_page/video_preview_screen.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_screen.dart';
 import 'dart:io';
 
 class CurrentProblemVideosScreen extends StatelessWidget {

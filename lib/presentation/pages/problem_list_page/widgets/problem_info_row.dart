@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:weclimbRevive/core/constants/color_constants.dart';
+import 'package:weclimb_revive/core/constants/color_constants.dart';
 
 class ProblemInfoRow extends StatelessWidget {
   final String label;

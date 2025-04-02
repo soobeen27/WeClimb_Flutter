@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
 
 abstract class GalleryDataSource {
   /// 갤러리 권한 요청

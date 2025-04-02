@@ -1,5 +1,5 @@
-import 'package:weclimbRevive/core/constants/app_constants.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 /// 포맷 관련 유틸리티 함수들
 class FormatUtils {

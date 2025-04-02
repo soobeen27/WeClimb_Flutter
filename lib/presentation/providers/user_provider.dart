@@ -1,5 +1,5 @@
-import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
-import 'package:weclimbRevive/domain/entity/user.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/domain/entity/user.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

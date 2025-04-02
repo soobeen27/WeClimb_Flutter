@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
 
 class GymItem {
   final String name;

@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 /// BoulderProblem 엔티티와 Firestore 데이터 간의 변환을 담당하는 DTO 클래스
 class BoulderProblemDTO {
