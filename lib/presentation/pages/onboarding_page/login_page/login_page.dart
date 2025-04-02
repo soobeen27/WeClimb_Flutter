@@ -3,8 +3,42 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  Future<void> _handleGoogleSignIn() async {
+    print('구글 로그인 버튼 클릭됨');
+    final GoogleSignIn googleSignIn = GoogleSignIn(
+      scopes: ['email', 'profile'],
+    );
+    try {
+      final GoogleSignInAccount? account = await googleSignIn.signIn();
+      if (account != null) {
+        final GoogleSignInAuthentication auth = await account.authentication;
+        final credential = GoogleAuthProvider.credential(
+          accessToken: auth.accessToken,
+          idToken: auth.idToken,
+        );
+
+        final userCredential =
+            await FirebaseAuth.instance.signInWithCredential(credential);
+        print('Firebase 로그인 성공: ${userCredential.user?.displayName}');
+
+        if (!mounted) return;
+        Navigator.pushReplacementNamed(context, '/homepage');
+      } else {
+        print('구글 로그인 취소됨');
+      }
+    } catch (error, stack) {
+      print('구글 로그인 오류: $error');
+      print('스택 트레이스: $stack');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,28 +65,7 @@ class LoginPage extends StatelessWidget {
                   const SizedBox(height: 12),
                   _loginButton(
                     'assets/onboarding/login/googleLoginButton.svg',
-                    onPressed: () async {
-                      print('구글 로그인 버튼 클릭됨');
-                      final GoogleSignIn googleSignIn = GoogleSignIn();
-                      try {
-                        final GoogleSignInAccount? account = await googleSignIn.signIn();
-                        if (account != null) {
-                          final GoogleSignInAuthentication auth = await account.authentication;
-                          final credential = GoogleAuthProvider.credential(
-                            accessToken: auth.accessToken,
-                            idToken: auth.idToken,
-                          );
-
-                          // Firebase에 로그인
-                          final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
-                          print('Firebase 로그인 성공: ${userCredential.user?.displayName}');
-                        } else {
-                          print('로그인 취소됨');
-                        }
-                      } catch (error) {
-                        print('구글 로그인 오류: $error');
-                      }
-                    },
+                    onPressed: _handleGoogleSignIn,
                   ),
                   const SizedBox(height: 12),
                   TextButton(
