@@ -53,7 +53,7 @@ class _YearMonthPickerButtonState extends State<YearMonthPickerButton> {
           Text(
             text,
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
               color: Colors.black,
             ),

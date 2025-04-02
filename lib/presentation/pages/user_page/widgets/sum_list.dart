@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
 
 import 'package:weclimbRevive/presentation/pages/user_page/widgets/year_month_picker_button.dart';
+import 'package:weclimbRevive/presentation/pages/user_page/widgets/sum_list_item.dart';
 
 class SumList extends StatefulWidget {
   SumList({super.key, required this.boulderProblems})
@@ -37,13 +38,24 @@ class _SumListState extends State<SumList> {
                 });
               },
             ),
+            const SizedBox(height: 16),
+            const Text(
+              '방문 암장',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
             Expanded(
               child: ListView.builder(
                 itemCount: widget.boulderProblems.length,
                 itemBuilder: (context, index) {
-                  return ListTile(
-                    title: Text(widget.boulderProblems[index].name),
-                    subtitle: Text(widget.boulderProblems[index].difficulty),
+                  // return ListTile(
+                  //   title: Text(widget.boulderProblems[index].gymName),
+                  //   subtitle: Text(widget.boulderProblems[index].grade),
+                  // );
+                  return SumListItem(
+                    gymName: widget.boulderProblems[index].gymName,
+                    visitCount: 8,
+                    completeCount: 1,
                   );
                 },
               ),

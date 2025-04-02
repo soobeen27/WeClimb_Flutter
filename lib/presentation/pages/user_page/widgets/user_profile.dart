@@ -74,36 +74,36 @@ class UserProfile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  IntrinsicWidth(
-                    child: TextButton(
-                      onPressed: () {
-                        // TODO: Navigate to home gym page
-                      },
-                      style: TextButton.styleFrom(
-                        backgroundColor: Colors.grey[200],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  GestureDetector(
+                    onTap: () {
+                      // TODO: Navigate to home gym page
+                    },
+                    child: IntrinsicWidth(
+                      child: Container(
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[200],
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 0,
+                        child: Row(
+                          children: [
+                            SizedBox(width: 9),
+                            Icon(
+                              Icons.location_on,
+                              color: Colors.grey,
+                              size: 12,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              user.homeGym ?? '',
+                              style: TextStyle(
+                                color: Colors.grey,
+                                fontSize: 12,
+                              ),
+                            ),
+                            SizedBox(width: 9),
+                          ],
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.home, color: Colors.grey, size: 20),
-                          SizedBox(width: 4),
-                          Text(
-                            user.homeGym ?? '',
-                            style: TextStyle(color: Colors.grey),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey,
-                            size: 20,
-                          ),
-                        ],
                       ),
                     ),
                   ),
