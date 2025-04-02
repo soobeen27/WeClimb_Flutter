@@ -65,28 +65,35 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
       _log('출력 경로: $outputPath');
       
       // aspectRatio 처리 (String이나 double 모두 처리)
-      double ratio;
+      double? targetRatio;
+      String ratioString = '16:9'; // 기본값
       if (aspectRatio is double) {
-        ratio = aspectRatio;
-      } else if (aspectRatio is String) {
-        // String인 경우 변환
-        if (aspectRatio == '1:1') {
-          ratio = 1.0;
-        } else if (aspectRatio == '16:9') {
-          ratio = 9 / 16;
+        if (aspectRatio == 1.0) {
+          targetRatio = 1.0;
+          ratioString = '1:1';
+        } else if (aspectRatio == (4.0/5.0)) {
+          targetRatio = 4.0/5.0;
+          ratioString = '4:5';
         } else {
-          // 기본값
-          ratio = 9 / 16;
+          targetRatio = 9.0 / 16.0; // 기본 16:9 (세로)
+        }
+      } else if (aspectRatio is String) {
+        ratioString = aspectRatio;
+        if (aspectRatio == '1:1') {
+          targetRatio = 1.0;
+        } else if (aspectRatio == '4:5') {
+          targetRatio = 4.0 / 5.0;
+        } else {
+          targetRatio = 9.0 / 16.0; // 기본 16:9 (세로)
         }
       } else {
-        // 기본값
-        ratio = 9 / 16;
+        targetRatio = 9.0 / 16.0; // 기본 16:9 (세로)
       }
-      _log('처리할 비율: $ratio');
+      _log('처리할 비율: $targetRatio ($ratioString)');
       
-      // 1:1 비율인 경우만 크롭 처리
-      if (ratio == 1.0) {
-        _log('1:1 비율 크롭 처리 시작');
+      // 크롭 처리 여부 결정 (1:1 또는 4:5인 경우)
+      if (targetRatio == 1.0 || targetRatio == 4.0 / 5.0) {
+        _log('$ratioString 비율 크롭 처리 시작');
         try {
           // FFprobe로 비디오 메타데이터 가져오기
           _log('FFprobe로 메타데이터 가져오기 시작');
@@ -134,39 +141,40 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
                 actualHeight = width;
               }
               
-              // 크롭 계산 - 정사각형 크기는 작은 쪽에 맞춤
-              final cropSize = min(actualWidth, actualHeight);
-              _log('크롭 크기: $cropSize');
-              
-              // x, y 오프셋 계산
-              int xOffset = 0;
-              int yOffset = 0;
-              
-              if (actualWidth > actualHeight) {
-                // 가로가 더 길면 가운데 정렬
-                xOffset = (actualWidth - cropSize) ~/ 2;
-                _log('가로 비디오: x 오프셋 = $xOffset');
-              } else if (actualHeight > actualWidth) {
-                // 세로가 더 길면 alignment에 따라 조정
-                if (alignment.y < 0) {
-                  // OverflowBox와 일치하게 Alignment(0, 0) 기준으로 정확히 중앙에서 크롭
-                  // 카메라 미리보기와 같이 중앙에서 정확히 cropSize x cropSize 영역 크롭
-                  yOffset = (actualHeight - cropSize) ~/ 2;
-                  
-                  double shift = (actualHeight - cropSize) * (alignment.y);
-                  yOffset += shift.round();
-                  _log('세로 비디오 (위쪽 조정): y 오프셋 = $yOffset, alignment.y = ${alignment.y}');
-                } else if (alignment.y > 0) {
-                  // 중앙에서 아래쪽 배치
-                  yOffset = (actualHeight - cropSize) ~/ 2;
-                  
-                  double shift = (actualHeight - cropSize) * (alignment.y); 
-                  yOffset += shift.round();
-                  _log('세로 비디오 (아래쪽 조정): y 오프셋 = $yOffset, alignment.y = ${alignment.y}');
+              // 크롭 계산
+              int cropWidth, cropHeight;
+              int xOffset = 0, yOffset = 0;
+
+              if (targetRatio == 1.0) {
+                // 1:1 비율
+                cropWidth = min(actualWidth, actualHeight);
+                cropHeight = cropWidth;
+                if (actualWidth > actualHeight) {
+                  xOffset = (actualWidth - cropWidth) ~/ 2;
                 } else {
-                  // 정확히 가운데 정렬
-                  yOffset = (actualHeight - cropSize) ~/ 2;
-                  _log('세로 비디오 (중앙): y 오프셋 = $yOffset');
+                  final centerOffsetY = (actualHeight - cropHeight) ~/ 2;
+                  yOffset = centerOffsetY + (alignment.y * centerOffsetY * 2).round();
+                  yOffset = max(0, min(actualHeight - cropHeight, yOffset));
+                }
+                _log('1:1 동적 크롭 오프셋: ($xOffset, $yOffset)');
+              } else { // 4:5 비율
+                // 세로 영상 기준으로 4:5 크롭
+                cropWidth = actualWidth; // 너비는 원본 그대로 유지
+                cropHeight = (actualWidth * (5.0 / 4.0)).round(); // 너비 기준 4:5 높이 계산
+                
+                if (cropHeight > actualHeight) {
+                  // 계산된 높이가 실제 높이보다 크면, 실제 높이를 기준으로 너비 재계산
+                  cropHeight = actualHeight;
+                  cropWidth = (actualHeight * (4.0 / 5.0)).round();
+                  final centerOffsetX = (actualWidth - cropWidth) ~/ 2;
+                  xOffset = centerOffsetX; // 가운데 정렬
+                  _log('4:5 동적 크롭 (높이 제한): 크롭 사이즈 ${cropWidth}x${cropHeight}, 오프셋 ($xOffset, $yOffset)');
+                } else {
+                  // 계산된 높이가 실제 높이보다 작거나 같으면, y 오프셋 조정
+                  final centerOffsetY = (actualHeight - cropHeight) ~/ 2;
+                  yOffset = centerOffsetY + (alignment.y * centerOffsetY * 2).round();
+                  yOffset = max(0, min(actualHeight - cropHeight, yOffset));
+                   _log('4:5 동적 크롭: 크롭 사이즈 ${cropWidth}x${cropHeight}, 오프셋 ($xOffset, $yOffset)');
                 }
               }
               
@@ -174,23 +182,20 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
               String cropFilter;
               if (rotation != 0) {
                 _log('회전된 비디오용 크롭 필터 설정');
-                cropFilter = "transpose=$rotation,crop=$cropSize:$cropSize:$xOffset:$yOffset";
+                cropFilter = "transpose=$rotation,crop=$cropWidth:$cropHeight:$xOffset:$yOffset";
               } else {
-                cropFilter = "crop=$cropSize:$cropSize:$xOffset:$yOffset";
+                cropFilter = "crop=$cropWidth:$cropHeight:$xOffset:$yOffset";
               }
               
-              // 크롭 명령어 생성 - 고화질 유지를 위한 비트레이트 설정 추가
+              // 크롭 명령어 생성 (기존 비트레이트 설정 유지)
               final String codecName = videoStream['codec_name'] as String? ?? 'hevc';
               _log('원본 코덱: $codecName');
-              
-              // 비트레이트 계산 - 원본의 비트레이트 참고하여 설정
               final videoBitrate = videoStream['bit_rate'] != null ? 
                   int.tryParse(videoStream['bit_rate'].toString()) : null;
               final targetBitrate = videoBitrate != null ? 
-                  max(4000000, videoBitrate) : 6000000; // 최소 4Mbps, 원본이 더 높으면 유지
+                  max(4000000, videoBitrate) : 6000000; 
               _log('목표 비트레이트: ${targetBitrate ~/ 1000}kbps');
               
-              // HW 인코더 + 비트레이트 설정으로 고화질 유지
               final cropCommand = '-i "$videoPath" -vf "$cropFilter" -c:v h264_videotoolbox '
                   '-b:v ${targetBitrate ~/ 1000}k -maxrate ${(targetBitrate * 1.5) ~/ 1000}k '
                   '-bufsize ${(targetBitrate * 2) ~/ 1000}k '
@@ -210,7 +215,6 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
                 final outputFile = File(outputPath);
                 if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
                   _log('✅ 출력 파일 생성됨: ${outputFile.lengthSync()} bytes');
-                  // 크롭 성공 후 임시 파일 정리 - 비디오 처리 후 불필요한 파일 제거
                   if (outputPath != videoPath) {
                     _scheduleFileDeletion(videoPath);
                   }
@@ -228,43 +232,36 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
             _log('❌ FFprobe 메타데이터를 가져올 수 없습니다');
           }
         } catch (e) {
-          // 메타데이터 가져오기 실패, 기본 방식으로 진행
           _log('❌ 메타데이터 처리 중 오류 발생: $e');
         }
         
         // 동적 방식 실패시 기본 정적 방식 시도
         _log('기본 정적 방식으로 크롭 시도');
         try {
-          // 1080x1920 비디오 형식을 가정하고 크롭 (고화질 카메라)
+          // 1080x1920 비디오 형식을 가정하고 크롭
           String basicCommand;
-          
-          // 미리보기와 동일하게 중앙 기준 (1920x1080)으로 크롭
-          // 일반적인 세로 비디오 가정: 1080x1920
-          // 중앙 위치 = (1920 - 1080) / 2 = 420
-          int baseCenterOffset = 420; // 중앙 위치
-          
-          // alignment 값에 따라 조정
-          int offsetY;
-          if (alignment.y < 0) {
-            // 위쪽으로 조정 - alignment.y가 -0.2일 때 중앙보다 약간 위로 이동
-            // -0.2 * -0.5 * (1920 - 1080) = 0.1 * 840 = 약 84px 위로
-            offsetY = baseCenterOffset + (alignment.y * -0.5 * (1920 - 1080)).round();
-            offsetY = max(0, offsetY); // 범위 제한
-            _log('정적 방식 (위쪽 조정): y 오프셋 = $offsetY, alignment.y = ${alignment.y}');
-          } else if (alignment.y > 0) {
-            // 아래쪽으로 조정
-            offsetY = baseCenterOffset + (alignment.y * 0.5 * (1920 - 1080)).round();
-            offsetY = min(840, offsetY); // 범위 제한 (1920 - 1080 = 840)
-            _log('정적 방식 (아래쪽 조정): y 오프셋 = $offsetY, alignment.y = ${alignment.y}');
-          } else {
-            // 정확히 중앙
-            offsetY = baseCenterOffset;
-            _log('정적 방식 (중앙): y 오프셋 = $offsetY');
+          int cropWidth, cropHeight;
+          int offsetX = 0, offsetY = 0;
+
+          if (targetRatio == 1.0) {
+            cropWidth = 1080;
+            cropHeight = 1080;
+            final baseCenterOffset = (1920 - cropHeight) ~/ 2; // 420
+            offsetY = baseCenterOffset + (alignment.y * baseCenterOffset * 2).round();
+            offsetY = max(0, min(1920 - cropHeight, offsetY));
+             _log('1:1 정적 크롭 오프셋: ($offsetX, $offsetY)');
+          } else { // 4:5 비율
+            cropWidth = 1080;
+            cropHeight = (1080 * (5.0 / 4.0)).round(); // 1350
+            final baseCenterOffset = (1920 - cropHeight) ~/ 2; // 285
+            offsetY = baseCenterOffset + (alignment.y * baseCenterOffset * 2).round();
+            offsetY = max(0, min(1920 - cropHeight, offsetY));
+             _log('4:5 정적 크롭 오프셋: ($offsetX, $offsetY)');
           }
-          
-          // iOS에서 하드웨어 가속 인코더 + 고화질 설정 (1080p용 더 높은 비트레이트)
-          basicCommand = '-i "$videoPath" -vf "crop=1080:1080:0:$offsetY" -c:v h264_videotoolbox '
-              '-b:v 8000k -maxrate 12000k -bufsize 16000k '
+
+          // iOS에서 하드웨어 가속 인코더 + 고화질 설정
+          basicCommand = '-i "$videoPath" -vf "crop=$cropWidth:$cropHeight:$offsetX:$offsetY" -c:v h264_videotoolbox '
+              '-b:v 8000k -maxrate 10000k -bufsize 15000k '
               '-pix_fmt yuv420p -c:a copy "$outputPath"';
           _log('정적 방식 FFmpeg 명령: $basicCommand');
           
@@ -277,11 +274,9 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
           // 실행 결과 확인
           if (ReturnCode.isSuccess(returnCode)) {
             _log('정적 방식 FFmpeg 실행 성공: ${returnCode?.getValue()}');
-            // 출력 파일이 생성되었는지 확인
             final outputFile = File(outputPath);
             if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
               _log('✅ 정적 방식 출력 파일 생성됨: ${outputFile.lengthSync()} bytes');
-              // 크롭 성공 후 임시 파일 정리 - 비디오 처리 후 불필요한 파일 제거
               if (outputPath != videoPath) {
                 _scheduleFileDeletion(videoPath);
               }
@@ -293,13 +288,12 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
             _log('❌ 정적 방식 FFmpeg 실행 실패: ${returnCode?.getValue()}');
           }
         } catch (e) {
-          // 정적 방식도 실패하면 원본 반환
           _log('❌ 정적 방식 처리 중 오류 발생: $e');
           return videoPath;
         }
       } else {
-        _log('1:1이 아닌 비율 (${ratio}): 원본 복사');
-        // 1:1이 아닌 비율은 원본 복사
+        _log('${ratioString} 비율: 원본 복사');
+        // 크롭 대상 비율이 아니면 원본 복사
         try {
           String copyCommand = '-i "$videoPath" -c copy "$outputPath"';
           _log('복사 명령: $copyCommand');
@@ -313,11 +307,9 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
           // 실행 결과 확인
           if (ReturnCode.isSuccess(copyReturnCode)) {
             _log('복사 성공: ${copyReturnCode?.getValue()}');
-            // 출력 파일이 생성되었는지 확인
             final outputFile = File(outputPath);
             if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
               _log('✅ 복사 파일 생성됨: ${outputFile.lengthSync()} bytes');
-              // 크롭 성공 후 임시 파일 정리 - 비디오 처리 후 불필요한 파일 제거
               if (outputPath != videoPath) {
                 _scheduleFileDeletion(videoPath);
               }
@@ -329,17 +321,16 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
             _log('❌ 복사 FFmpeg 실행 실패: ${copyReturnCode?.getValue()}');
           }
         } catch (e) {
-          // 복사 실패시 원본 반환
           _log('❌ 복사 중 오류 발생: $e');
           return videoPath;
         }
       }
       
-      // 여기까지 왔으면 모든 처리 시도가 실패한 것이므로 원본 반환
+      // 모든 처리 시도가 실패한 경우 원본 반환
       _log('⚠️ 모든 처리 방법이 실패했습니다. 원본 반환');
       return videoPath;
     } catch (e) {
-      // 오류 발생 시 원본 반환
+      // 전체 처리 중 오류 발생 시 원본 반환
       _log('❌ 전체 처리 중 오류 발생: $e');
       return videoPath;
     }
@@ -366,10 +357,16 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
       final outputPath = path.join(tempDir.path, 'cropped_${DateTime.now().millisecondsSinceEpoch}.mp4');
       _log('출력 경로: $outputPath');
       
-      // aspectRatio 확인 (1:1인 경우에만 크롭 처리)
-      final is1to1 = aspectRatio == 1.0 || aspectRatio == '1:1';
-      if (!is1to1) {
-        _log('1:1이 아닌 비율: 원본 복사만 진행');
+      // aspectRatio 확인 및 크롭 대상 비율 결정
+      double? targetRatio;
+      if (aspectRatio == 1.0 || aspectRatio == '1:1') {
+        targetRatio = 1.0;
+        _log('1:1 비율 크롭 처리 시작');
+      } else if (aspectRatio == (4.0 / 5.0) || aspectRatio == '4:5') {
+        targetRatio = 4.0 / 5.0;
+        _log('4:5 비율 크롭 처리 시작');
+      } else {
+        _log('${aspectRatio} 비율: 원본 복사만 진행');
         try {
           await inputFile.copy(outputPath);
           _log('✅ 비율이 다른 영상 복사 완료');
@@ -380,39 +377,34 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
         }
       }
       
-      _log('1:1 비율 크롭 처리 시작');
-      
       // 카메라 미리보기와 일치하는 크롭 위치 계산
       // 표준 세로 비디오 해상도 가정 (1080x1920)
       final screenWidth = 1080;
       final screenHeight = 1920;
-      final squareSize = screenWidth;
-      
-      // 중앙 오프셋 (1080x1080 정사각형을 1080x1920 화면 중앙에 배치)
-      final centerOffsetY = (screenHeight - squareSize) ~/ 2; // = 420
-      
-      // alignment 값에 따라 조정
-      int offsetY;
-      if (alignment.y < 0) {
-        // 위쪽으로 조정
+      int cropWidth, cropHeight;
+      int offsetX = 0, offsetY = 0;
+
+      if (targetRatio == 1.0) {
+        cropWidth = screenWidth; // 1080
+        cropHeight = screenWidth; // 1080
+        final centerOffsetY = (screenHeight - cropHeight) ~/ 2; // (1920 - 1080) / 2 = 420
         offsetY = centerOffsetY + (alignment.y * centerOffsetY * 2).round();
-        offsetY = max(0, offsetY);
-        _log('위쪽 조정: offsetY = $offsetY (alignment.y = ${alignment.y})');
-      } else if (alignment.y > 0) {
-        // 아래쪽으로 조정
+        offsetY = max(0, min(screenHeight - cropHeight, offsetY));
+        _log('1:1 크롭 오프셋: ($offsetX, $offsetY)');
+      } else { // targetRatio == 4.0 / 5.0
+        cropWidth = screenWidth; // 1080
+        cropHeight = (screenWidth * (5.0 / 4.0)).round(); // 1350
+        final centerOffsetY = (screenHeight - cropHeight) ~/ 2; // (1920 - 1350) / 2 = 285
         offsetY = centerOffsetY + (alignment.y * centerOffsetY * 2).round();
-        offsetY = min(screenHeight - squareSize, offsetY);
-        _log('아래쪽 조정: offsetY = $offsetY (alignment.y = ${alignment.y})');
-      } else {
-        // 정확히 중앙
-        offsetY = centerOffsetY;
-        _log('중앙 배치: offsetY = $offsetY');
+        offsetY = max(0, min(screenHeight - cropHeight, offsetY));
+        _log('4:5 크롭 오프셋: ($offsetX, $offsetY)');
       }
       
       try {
         // mpeg4 코덱 사용 및 처리 속도 최적화
-        final command = '-y -i "$videoPath" -vf "crop=1080:1080:0:$offsetY" '
-            '-c:v mpeg4 -q:v 2 -c:a copy '
+        final command = '-y -i "$videoPath" -vf "crop=$cropWidth:$cropHeight:$offsetX:$offsetY" '
+            '-c:v mpeg4 -b:v 8000k -maxrate 10000k -bufsize 15000k '  // 비트레이트 상향 조정
+            '-c:a copy '
             '-threads 0 -thread_type slice '
             '-movflags +faststart '
             '-max_muxing_queue_size 1024 '
@@ -429,7 +421,7 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
           _log('✅ 크롭 성공');
           final outputFile = File(outputPath);
           if (outputFile.existsSync() && outputFile.lengthSync() > 0) {
-            _log('출력 파일 크기: ${outputFile.lengthSync()} bytes');
+            _log('최종 출력 파일 크기: ${outputFile.lengthSync()} bytes');
             return outputPath;
           }
         }
@@ -460,34 +452,44 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
         return thumbnailPath;
       }
       
-      // aspectRatio 처리 (String이나 double 모두 처리)
-      double ratio;
+      // aspectRatio 처리 및 크롭 대상 비율 결정
+      double? targetRatio;
+      String ratioString = '16:9'; // 기본값
       if (aspectRatio is double) {
-        ratio = aspectRatio;
-      } else if (aspectRatio is String) {
-        // String인 경우 변환
-        if (aspectRatio == '1:1') {
-          ratio = 1.0;
-        } else if (aspectRatio == '16:9') {
-          ratio = 9 / 16;
+        if (aspectRatio == 1.0) {
+          targetRatio = 1.0;
+          ratioString = '1:1';
+        } else if (aspectRatio == (4.0/5.0)) {
+          targetRatio = 4.0/5.0;
+          ratioString = '4:5';
         } else {
-          // 기본값
-          ratio = 9 / 16;
+          targetRatio = 9.0 / 16.0;
+        }
+      } else if (aspectRatio is String) {
+        ratioString = aspectRatio;
+        if (aspectRatio == '1:1') {
+          targetRatio = 1.0;
+        } else if (aspectRatio == '4:5') {
+          targetRatio = 4.0 / 5.0;
+        } else {
+          targetRatio = 9.0 / 16.0;
         }
       } else {
-        // 기본값
-        ratio = 9 / 16;
+        targetRatio = 9.0 / 16.0;
       }
       
-      // 1:1 비율이 아니면 원본 반환
-      if (ratio != 1.0) {
+      // 크롭 대상 비율이 아니면 원본 반환
+      if (targetRatio != 1.0 && targetRatio != 4.0 / 5.0) {
+        _log('썸네일: $ratioString 비율 - 크롭하지 않음');
         return thumbnailPath;
       }
+      _log('썸네일: $ratioString 비율 크롭 시작');
 
       // 경로에 확장자가 있는지 확인
       if (!thumbnailPath.toLowerCase().endsWith('.jpg') && 
           !thumbnailPath.toLowerCase().endsWith('.jpeg') && 
           !thumbnailPath.toLowerCase().endsWith('.png')) {
+        _log('썸네일: 지원하지 않는 확장자');
         return thumbnailPath;
       }
 
@@ -496,73 +498,77 @@ class VideoProcessorDataSourceImpl implements VideoProcessorDataSource {
         final tempDir = await getTemporaryDirectory();
         final outputPath = path.join(
           tempDir.path, 
-          'cropped_thumb_${DateTime.now().millisecondsSinceEpoch}.jpg'
+          'cropped_thumb_${ratioString.replaceAll(':', '-')}_${DateTime.now().millisecondsSinceEpoch}.jpg'
         );
         
-        // 먼저 이미지 복사본 생성 (원본을 보존하기 위해)
-        await inputFile.copy(outputPath);
-        
-        // 이미지를 FlutterNativeImage로 처리 (더 안정적인 방식)
+        // 이미지 속성 가져오기
         final properties = await FlutterNativeImage.getImageProperties(thumbnailPath);
         if (properties.width == null || properties.height == null || 
             properties.width! <= 0 || properties.height! <= 0) {
+          _log('썸네일: 유효하지 않은 이미지 속성');
           return thumbnailPath;
         }
         
         final width = properties.width!;
         final height = properties.height!;
-        final cropSize = width;
-        
-        // Y 오프셋 계산 (alignment에 따라)
-        int offsetY;
-        if (alignment.y < 0) {
-          // OverflowBox와 일치하게 Alignment(0, 0) 기준으로 정확히 중앙에서 크롭
-          // 카메라 미리보기와 같이 중앙에서 정확히 cropSize x cropSize 영역 크롭
-          offsetY = (height - cropSize) ~/ 2;
+        int cropWidth, cropHeight;
+        int offsetX = 0, offsetY = 0;
+
+        if (targetRatio == 1.0) {
+          cropWidth = min(width, height);
+          cropHeight = cropWidth;
+          if (width > height) {
+            offsetX = (width - cropWidth) ~/ 2;
+          } else {
+            final centerOffsetY = (height - cropHeight) ~/ 2;
+            offsetY = centerOffsetY + (alignment.y * centerOffsetY * 2).round();
+            offsetY = max(0, min(height - cropHeight, offsetY));
+          }
+        } else { // 4:5 비율
+          cropWidth = width; // 너비는 원본 유지
+          cropHeight = (width * (5.0 / 4.0)).round(); // 너비 기준 4:5 높이 계산
           
-          // alignment.y 값 반영 (미세 조정)
-          double shift = (height - cropSize) * (alignment.y * -0.5); // -0.5: 음수일 때 위로, 양수일 때 아래로
-          offsetY += shift.round();
-        } else if (alignment.y > 0) {
-          // 중앙에서 아래쪽 배치
-          offsetY = (height - cropSize) ~/ 2;
-          
-          // alignment.y 값 반영 (미세 조정)
-          double shift = (height - cropSize) * (alignment.y * 0.5); // 양수일 때 아래로 이동
-          offsetY += shift.round();
-        } else {
-          // 정확히 가운데 정렬
-          offsetY = (height - cropSize) ~/ 2;
+          if (cropHeight > height) {
+            // 계산된 높이가 실제 높이보다 크면 높이 기준 재계산
+            cropHeight = height;
+            cropWidth = (height * (4.0 / 5.0)).round();
+            offsetX = (width - cropWidth) ~/ 2;
+          } else {
+            // 계산된 높이가 실제 높이보다 작거나 같으면 y 오프셋 조정
+            final centerOffsetY = (height - cropHeight) ~/ 2;
+            offsetY = centerOffsetY + (alignment.y * centerOffsetY * 2).round();
+            offsetY = max(0, min(height - cropHeight, offsetY));
+          }
         }
-        
-        // 경계 확인
-        offsetY = max(0, min(height - cropSize, offsetY));
         
         // 이미지 크롭
         final croppedFile = await FlutterNativeImage.cropImage(
           thumbnailPath,
-          0,
+          offsetX,
           offsetY,
-          cropSize,
-          cropSize,
+          cropWidth,
+          cropHeight,
         );
         
         // 결과 파일 확인
         if (File(croppedFile.path).existsSync() && File(croppedFile.path).lengthSync() > 0) {
+          _log('썸네일: 크롭 성공 - ${croppedFile.path}');
           // 원본 썸네일과 경로가 다른 경우 임시 파일 정리
           if (croppedFile.path != thumbnailPath) {
             _scheduleFileDeletion(thumbnailPath);
           }
           return croppedFile.path;
         }
-        
+        _log('썸네일: 크롭 결과 파일 확인 실패');
         return thumbnailPath;
       } catch (e) {
         // 이미지 처리 중 오류 발생 시 원본 반환
+        _log('썸네일: 크롭 처리 중 오류 - $e');
         return thumbnailPath;
       }
     } catch (e) {
       // 전체 처리 중 오류 발생 시 원본 반환
+      _log('썸네일: 전체 처리 중 오류 - $e');
       return thumbnailPath;
     }
   }

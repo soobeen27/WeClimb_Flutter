@@ -42,6 +42,7 @@ class CurrentProblemVideosScreen extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (context) => VideoPreviewScreen(
                           videoPath: attempt.videoPath,
+                          attempt: attempt,
                         ),
                       ),
                     );

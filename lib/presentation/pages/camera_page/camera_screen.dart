@@ -1,8 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
-import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/providers/providers.dart';
 import 'package:weclimb_revive/presentation/pages/problem_list_page/problem_list_screen.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
@@ -15,16 +14,15 @@ import 'package:weclimb_revive/presentation/pages/camera_page/widgets/bottom_she
 import 'package:weclimb_revive/utils/format_utils.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/presentation/pages/current_problem_videos_page/current_problem_videos_screen.dart';
+import 'package:flutter/services.dart';
 import 'dart:developer' as developer;
-import 'dart:io';
-
-// 분리된 UI 컴포넌트 파일들
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/top_bar.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/recording_timer.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/gallery_button.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/recording_buttons.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/capture_button.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/filter_button_stack.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/widgets/zoom_indicator.dart';
 
 class CameraPage extends ConsumerStatefulWidget {
   final ClimbingGym? selectedGym;
@@ -197,7 +195,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
           screenHeight: screenHeight,
           onExitPressed: () => _showExitDialog(context, viewModel),
           onNewProblemPressed: () => _handleNewProblem(context, viewModel),
-          onAspectRatioPressed: () => _showAspectRatioOptions(context, viewModel),
+          onAspectRatioPressed: () {},
         ),
 
         // 촬영 시간 표시 (촬영 중일 때만 표시)
@@ -255,6 +253,13 @@ class CameraPageState extends ConsumerState<CameraPage> {
             onDifficultyPressed: () => _showDifficultyDialog(context, viewModel),
             onHoldColorPressed: () => _showHoldColorDialog(context, viewModel),
             onNewProblemPressed: () => _handleNewProblem(context, viewModel),
+          ),
+
+        // 줌 인디케이터 (촬영 버튼 위)
+        if (!viewModel.isRecording)
+          ZoomIndicator(
+            captureButtonBottom: captureButtonBottom,
+            screenWidth: screenWidth,
           ),
 
         // 비디오 후처리 중 로딩 인디케이터
@@ -739,91 +744,6 @@ class CameraPageState extends ConsumerState<CameraPage> {
           ),
         );
       },
-    );
-  }
-
-  // 카메라 비율 옵션 표시
-  void _showAspectRatioOptions(BuildContext context, CameraViewModel viewModel) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              '화면 비율 선택',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ...viewModel.availableAspectRatios.map((ratio) {
-              final isSelected = viewModel.currentAspectRatio == ratio;
-              return ListTile(
-                title: Text(
-                  ratio,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? const Color(0xFF8726E3) : Colors.black,
-                  ),
-                ),
-                leading: isSelected
-                    ? const Icon(
-                        Icons.check_circle,
-                        color: Color(0xFF8726E3),
-                      )
-                    : const Icon(
-                        Icons.circle_outlined,
-                        color: Colors.grey,
-                      ),
-                onTap: () async {
-                  // 화면 닫기
-                  Navigator.pop(context);
-                  
-                  // 비율 변경
-                  try {
-                    await viewModel.setAspectRatio(ratio);
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('비율 변경 중 오류가 발생했습니다: $e'),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  }
-                },
-              );
-            }).toList(),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey[300],
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                child: const Text('취소'),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

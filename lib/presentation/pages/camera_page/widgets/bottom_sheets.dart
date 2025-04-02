@@ -745,6 +745,7 @@ class _ProblemListBottomSheetState extends State<ProblemListBottomSheet> {
                                   MaterialPageRoute(
                                     builder: (context) => VideoPreviewScreen(
                                       videoPath: attempt.videoPath,
+                                      attempt: attempt,
                                     ),
                                   ),
                                 );

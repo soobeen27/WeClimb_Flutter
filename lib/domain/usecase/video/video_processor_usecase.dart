@@ -32,6 +32,8 @@ class VideoProcessorUsecaseImpl implements VideoProcessorUsecase {
     double ratioValue = 1.0;
     if (aspectRatio == '16:9') {
       ratioValue = 9 / 16;
+    } else if (aspectRatio == '4:5') {
+      ratioValue = 4 / 5;
     } else if (aspectRatio == '4:3') {
       ratioValue = 3 / 4;
     }
@@ -53,6 +55,8 @@ class VideoProcessorUsecaseImpl implements VideoProcessorUsecase {
     double ratioValue = 1.0;
     if (aspectRatio == '16:9') {
       ratioValue = 9 / 16;
+    } else if (aspectRatio == '4:5') {
+      ratioValue = 4 / 5;
     } else if (aspectRatio == '4:3') {
       ratioValue = 3 / 4;
     }

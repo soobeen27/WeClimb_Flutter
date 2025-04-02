@@ -4,11 +4,17 @@ import 'dart:io' show Platform, File;
 import 'dart:async' show TimeoutException;
 import 'package:weclimb_revive/main.dart';
 import 'package:video_player/video_player.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
 
 class VideoPreviewScreen extends StatefulWidget {
   final String videoPath;
+  final Attempt attempt;
 
-  const VideoPreviewScreen({super.key, required this.videoPath});
+  const VideoPreviewScreen({
+    super.key, 
+    required this.videoPath,
+    required this.attempt,
+  });
 
   @override
   State<VideoPreviewScreen> createState() => _VideoPreviewScreenState();
@@ -36,10 +42,17 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
     });
 
     try {
+      // 실제 사용할 비디오 경로 결정 (크롭된 파일이 있으면 우선 사용)
+      final String videoPathToUse = (widget.attempt.isCropped && 
+                                     widget.attempt.croppedVideoPath != null &&
+                                     widget.attempt.croppedVideoPath!.isNotEmpty) 
+                                     ? widget.attempt.croppedVideoPath! 
+                                     : widget.videoPath;
+      
       // 파일 존재 여부 확인
-      final videoFile = File(widget.videoPath);
+      final videoFile = File(videoPathToUse);
       if (!await videoFile.exists()) {
-        throw Exception('비디오 파일을 찾을 수 없습니다: ${widget.videoPath}');
+        throw Exception('비디오 파일을 찾을 수 없습니다: $videoPathToUse');
       }
 
       // 직접 컨트롤러 생성 (프로바이더 사용하지 않음)
@@ -116,40 +129,40 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                         final videoHeight = _controller!.value.size.height;
                         final aspectRatio = videoWidth / videoHeight;
                         
-                        // 비디오 비율에 따라 표시 방식 결정
+                        // 스크린 너비 기준 비디오 컨테이너 크기 계산
                         final width = screenSize.width;
                         double height;
                         
-                        // 비디오 플레이어 위젯 생성
-                        Widget videoWidget;
-                        
-                        if (aspectRatio >= 0.95 && aspectRatio <= 1.05) {
-                          // 1:1 비율 (정사각형)
+                        // 비디오 컨테이너 크기 결정 로직
+                        if (widget.attempt.originalAspectRatio == '1:1' && widget.attempt.isCropped) {
+                          // 1:1로 촬영되고 크롭 완료된 영상은 정사각형으로 표시 (비율 1.0)
                           height = width;
-                          
-                          if (Platform.isAndroid) {
-                            // 안드로이드에서 1:1 비율일 때 약간 확대
-                            videoWidget = Transform.scale(
-                              scale: 1.014, // 양옆으로 1.5픽셀씩 더 크게 (1000픽셀 기준 약 3픽셀)
-                              child: VideoPlayer(_controller!),
-                            );
-                          } else {
-                            // iOS에서는 기본 크기 유지
-                            videoWidget = VideoPlayer(_controller!);
-                          }
+                        } else if (widget.attempt.originalAspectRatio == '4:5' && widget.attempt.isCropped) {
+                          // 4:5로 촬영되고 크롭 완료된 영상은 4:5 비율로 표시 (비율 1.25)
+                          height = width * (5.0/4.0);
+                        } else if ((widget.attempt.originalAspectRatio == '1:1' || 
+                                    widget.attempt.originalAspectRatio == '4:5') && 
+                                    !widget.attempt.isCropped) {
+                          // 1:1 또는 4:5로 촬영됐지만 아직 크롭되지 않은 영상은 16:9 컨테이너에 표시 (비율 1.78)
+                          height = width * (16.0/9.0);
                         } else {
-                          // 16:9 세로 비율 (9:16)
-                          height = width * (16 / 9);
-                          videoWidget = VideoPlayer(_controller!);
+                          // 16:9 영상은 원본 비율대로 표시 (비율 1.78)
+                          height = width * (16.0/9.0);
                         }
                         
-                        // 비디오 컨테이너 반환
+                        // 비디오 컨테이너 생성
                         return Container(
                           width: width,
                           height: height,
-                          alignment: Alignment.center,
                           color: Colors.black,
-                          child: videoWidget,
+                          child: Stack(
+                            children: _buildVideoWithOverlay(
+                              aspectRatio, 
+                              width, 
+                              videoWidth, 
+                              videoHeight
+                            ),
+                          ),
                         );
                       },
                     ),
@@ -185,5 +198,94 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
         ),
       ),
     );
+  }
+  
+  // 비디오와 오버레이를 구성하는 위젯 리스트 생성
+  List<Widget> _buildVideoWithOverlay(
+    double aspectRatio, 
+    double containerWidth, 
+    double videoWidth, 
+    double videoHeight
+  ) {
+    final List<Widget> stackChildren = [];
+    
+    // 비디오 플레이어 추가 (모든 비율에 공통)
+    stackChildren.add(
+      Positioned.fill(
+        child: Transform.scale(
+          scale: widget.attempt.isCropped && widget.attempt.croppedVideoPath != null ? 1.014 : 1.0,
+          child: VideoPlayer(_controller!),
+        ),
+      ),
+    );
+
+    // 오버레이 표시 여부 결정
+    // 1. 16:9로 촬영된 영상 -> 오버레이 없음
+    // 2. 1:1 또는 4:5로 촬영됐지만 크롭 완료된 영상 -> 오버레이 없음
+    // 3. 1:1 또는 4:5로 촬영된 원본 영상(크롭 전) -> 오버레이 있음
+    if (widget.attempt.originalAspectRatio == '16:9' || 
+        ((widget.attempt.originalAspectRatio == '1:1' || widget.attempt.originalAspectRatio == '4:5') && 
+         widget.attempt.isCropped)) {
+      return stackChildren;
+    }
+    
+    // 1:1 또는 4:5로 촬영됐지만 아직 크롭되지 않은 영상에 크롭 가이드라인 표시
+    double targetHeight;
+    if (widget.attempt.originalAspectRatio == '1:1') {
+      // 1:1 비율일 경우 컨테이너 너비와 같은 정사각형
+      targetHeight = containerWidth;
+    } else { 
+      // 4:5 비율일 경우 너비의 5/4 높이를 갖는 직사각형
+      targetHeight = containerWidth * (5.0/4.0);
+    }
+    
+    // 16:9 컨테이너 높이 계산
+    final containerHeight = containerWidth * (16.0/9.0);
+    
+    // 상하 오버레이 높이 계산 (균등하게 분배)
+    final overlayHeight = (containerHeight - targetHeight) / 2.0;
+    
+    // 상단 검은색 오버레이
+    stackChildren.add(
+      Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: overlayHeight,
+        child: Container(
+          color: Colors.black,
+        ),
+      ),
+    );
+    
+    // 하단 검은색 오버레이
+    stackChildren.add(
+      Positioned(
+        bottom: 0,
+        left: 0,
+        right: 0,
+        height: overlayHeight,
+        child: Container(
+          color: Colors.black,
+        ),
+      ),
+    );
+    
+    // 크롭 영역을 표시하는 테두리 (선택 사항)
+    stackChildren.add(
+      Positioned(
+        top: overlayHeight,
+        left: 0,
+        right: 0,
+        height: targetHeight,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.white.withOpacity(0.2), width: 0.5),
+          ),
+        ),
+      ),
+    );
+
+    return stackChildren;
   }
 }

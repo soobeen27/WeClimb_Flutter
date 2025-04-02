@@ -122,9 +122,9 @@ class _CameraPreviewWidgetState extends State<CameraPreviewWidget> {
         ),
       );
     } 
-    // 1:1 비율인 경우 새로운 방식 사용
+    // 1:1 또는 4:5 비율인 경우 OverflowBox 방식 사용
     else {
-      // 16:9와 동일한 컨테이너 구조 사용
+      // 1:1 또는 4:5 비율에 맞는 컨테이너 구조 사용
       return Container(
         padding: EdgeInsets.only(
           top: widget.topPadding,
@@ -134,7 +134,7 @@ class _CameraPreviewWidgetState extends State<CameraPreviewWidget> {
           borderRadius: BorderRadius.circular(0),
           child: Center(
             child: AspectRatio(
-              aspectRatio: targetRatio, // 1:1 비율
+              aspectRatio: targetRatio, // 1:1 또는 4:5 비율
               child: ClipRect(
                 child: OverflowBox(
                   alignment: const Alignment(0, 0),
