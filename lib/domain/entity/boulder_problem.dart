@@ -1,4 +1,4 @@
-import 'package:weclimbRevive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
 
 class BoulderProblem {
   final String uid;

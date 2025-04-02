@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/domain/usecase/gallery/gallery_usecase.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 
 class ProblemListViewModel extends ChangeNotifier {
   final List<BoulderProblem> _problems;

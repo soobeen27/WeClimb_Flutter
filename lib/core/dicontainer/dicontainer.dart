@@ -1,35 +1,35 @@
-import 'package:weclimbRevive/data/data_source/gym/gym_datasource.dart';
-import 'package:weclimbRevive/data/repository_impl/gym/gym_repositoryImpl.dart';
-import 'package:weclimbRevive/domain/repository/gym/gym_repository.dart';
-import 'package:weclimbRevive/domain/usecase/gym/gym_usecase.dart';
+import 'package:weclimb_revive/data/data_source/gym/gym_datasource.dart';
+import 'package:weclimb_revive/data/repository_impl/gym/gym_repositoryImpl.dart';
+import 'package:weclimb_revive/domain/repository/gym/gym_repository.dart';
+import 'package:weclimb_revive/domain/usecase/gym/gym_usecase.dart';
 
-import 'package:weclimbRevive/data/data_source/camera/camera_datasource.dart';
-import 'package:weclimbRevive/data/data_source/camera/camera_datasource_impl.dart';
-import 'package:weclimbRevive/data/data_source/permission/permission_datasource.dart';
-import 'package:weclimbRevive/data/data_source/permission/permission_datasource_impl.dart';
-import 'package:weclimbRevive/data/data_source/camera/camera_initializer_datasource.dart';
-import 'package:weclimbRevive/data/data_source/camera/camera_initializer_datasource_impl.dart';
+import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
+import 'package:weclimb_revive/data/data_source/camera/camera_datasource_impl.dart';
+import 'package:weclimb_revive/data/data_source/permission/permission_datasource.dart';
+import 'package:weclimb_revive/data/data_source/permission/permission_datasource_impl.dart';
+import 'package:weclimb_revive/data/data_source/camera/camera_initializer_datasource.dart';
+import 'package:weclimb_revive/data/data_source/camera/camera_initializer_datasource_impl.dart';
 
-import 'package:weclimbRevive/data/repository_impl/camera/camera_repository_impl.dart';
-import 'package:weclimbRevive/data/repository_impl/permission/permission_repository_impl.dart';
-import 'package:weclimbRevive/data/repository_impl/camera/camera_initializer_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/camera/camera_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/permission/permission_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/camera/camera_initializer_repository_impl.dart';
 
-import 'package:weclimbRevive/domain/repository/camera/camera_repository.dart';
-import 'package:weclimbRevive/domain/repository/permission/permission_repository.dart';
-import 'package:weclimbRevive/domain/repository/camera/camera_initializer_repository.dart';
+import 'package:weclimb_revive/domain/repository/camera/camera_repository.dart';
+import 'package:weclimb_revive/domain/repository/permission/permission_repository.dart';
+import 'package:weclimb_revive/domain/repository/camera/camera_initializer_repository.dart';
 
-import 'package:weclimbRevive/domain/usecase/camera/camera_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/permission/permission_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/camera/camera_initializer_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/camera/camera_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/permission/permission_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/camera/camera_initializer_usecase.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
-import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource_impl.dart';
-import 'package:weclimbRevive/data/repository_impl/gallery/gallery_repository_impl.dart';
-import 'package:weclimbRevive/domain/repository/gallery/gallery_repository.dart';
-import 'package:weclimbRevive/domain/usecase/gallery/gallery_usecase.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/gallery/gallery_repository_impl.dart';
+import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart';
+import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
 
 // 데이터소스 제공자
 final _gymDataSourceProvider = Provider<GymDataSource>((ref) {

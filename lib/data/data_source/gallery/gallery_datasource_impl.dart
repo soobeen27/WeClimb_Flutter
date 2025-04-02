@@ -4,8 +4,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:gallery_saver/gallery_saver.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
 
 class GalleryDataSourceImpl implements GalleryDataSource {
   // 썸네일 캐시 - 메모리 최적화 (LRU 캐시 구현)

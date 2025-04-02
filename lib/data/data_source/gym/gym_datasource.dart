@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 
 abstract class GymDataSource {
   Future<List<ClimbingGym>> fetchGyms();

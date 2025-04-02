@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/data/data_source/camera/camera_datasource.dart';
+import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 abstract class CameraRepository {
   /// 카메라 초기화

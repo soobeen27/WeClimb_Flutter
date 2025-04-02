@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/domain/repository/camera/camera_initializer_repository.dart';
+import 'package:weclimb_revive/domain/repository/camera/camera_initializer_repository.dart';
 
 abstract class CameraInitializerUsecase {
   /// 사용 가능한 카메라 목록 가져오기
