@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:weclimbRevive/domain/entity/user.dart';
+import 'package:weclimb_revive/domain/entity/user.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 

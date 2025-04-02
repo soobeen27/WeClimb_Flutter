@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/domain/usecase/camera/camera_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/permission/permission_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/gallery/gallery_usecase.dart';
-import 'package:weclimbRevive/domain/usecase/video/video_processor_usecase.dart';
-import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/usecase/camera/camera_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/permission/permission_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/video/video_processor_usecase.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:weclimbRevive/data/data_source/camera/camera_datasource.dart';
+import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
@@ -376,77 +376,99 @@ class CameraViewModel extends ChangeNotifier {
   
   // 갤러리 저장 및 썸네일 처리
   Future<void> _saveToGalleryInBackground(String videoPath, String attemptId) async {
+    String? finalThumbnailPath;
+    String finalVideoPath = videoPath; // 초기값은 임시 경로
+    String? finalAssetId;
+
     try {
-      // 갤러리에 저장
-      final savedResult = await _galleryUsecase.saveVideoToGallery(videoPath);
-      final savedVideoPath = savedResult['path'];
-      final assetId = savedResult['assetId'];
-      
-      if (savedVideoPath == null) {
-        throw Exception('비디오 갤러리 저장 실패');
-      }
-      
-      // 썸네일 생성 및 처리
-      String? thumbnailPath;
+      _isCroppingVideo = true; // 처리 시작 상태 업데이트
+      notifyListeners();
+
+      // 1. 썸네일 먼저 생성 (임시 비디오 경로 사용)
       try {
-        // 썸네일 생성
-        final tempThumbnail = await _galleryUsecase.generateThumbnail(savedVideoPath);
+        final tempThumbnail = await _galleryUsecase.generateThumbnail(videoPath); // 원본 비디오 경로로 썸네일 생성
         
-        // 썸네일 파일 확인
+        // 썸네일 파일 검증 및 크롭 처리 (기존 로직 유지)
         if (tempThumbnail != null && tempThumbnail.isNotEmpty) {
           final thumbnailFile = File(tempThumbnail);
           if (thumbnailFile.existsSync() && await thumbnailFile.length() > 0) {
-            // 1:1 비율에서만 크롭 시도
             if (_currentAspectRatio == '1:1') {
               try {
                 final cropAlignment = const Alignment(0, -0.15);
-                
-                final tempDir = await getTemporaryDirectory();
-                final backupPath = '${tempDir.path}/backup_thumb_${DateTime.now().millisecondsSinceEpoch}.jpg';
-                
-                // 안전하게 백업 생성
-                await thumbnailFile.copy(backupPath);
-                
-                // 크롭 시도
                 final croppedResult = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
                   tempThumbnail,
                   _currentAspectRatio,
                   cropAlignment,
                 );
-                
-                // 결과 파일 검증
                 final resultFile = File(croppedResult);
                 if (resultFile.existsSync() && await resultFile.length() > 0) {
-                  thumbnailPath = croppedResult;
-                } else if (File(backupPath).existsSync()) {
-                  thumbnailPath = backupPath;
+                  finalThumbnailPath = croppedResult;
+                  // 원본 임시 썸네일 삭제 (선택적)
+                  try { await File(tempThumbnail).delete(); } catch(_) {}
                 } else {
-                  thumbnailPath = tempThumbnail;
+                  finalThumbnailPath = tempThumbnail; // 크롭 실패 시 원본 사용
                 }
               } catch (e) {
-                thumbnailPath = tempThumbnail;
+                print("썸네일 크롭 실패: $e");
+                finalThumbnailPath = tempThumbnail; // 크롭 중 오류 시 원본 사용
               }
             } else {
-              // 1:1이 아닌 경우 크롭 없이 사용
-              thumbnailPath = tempThumbnail;
+              finalThumbnailPath = tempThumbnail; // 1:1 아니면 크롭 안 함
             }
+          } else {
+            print("생성된 썸네일 파일($tempThumbnail)이 비어있거나 존재하지 않음");
           }
+        } else {
+          print("썸네일 생성 실패 (결과 없음)");
         }
       } catch (e) {
-        // 썸네일 없이 진행
+         print("썸네일 생성 중 오류: $e");
+         // 썸네일 없이 진행
       }
-      
-      // 문제 목록에서 해당 Attempt 찾아 업데이트
-      _updateAttemptInfo(attemptId, savedVideoPath, thumbnailPath, assetId);
-      
+
+      // 2. 1차 업데이트 (임시 경로들 사용)
+      print('1차 Attempt 업데이트: ID=$attemptId, Video(임시)=$finalVideoPath, Thumb(임시)=$finalThumbnailPath');
+      _updateAttemptInfo(attemptId, finalVideoPath, finalThumbnailPath, null);
+      // notifyListeners(); // 여기서 호출하면 갤러리 저장 전에 UI가 갱신됨
+
+      // 3. 갤러리 저장 시도 (개선된 로직)
+      print('갤러리 저장 시도...');
+      final savedResult = await _galleryUsecase.saveVideoToGallery(videoPath);
+      final savedVideoPath = savedResult['path'];
+      final assetId = savedResult['assetId'];
+
+      if (savedVideoPath != null) {
+        finalVideoPath = savedVideoPath; // 갤러리 경로로 갱신
+        finalAssetId = assetId;
+
+        // 4. (선택) 2차 업데이트 (갤러리 정보 포함)
+        print('2차 Attempt 업데이트: ID=$attemptId, Video(갤러리)=$finalVideoPath, AssetID=$finalAssetId');
+         _updateAttemptInfo(attemptId, finalVideoPath, finalThumbnailPath, finalAssetId);
+      } else {
+         print("갤러리 저장 실패 또는 경로/ID 얻기 실패 - 임시 경로 유지");
+         // 1차 업데이트된 상태(임시 경로) 유지
+      }
+
       // 임시 파일 정리
+      print('임시 파일 정리 시도...');
       await _galleryUsecase.cleanupTemporaryFiles();
       
+      // 원본 임시 비디오 파일 삭제 (선택적)
+      try {
+          final originalFile = File(videoPath);
+          if (await originalFile.exists()) {
+              await originalFile.delete();
+              print("원본 임시 비디오 파일 삭제: $videoPath");
+          }
+      } catch (e) {
+          print("원본 임시 비디오 파일 삭제 실패: $e");
+      }
+
     } catch (e) {
-      print('비디오 갤러리 저장 오류: $e');
+      print('비디오 갤러리 저장 및 처리 중 오류: $e');
     } finally {
-      _isCroppingVideo = false;
-      notifyListeners(); // 처리 완료 상태 업데이트
+       _isCroppingVideo = false; // 처리 완료 상태 업데이트
+       notifyListeners(); // 최종 상태 반영
     }
   }
   

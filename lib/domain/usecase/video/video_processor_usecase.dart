@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart' show Alignment;
-import 'package:weclimbRevive/domain/repository/video/video_processor_repository.dart';
+import 'package:weclimb_revive/domain/repository/video/video_processor_repository.dart';
 
 abstract class VideoProcessorUsecase {
   /// 비디오를 주어진 비율로 자릅니다.

@@ -1,5 +1,5 @@
 import 'package:photo_manager/photo_manager.dart';
-import 'package:weclimbRevive/data/data_source/permission/permission_datasource.dart';
+import 'package:weclimb_revive/data/data_source/permission/permission_datasource.dart';
 
 class PermissionDataSourceImpl implements PermissionDataSource {
   @override

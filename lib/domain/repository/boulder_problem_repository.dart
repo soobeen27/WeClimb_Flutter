@@ -1,4 +1,4 @@
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 /// BoulderProblem 엔티티에 대한 Repository 인터페이스
 abstract class BoulderProblemRepository {

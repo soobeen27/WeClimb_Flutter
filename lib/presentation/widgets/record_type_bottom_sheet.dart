@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/presentation/pages/gym_search_page/gym_search_page.dart';
+import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
 
 class RecordTypeBottomSheet extends StatelessWidget {
   const RecordTypeBottomSheet({Key? key}) : super(key: key);

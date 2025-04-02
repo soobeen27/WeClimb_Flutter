@@ -10,7 +10,7 @@ import 'package:ffmpeg_kit_flutter/return_code.dart';
 import 'package:ffmpeg_kit_flutter/ffprobe_kit.dart';
 import 'package:ffmpeg_kit_flutter/session.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:weclimbRevive/data/data_source/video/video_processor_datasource.dart';
+import 'package:weclimb_revive/data/data_source/video/video_processor_datasource.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
 

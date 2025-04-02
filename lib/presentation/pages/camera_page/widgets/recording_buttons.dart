@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_view_model.dart';
-import 'package:weclimbRevive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
+import 'package:weclimb_revive/presentation/providers/providers.dart';
 
 /// 녹화 중 버튼들 (완등/재시도)
 class RecordingButtons extends ConsumerWidget {

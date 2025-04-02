@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 import 'dart:io';
-import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/domain/repository/gallery/gallery_repository.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart';
 
 class GalleryRepositoryImpl implements GalleryRepository {
   final GalleryDataSource _galleryDataSource;

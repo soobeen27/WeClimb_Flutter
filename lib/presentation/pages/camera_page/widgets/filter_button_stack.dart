@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_view_model.dart';
-import 'package:weclimbRevive/presentation/providers/providers.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/widgets/filter_buttons.dart';
-import 'package:weclimbRevive/core/constants/app_constants.dart';
-import 'package:weclimbRevive/core/constants/color_constants.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
+import 'package:weclimb_revive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/widgets/filter_buttons.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/core/constants/color_constants.dart';
 
 /// 필터 버튼들 위젯
 class FilterButtonStack extends ConsumerWidget {

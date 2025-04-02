@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:io';
 

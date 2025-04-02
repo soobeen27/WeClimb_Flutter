@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'package:weclimbRevive/core/core.dart';
+import 'package:weclimb_revive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:camera/camera.dart';
-import 'package:weclimbRevive/presentation/pages/home_page/home_page.dart';
-import 'package:weclimbRevive/presentation/pages/gym_search_page/gym_search_page.dart';
-import 'package:weclimbRevive/presentation/pages/user_page/user_page.dart';
-import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_screen.dart';
+import 'package:weclimb_revive/presentation/pages/home_page/home_page.dart';
+import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/user_page.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart';
 
 List<CameraDescription>? cameras;
 void main() async {

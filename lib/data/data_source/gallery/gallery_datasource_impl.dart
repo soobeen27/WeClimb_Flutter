@@ -4,8 +4,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:gallery_saver/gallery_saver.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
 
 class GalleryDataSourceImpl implements GalleryDataSource {
   // 썸네일 캐시 - 메모리 최적화 (LRU 캐시 구현)
@@ -24,46 +24,70 @@ class GalleryDataSourceImpl implements GalleryDataSource {
     try {
       final hasPermission = await requestGalleryPermission();
       if (!hasPermission) {
+        print('갤러리 권한 없음');
         return {'path': null, 'assetId': null};
       }
 
       final success = await GallerySaver.saveVideo(videoPath);
       if (success != true) {
+        print('GallerySaver 저장 실패');
         return {'path': null, 'assetId': null};
       }
 
-      // 갤러리에 저장된 비디오의 실제 경로 가져오기
-      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
-        type: RequestType.video,
-        hasAll: true,
-        onlyAll: true,
-      );
+      // 갤러리 업데이트 대기 및 검증
+      await Future.delayed(Duration(milliseconds: 500)); // 1차 지연
+      final originalFile = File(videoPath);
+      // 파일이 존재하지 않으면 비교 불가, 즉시 실패 처리
+      if (!await originalFile.exists()) {
+          print('원본 비디오 파일($videoPath)이 존재하지 않아 비교 불가');
+          return {'path': null, 'assetId': null};
+      }
+      final originalStat = await originalFile.stat();
 
-      if (albums.isEmpty) {
-        return {'path': null, 'assetId': null};
+      for (int attempt = 0; attempt < 3; attempt++) { // 최대 3번 시도
+        final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+          type: RequestType.video, hasAll: true, onlyAll: true,
+        );
+        if (albums.isEmpty) {
+          print('갤러리 앨범을 찾을 수 없음 (시도 ${attempt + 1})');
+          // 마지막 시도에도 앨범 없으면 실패
+          if (attempt == 2) return {'path': null, 'assetId': null}; 
+          await Future.delayed(Duration(milliseconds: 500)); // 재시도 전 추가 대기
+          continue; // 다음 시도
+        }
+
+        final recentAlbum = albums.first;
+        final List<AssetEntity> videos = await recentAlbum.getAssetListRange(
+          start: 0,
+          end: 5, // 최근 5개 검색
+        );
+
+        for (final video in videos) {
+          final file = await video.file;
+          if (file != null) {
+            // 파일 존재 여부 확인 후 stat 호출
+            if (await file.exists()){
+                final stat = await file.stat();
+                // 파일 크기 비교
+                if (stat.size == originalStat.size) {
+                  print("저장된 비디오 찾음 (시도 ${attempt + 1}): ${file.path}");
+                  return {'path': file.path, 'assetId': video.id};
+                }
+            } else {
+                print("갤러리에서 찾은 파일(${file.path})이 존재하지 않음");
+            }
+          }
+        }
+        
+        if (attempt < 2) { // 마지막 시도가 아니면 추가 대기
+            print("저장된 비디오 재탐색 대기... (${attempt + 1})");
+            await Future.delayed(Duration(milliseconds: 500)); 
+        }
       }
 
-      final recentAlbum = albums.first;
-      final List<AssetEntity> videos = await recentAlbum.getAssetListRange(
-        start: 0,
-        end: 1,  // 가장 최근 비디오만 가져오기
-      );
+      print("갤러리에서 저장된 비디오를 최종적으로 찾지 못함");
+      return {'path': null, 'assetId': null};
 
-      if (videos.isEmpty) {
-        return {'path': null, 'assetId': null};
-      }
-
-      final video = videos.first;
-      final file = await video.file;
-      
-      if (file == null) {
-        return {'path': null, 'assetId': null};
-      }
-      
-      return {
-        'path': file.path,
-        'assetId': video.id,
-      };
     } catch (e) {
       print('갤러리에 비디오 저장 실패: $e');
       return {'path': null, 'assetId': null};

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:weclimbRevive/core/constants/color_constants.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
-import 'package:weclimbRevive/presentation/pages/video_preview_page/video_preview_screen.dart';
-import 'package:weclimbRevive/presentation/pages/problem_list_page/problem_list_screen.dart';
-import 'package:weclimbRevive/presentation/pages/problem_list_page/widgets/problem_info_row.dart';
+import 'package:weclimb_revive/core/constants/color_constants.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_screen.dart';
+import 'package:weclimb_revive/presentation/pages/problem_list_page/problem_list_screen.dart';
+import 'package:weclimb_revive/presentation/pages/problem_list_page/widgets/problem_info_row.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
 import 'dart:async';

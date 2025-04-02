@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io' show Platform, File;
 import 'dart:async' show TimeoutException;
-import 'package:weclimbRevive/main.dart';
+import 'package:weclimb_revive/main.dart';
 import 'package:video_player/video_player.dart';
 
 class VideoPreviewScreen extends StatefulWidget {

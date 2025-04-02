@@ -4,11 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:weclimbRevive/presentation/pages/home_page/widgets/home_banner.dart';
-import 'package:weclimbRevive/presentation/pages/home_page/widgets/favourite_gyms_grid.dart';
-import 'package:weclimbRevive/domain/entity/banner.dart' as banner;
-import 'package:weclimbRevive/presentation/widgets/floating_action_button.dart';
-import 'package:weclimbRevive/presentation/widgets/record_type_bottom_sheet.dart';
+import 'package:weclimb_revive/presentation/pages/home_page/widgets/home_banner.dart';
+import 'package:weclimb_revive/presentation/pages/home_page/widgets/favourite_gyms_grid.dart';
+import 'package:weclimb_revive/domain/entity/banner.dart' as banner;
+import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
+import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});

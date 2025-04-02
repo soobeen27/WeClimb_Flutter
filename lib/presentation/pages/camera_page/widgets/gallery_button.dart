@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_view_model.dart';
-import 'package:weclimbRevive/presentation/providers/providers.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
+import 'package:weclimb_revive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 /// 갤러리 버튼 위젯
 class GalleryButton extends ConsumerWidget {

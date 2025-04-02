@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
-import 'package:weclimbRevive/domain/entity/climbing_gym.dart';
-import 'package:weclimbRevive/domain/entity/attempt.dart';
-import 'package:weclimbRevive/presentation/pages/problem_list_page/problem_list_view_model.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_view_model.dart';
-import 'package:weclimbRevive/presentation/pages/video_preview_page/video_preview_screen.dart';
-import 'package:weclimbRevive/core/constants/app_constants.dart';
-import 'package:weclimbRevive/core/constants/color_constants.dart';
-import 'package:weclimbRevive/presentation/providers/providers.dart';
-import 'package:weclimbRevive/presentation/pages/problem_list_page/widgets/problem_info_row.dart';
-import 'package:weclimbRevive/main.dart';
-import 'package:weclimbRevive/core/dicontainer/dicontainer.dart';
-import 'package:weclimbRevive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/presentation/pages/problem_list_page/problem_list_view_model.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
+import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_screen.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/core/constants/color_constants.dart';
+import 'package:weclimb_revive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/presentation/pages/problem_list_page/widgets/problem_info_row.dart';
+import 'package:weclimb_revive/main.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
 import 'package:intl/intl.dart';
 import 'dart:io';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -224,54 +224,60 @@ class ProblemListScreen extends ConsumerWidget {
                                               children: [
                                                 ...List.generate(
                                                   problem.tryTimes,
-                                                  (index) => Padding(
-                                                    padding: const EdgeInsets.only(left: 8),
-                                                    child: GestureDetector(
-                                                      onTap: () {
-                                                        Navigator.push(
-                                                          context,
-                                                          MaterialPageRoute(
-                                                            builder: (context) => VideoPreviewScreen(
-                                                              videoPath: problem.attempts[index].videoPath,
+                                                  (index) {
+                                                    // 리스트의 끝에서부터 인덱스를 계산하여 최신 시도부터 접근
+                                                    final attemptIndex = problem.tryTimes - 1 - index;
+                                                    final attempt = problem.attempts[attemptIndex];
+                                                    return Padding(
+                                                      padding: const EdgeInsets.only(left: 8),
+                                                      child: GestureDetector(
+                                                        onTap: () {
+                                                          Navigator.push(
+                                                            context,
+                                                            MaterialPageRoute(
+                                                              builder: (context) => VideoPreviewScreen(
+                                                                videoPath: attempt.videoPath, // 수정된 인덱스로 접근
+                                                              ),
                                                             ),
+                                                          );
+                                                        },
+                                                        child: Container(
+                                                          width: 48,
+                                                          height: 48,
+                                                          decoration: BoxDecoration(
+                                                            borderRadius: BorderRadius.circular(8),
+                                                            image: attempt.thumbnailPath != null // 수정된 인덱스로 접근
+                                                                ? DecorationImage(
+                                                                    image: FileImage(File(attempt.thumbnailPath!)),
+                                                                    fit: BoxFit.cover,
+                                                                  )
+                                                                : null,
+                                                            color: Colors.grey[300], // 썸네일 없을 때 배경색
                                                           ),
-                                                        );
-                                                      },
-                                                      child: Container(
-                                                        width: 48,
-                                                        height: 48,
-                                                        decoration: BoxDecoration(
-                                                          borderRadius: BorderRadius.circular(8),
-                                                          image: problem.attempts[index].thumbnailPath != null
-                                                              ? DecorationImage(
-                                                                  image: FileImage(File(problem.attempts[index].thumbnailPath!)),
-                                                                  fit: BoxFit.cover,
-                                                                )
-                                                              : null,
-                                                          color: Colors.grey[300], // 썸네일 없을 때 배경색
-                                                        ),
-                                                        child: Center(
-                                                          child: problem.attempts[index].thumbnailPath == null
-                                                              ? const Icon(Icons.play_circle_outline, color: Colors.white, size: 24)
-                                                              : Text(
-                                                                  '${problem.tryTimes - index}',
-                                                                  style: const TextStyle(
-                                                                    color: Colors.white,
-                                                                    fontSize: 16,
-                                                                    fontWeight: FontWeight.bold,
-                                                                    shadows: [
-                                                                      Shadow(
-                                                                        offset: Offset(0, 1),
-                                                                        blurRadius: 3.0,
-                                                                        color: Color.fromARGB(255, 0, 0, 0),
-                                                                      ),
-                                                                    ],
+                                                          child: Center(
+                                                            child: attempt.thumbnailPath == null // 수정된 인덱스로 접근
+                                                                ? const Icon(Icons.play_circle_outline, color: Colors.white, size: 24)
+                                                                : Text(
+                                                                    // 텍스트는 시도 번호를 그대로 표시 (예: 3번째 시도면 '3')
+                                                                    '${attemptIndex + 1}', 
+                                                                    style: const TextStyle(
+                                                                      color: Colors.white,
+                                                                      fontSize: 16,
+                                                                      fontWeight: FontWeight.bold,
+                                                                      shadows: [
+                                                                        Shadow(
+                                                                          offset: Offset(0, 1),
+                                                                          blurRadius: 3.0,
+                                                                          color: Color.fromARGB(255, 0, 0, 0),
+                                                                        ),
+                                                                      ],
+                                                                    ),
                                                                   ),
-                                                                ),
+                                                          ),
                                                         ),
                                                       ),
-                                                    ),
-                                                  ),
+                                                    );
+                                                  }
                                                 ),
                                               ],
                                             ),

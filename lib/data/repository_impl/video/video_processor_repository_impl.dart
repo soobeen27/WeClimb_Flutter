@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart' show Alignment;
-import 'package:weclimbRevive/data/data_source/video/video_processor_datasource.dart';
-import 'package:weclimbRevive/domain/repository/video/video_processor_repository.dart';
+import 'package:weclimb_revive/data/data_source/video/video_processor_datasource.dart';
+import 'package:weclimb_revive/domain/repository/video/video_processor_repository.dart';
 
 class VideoProcessorRepositoryImpl implements VideoProcessorRepository {
   final VideoProcessorDataSource _dataSource;

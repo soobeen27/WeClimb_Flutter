@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimbRevive/presentation/pages/camera_page/camera_view_model.dart';
-import 'package:weclimbRevive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
+import 'package:weclimb_revive/presentation/providers/providers.dart';
 
 /// 카메라 페이지 상단 네비게이션 바
 class CameraTopBar extends ConsumerWidget {

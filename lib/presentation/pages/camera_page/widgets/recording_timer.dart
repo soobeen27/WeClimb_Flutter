@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/utils/format_utils.dart';
+import 'package:weclimb_revive/utils/format_utils.dart';
 
 /// 녹화 타이머 표시 위젯
 class RecordingTimer extends StatelessWidget {
