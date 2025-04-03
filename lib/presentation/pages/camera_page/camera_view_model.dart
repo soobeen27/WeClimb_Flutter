@@ -155,12 +155,17 @@ class CameraViewModel extends ChangeNotifier {
         _minZoom = await controller.getMinZoomLevel();
         _maxZoom = await controller.getMaxZoomLevel();
         
-        // 최소 줌 레벨이 1.0 미만이면 1.0으로 고정
+        // 일부 기기에서 최소 줌이 1보다 작은 경우 1로 제한
         if (_minZoom < 1.0) {
           _minZoom = 1.0;
         }
         
-        // 항상 기본 줌 레벨을 1.0으로 설정
+        // iOS에서 최대 줌이 너무 높게 나오는 경우 10으로 제한
+        if (_maxZoom > 10.0) {
+          print('카메라 최대 줌 제한: 원래 $_maxZoom -> 10.0으로 제한');
+          _maxZoom = 10.0;
+        }
+        
         _currentZoom = 1.0;
       } catch (e) {
         // 기본값 사용
