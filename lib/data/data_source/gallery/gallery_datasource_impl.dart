@@ -1,17 +1,22 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:gallery_saver/gallery_saver.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
 import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/presentation/providers/video_preview_provider.dart';
 
 class GalleryDataSourceImpl implements GalleryDataSource {
   // 썸네일 캐시 - 메모리 최적화 (LRU 캐시 구현)
   final Map<String, Uint8List> _thumbnailCache = {};
-  final int _maxCacheSize = 20; // 최대 20개 썸네일만 캐싱
+  final int _maxCacheSize = 10; // 최대 10개 썸네일로 제한 (20→10)
   final List<String> _cacheOrder = []; // LRU 구현을 위한 접근 순서 추적
+  // 메모리 제한 (20MB로 제한)
+  final int _maxMemoryCacheSize = 20 * 1024 * 1024; // 20MB
 
   @override
   Future<bool> requestGalleryPermission() async {
@@ -184,6 +189,19 @@ class GalleryDataSourceImpl implements GalleryDataSource {
 
   // LRU 캐시에 추가
   void _addToCache(String key, Uint8List value) {
+    // 이미 캐시에 있는 경우 제거 후 추가 (업데이트)
+    if (_thumbnailCache.containsKey(key)) {
+      _cacheOrder.remove(key);
+      _thumbnailCache.remove(key);
+    }
+    
+    // 새 항목 추가 전 캐시 크기 확인
+    final currentSize = _estimateCacheSize();
+    if (currentSize + value.length > _maxMemoryCacheSize) {
+      // 메모리 한도 초과 시 캐시 축소
+      _shrinkCache((_maxMemoryCacheSize * 0.7).toInt());
+    }
+    
     // 캐시 크기 제한 확인
     if (_thumbnailCache.length >= _maxCacheSize) {
       // 가장 오래된 항목 제거
@@ -194,12 +212,6 @@ class GalleryDataSourceImpl implements GalleryDataSource {
     // 새 항목 추가
     _thumbnailCache[key] = value;
     _cacheOrder.add(key);
-    
-    // 큰 이미지를 캐싱하는 경우 메모리 부족 상황 방지
-    final totalCacheSize = _estimateCacheSize();
-    if (totalCacheSize > 100 * 1024 * 1024) { // 100MB 초과 시
-      _shrinkCache(50 * 1024 * 1024); // 50MB 목표로 축소
-    }
   }
   
   // 캐시 크기 추정
@@ -218,56 +230,114 @@ class GalleryDataSourceImpl implements GalleryDataSource {
       final oldestKey = _cacheOrder.removeAt(0);
       _thumbnailCache.remove(oldestKey);
     }
+    
+    // 축소 후 캐시 상태 로깅
+    final remainingItems = _cacheOrder.length;
+    final remainingSize = _estimateCacheSize();
+    print('썸네일 캐시 축소 후: $remainingItems개 항목, ${remainingSize ~/ 1024}KB');
   }
 
   @override
   void clearCache() {
+    final cacheSize = _estimateCacheSize();
+    final itemCount = _thumbnailCache.length;
     _thumbnailCache.clear();
     _cacheOrder.clear();
+    print('썸네일 캐시 정리 완료: $itemCount개 항목, ${cacheSize ~/ 1024}KB');
   }
 
   @override
   Future<void> cleanupTemporaryFiles() async {
     try {
       final tempDir = await getTemporaryDirectory();
-      final files = await tempDir.list().toList();
+      final files = await tempDir.list(recursive: true).toList();
       
-      // 현재 시간 기준 1시간 이상 지난 임시 파일만 정리
+      // 5분 이상 지난 임시 파일만 정리 (15분 → 5분으로 단축)
       final now = DateTime.now();
-      final oneHourAgo = now.subtract(const Duration(hours: 1));
+      final cutoffTime = now.subtract(const Duration(minutes: 5));
       
       int deletedCount = 0;
+      int skippedCount = 0;
       int totalSize = 0;
       
+      // 일반 패턴 목록 - 확장자 기반
+      final List<String> extensionPatterns = [
+        '.mp4', '.mov', '.avi', '.3gp', // 비디오 확장자
+        '.jpg', '.jpeg', '.png', '.gif', '.webp', // 이미지 확장자
+        '.tmp', '.temp', // 임시 파일 확장자
+      ];
+      
+      // 특수 패턴 목록 - 파일명 기반
+      final List<String> namePatterns = [
+        'thumb', 'thumbnail', 'thumbnails_', 
+        'crop', 'cropped', 'trim', 
+        'temp', 'temporary', 'temp_', 
+        'video_', 'cam_', 'camera_',
+        'record', 'recording_'
+      ];
+
       for (final entity in files) {
         if (entity is File) {
           try {
             final stat = await entity.stat();
             final fileModTime = stat.modified;
             final fileSize = await entity.length();
+            final path = entity.path.toLowerCase(); // 소문자 변환하여 비교
             
-            // 비디오/이미지 관련 파일만 정리 (임시 파일 패턴)
-            if ((entity.path.contains('.mp4') || 
-                 entity.path.contains('.jpg') || 
-                 entity.path.contains('_thumb_') ||
-                 entity.path.contains('cropped_')) && 
-                fileModTime.isBefore(oneHourAgo)) {
+            // 확장자 또는 이름 패턴 확인
+            bool matchesPattern = extensionPatterns.any((ext) => path.endsWith(ext));
+            if (!matchesPattern) {
+              matchesPattern = namePatterns.any((pattern) => path.contains(pattern));
+            }
+            
+            // 패턴 일치 및 수정 시간이 cutoff 이전인 경우 삭제
+            if (matchesPattern && fileModTime.isBefore(cutoffTime)) {
+              // 미리보기 중인 파일인지 확인
+              final isProtected = VideoPreviewNotifier.isFileProtected(entity.path);
               
-              await entity.delete();
-              deletedCount++;
-              totalSize += fileSize;
+              if (isProtected) {
+                print('파일이 미리보기 중이므로 삭제하지 않음: ${entity.path}');
+                skippedCount++;
+                continue;
+              }
+              
+              try {
+                await entity.delete();
+                deletedCount++;
+                totalSize += fileSize;
+              } catch (e) {
+                print('파일 삭제 실패: ${entity.path}, $e');
+              }
             }
           } catch (e) {
-            // 개별 파일 처리 오류는 무시
+            // 개별 파일 처리 오류는 무시하고 계속 진행
+            print('파일 정리 중 오류 (무시됨): ${entity.path}, $e');
+          }
+        } else if (entity is Directory) {
+          // 빈 디렉토리 확인 (특히 썸네일 등을 저장하는 임시 디렉토리)
+          if (path.basename(entity.path).contains('thumbnails_') || 
+              path.basename(entity.path).contains('temp_')) {
+            try {
+              final dirContents = await entity.list().toList();
+              if (dirContents.isEmpty) {
+                await entity.delete();
+                print('빈 임시 디렉토리 삭제: ${entity.path}');
+              }
+            } catch (e) {
+              print('디렉토리 정리 중 오류: ${entity.path}, $e');
+            }
           }
         }
       }
       
-      // 캐시 정리
+      // 정리 결과 로깅
+      print('임시 파일 정리 완료: $deletedCount개 파일 (${totalSize ~/ 1024}KB) 삭제됨, $skippedCount개 파일 보호됨');
+      
+      // 메모리 캐시 정리
       _clearLRUCacheIfNeeded(true);
       
     } catch (e) {
-      // 임시 파일 정리 실패 - 무시하고 계속 진행
+      print('임시 파일 정리 실패: $e');
     }
   }
   

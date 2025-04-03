@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_screen.dart';
 import 'dart:io';
 
-class CurrentProblemVideosScreen extends StatelessWidget {
+class CurrentProblemVideosScreen extends ConsumerWidget {
   final BoulderProblem problem;
 
   const CurrentProblemVideosScreen({
@@ -12,7 +13,7 @@ class CurrentProblemVideosScreen extends StatelessWidget {
   }) : super(key: key);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final screenWidth = MediaQuery.of(context).size.width;
     final itemWidth = (screenWidth - 48) / 3; // 전체 너비에서 패딩과 간격을 뺀 후 3등분
     final itemHeight = itemWidth * 16 / 9;

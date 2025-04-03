@@ -13,6 +13,7 @@ import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
+import 'package:weclimb_revive/presentation/providers/video_preview_provider.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
@@ -250,7 +251,7 @@ class CameraViewModel extends ChangeNotifier {
     if (_isRecording || !_isInitialized) return;
     
     // >> 새로운 로직: 이전 시도들의 크롭 후처리 진행 <<
-    await _processPendingCroppedVideos();
+    await processPendingCroppedVideos();
     
     try {
       await _cameraUsecase.startRecording();
@@ -427,6 +428,13 @@ class CameraViewModel extends ChangeNotifier {
       final String? savedVideoPath = savedResult['path'];
       final String? assetId = savedResult['assetId'];
       
+      // 갤러리 저장 실패 시 처리
+      if (savedVideoPath == null || assetId == null) {
+        print('갤러리 저장 실패: 경로 또는 assetId가 null');
+        _updateAttemptProcessingStatus(attemptId, false);
+        return;
+      }
+      
       // 2. Attempt 객체 찾아서 상태 업데이트
       final problemIndex = _problems.indexWhere((p) => p.attempts.any((a) => a.id == attemptId));
       if (problemIndex != -1) {
@@ -436,10 +444,17 @@ class CameraViewModel extends ChangeNotifier {
         if (attemptIndex != -1) {
           final attempt = problem.attempts[attemptIndex];
           
+          // 원본 비디오 경로 (임시 파일)
+          final originalVideoPath = attempt.videoPath;
+          // 크롭된 비디오 경로 (있는 경우, 임시 파일)
+          final croppedTempPath = isCropped ? videoPath : null;
+          
+          // 갤러리 비디오 경로로 Attempt 정보 업데이트
           final updatedAttempt = attempt.copyWith(
             isProcessing: false, // 처리 완료
             isCropped: isCropped, // 크롭 완료 여부
-            croppedVideoPath: isCropped ? videoPath : null, // 크롭된 경우에만 저장
+            videoPath: savedVideoPath, // 갤러리에 저장된 경로로 업데이트
+            croppedVideoPath: isCropped ? savedVideoPath : null, // 크롭된 경우 갤러리 경로 사용
             assetId: assetId, // 갤러리 Asset ID 저장
           );
           
@@ -448,10 +463,19 @@ class CameraViewModel extends ChangeNotifier {
           _problems[problemIndex] = problem.copyWith(attempts: updatedAttempts);
           
           notifyListeners(); // UI 업데이트
+          
+          // 3. 임시 파일 삭제 (모든 비디오 파일)
+          // 원본 임시 파일 삭제
+          _deleteFileIfExists(originalVideoPath, '원본 임시');
+          
+          // 크롭된 임시 파일이 있고 원본과 다른 경우 삭제
+          if (isCropped && croppedTempPath != null && croppedTempPath != originalVideoPath) {
+            _deleteFileIfExists(croppedTempPath, '크롭된 임시');
+          }
         }
       }
       
-      // 3. 임시 파일 정리 (선택적)
+      // 4. 적극적인 임시 파일 정리 (성능 개선)
       try {
         await _galleryUsecase.cleanupTemporaryFiles();
       } catch (e) {
@@ -460,25 +484,45 @@ class CameraViewModel extends ChangeNotifier {
       
     } catch (e) {
       print('갤러리 저장 및 정보 업데이트 오류: $e');
+      _updateAttemptProcessingStatus(attemptId, false);
+    }
+  }
+
+  // 파일 존재하면 삭제하는 헬퍼 메서드
+  Future<void> _deleteFileIfExists(String filePath, String fileType) async {
+    try {
+      // 미리보기 중인 파일인지 확인
+      final isProtected = VideoPreviewNotifier.isFileProtected(filePath);
+      if (isProtected) {
+        print('$fileType 파일이 미리보기 중이므로 삭제하지 않음: $filePath');
+        return;
+      }
       
-      // 오류 발생 시에도 Attempt 상태 업데이트 (처리 완료 상태로)
-      final problemIndex = _problems.indexWhere((p) => p.attempts.any((a) => a.id == attemptId));
-      if (problemIndex != -1) {
-        final problem = _problems[problemIndex];
-        final attemptIndex = problem.attempts.indexWhere((a) => a.id == attemptId);
-        
-        if (attemptIndex != -1) {
-          final attempt = problem.attempts[attemptIndex];
-          
-          final updatedAttempt = attempt.copyWith(
-            isProcessing: false, // 처리 완료 (오류 발생해도 처리는 완료된 것으로 표시)
-          );
-          
+      final file = File(filePath);
+      if (await file.exists()) {
+        await file.delete();
+        print('$fileType 파일 삭제 성공: $filePath');
+      } else {
+        print('$fileType 파일이 이미 존재하지 않음: $filePath');
+      }
+    } catch (e) {
+      print('$fileType 파일 삭제 오류: $filePath, $e');
+    }
+  }
+
+  // Attempt 처리 상태만 업데이트하는 간단한 헬퍼 메서드
+  void _updateAttemptProcessingStatus(String attemptId, bool isProcessing) {
+    for (int i = 0; i < _problems.length; i++) {
+      final problem = _problems[i];
+      for (int j = 0; j < problem.attempts.length; j++) {
+        final attempt = problem.attempts[j];
+        if (attempt.id == attemptId) {
+          final updatedAttempt = attempt.copyWith(isProcessing: isProcessing);
           final updatedAttempts = List<Attempt>.from(problem.attempts);
-          updatedAttempts[attemptIndex] = updatedAttempt;
-          _problems[problemIndex] = problem.copyWith(attempts: updatedAttempts);
-          
+          updatedAttempts[j] = updatedAttempt;
+          _problems[i] = problem.copyWith(attempts: updatedAttempts);
           notifyListeners();
+          return;
         }
       }
     }
@@ -800,49 +844,43 @@ class CameraViewModel extends ChangeNotifier {
   }
 
   // >> 새로운 메서드: 크롭 완료된 비디오 경로 업데이트 및 원본 삭제 <<
-  Future<void> _processPendingCroppedVideos() async {
-    List<BoulderProblem> updatedProblems = [];
-    bool changed = false;
-
-    for (final problem in _problems) {
-      List<Attempt> updatedAttempts = [];
-      bool problemChanged = false;
-      for (final attempt in problem.attempts) {
-        if (!attempt.isProcessing && attempt.isCropped && attempt.croppedVideoPath != null && attempt.videoPath != attempt.croppedVideoPath) {
-          // 크롭 완료되었고, 경로가 아직 업데이트되지 않았으며, 크롭된 경로가 유효한 경우
-          final originalPath = attempt.videoPath;
-          final updatedAttempt = attempt.copyWith(
-            videoPath: attempt.croppedVideoPath, // videoPath를 크롭된 경로로 업데이트
-          );
-          updatedAttempts.add(updatedAttempt);
-          problemChanged = true;
-          changed = true;
-          
-          // 원본 파일 삭제 (오류 발생해도 계속 진행)
-          try {
-            final originalFile = File(originalPath);
-            if (await originalFile.exists()) {
-              await originalFile.delete();
-              print('삭제된 원본 파일: $originalPath');
-            }
-          } catch (e) {
-            print('원본 파일 삭제 오류 ($originalPath): $e');
+  Future<void> processPendingCroppedVideos() async {
+    // 모든 문제와 시도를 확인
+    bool updated = false;
+    
+    for (int i = 0; i < _problems.length; i++) {
+      final problem = _problems[i];
+      
+      for (int j = 0; j < problem.attempts.length; j++) {
+        final attempt = problem.attempts[j];
+        
+        // 크롭 완료되고 크롭된 비디오 경로가 있는 경우
+        if (attempt.isCropped && attempt.croppedVideoPath != null) {
+          // 원본 경로가 크롭된 경로와 다른 경우 (아직 업데이트되지 않은 상태)
+          final String originalPath = attempt.videoPath;
+          if (originalPath != attempt.croppedVideoPath) {
+            // 갤러리에 저장된 경로로 업데이트
+            final updatedAttempt = attempt.copyWith(
+              videoPath: attempt.croppedVideoPath, // 갤러리에 저장된 크롭 비디오 경로로 업데이트
+            );
+            
+            final updatedAttempts = List<Attempt>.from(problem.attempts);
+            updatedAttempts[j] = updatedAttempt;
+            _problems[i] = problem.copyWith(attempts: updatedAttempts);
+            updated = true;
+            
+            // 원본 임시 파일 삭제
+            _deleteFileIfExists(originalPath, '크롭 완료 후 원본');
           }
-        } else {
-          updatedAttempts.add(attempt); // 변경 없는 경우 그대로 추가
         }
-      }
-      if (problemChanged) {
-        updatedProblems.add(problem.copyWith(attempts: updatedAttempts));
-      } else {
-        updatedProblems.add(problem);
       }
     }
     
-    if (changed) {
-      _problems.clear();
-      _problems.addAll(updatedProblems);
-      notifyListeners(); // 변경사항 UI 반영
+    // 변경사항이 있으면 UI 업데이트 및 추가 정리
+    if (updated) {
+      notifyListeners();
+      // 임시 파일 정리 실행
+      await _galleryUsecase.cleanupTemporaryFiles();
     }
   }
 } 

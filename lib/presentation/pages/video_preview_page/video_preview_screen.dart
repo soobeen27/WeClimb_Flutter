@@ -5,8 +5,9 @@ import 'dart:async' show TimeoutException;
 import 'package:weclimb_revive/main.dart';
 import 'package:video_player/video_player.dart';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
+import 'package:weclimb_revive/presentation/providers/video_preview_provider.dart';
 
-class VideoPreviewScreen extends StatefulWidget {
+class VideoPreviewScreen extends ConsumerStatefulWidget {
   final String videoPath;
   final Attempt attempt;
 
@@ -17,10 +18,10 @@ class VideoPreviewScreen extends StatefulWidget {
   });
 
   @override
-  State<VideoPreviewScreen> createState() => _VideoPreviewScreenState();
+  ConsumerState<VideoPreviewScreen> createState() => _VideoPreviewScreenState();
 }
 
-class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
+class _VideoPreviewScreenState extends ConsumerState<VideoPreviewScreen> {
   bool _isInitializing = false;
   bool _isInitialized = false;
   VideoPlayerController? _controller;
@@ -28,8 +29,16 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
   @override
   void initState() {
     super.initState();
-    // 위젯 트리 빌드 후에 직접 초기화
+    print('VideoPreviewScreen - initState 호출: ${widget.videoPath}');
+    // Provider에 현재 보고 있는 비디오 정보 등록
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      print('VideoPreviewScreen - PostFrameCallback 호출');
+      ref.read(videoPreviewProvider.notifier).startPreview(
+        widget.videoPath,
+        widget.attempt,
+      );
+      ref.read(videoPreviewProvider.notifier).logCurrentState();
+      // 위젯 트리 빌드 후에 직접 초기화
       _initializeVideoPlayer();
     });
   }
@@ -49,10 +58,15 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
                                      ? widget.attempt.croppedVideoPath! 
                                      : widget.videoPath;
       
+      print('사용할 비디오 경로: $videoPathToUse (원본: ${widget.videoPath})');
+      
       // 파일 존재 여부 확인
       final videoFile = File(videoPathToUse);
       if (!await videoFile.exists()) {
+        print('비디오 파일이 존재하지 않음: $videoPathToUse');
         throw Exception('비디오 파일을 찾을 수 없습니다: $videoPathToUse');
+      } else {
+        print('비디오 파일 확인됨: $videoPathToUse (크기: ${await videoFile.length()} bytes)');
       }
 
       // 직접 컨트롤러 생성 (프로바이더 사용하지 않음)
@@ -69,6 +83,7 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
           _isInitialized = true;
           _isInitializing = false;
         });
+        print('비디오 플레이어 초기화 성공');
       }
     } catch (e) {
       print('비디오 컨트롤러 초기화 실패: $e');
@@ -82,13 +97,34 @@ class _VideoPreviewScreenState extends State<VideoPreviewScreen> {
   }
   
   @override
+  void deactivate() {
+    print('VideoPreviewScreen - deactivate 호출');
+    super.deactivate();
+  }
+  
+  @override
   void dispose() {
+    print('VideoPreviewScreen - dispose 호출');
+    // 비디오 컨트롤러 해제
     if (_controller != null) {
       if (_controller!.value.isPlaying) {
         _controller!.pause();
       }
       _controller!.dispose();
+      print('비디오 컨트롤러 해제 완료');
     }
+    
+    // Provider에 비디오 미리보기 종료 알림 (원본 파일 삭제 등의 정리 작업 실행)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      print('VideoPreviewScreen - dispose 후 PostFrameCallback 호출');
+      if (mounted) {
+        ref.read(videoPreviewProvider.notifier).endPreview();
+        print('비디오 미리보기 종료 처리 완료');
+      } else {
+        print('위젯이 이미 dispose되어 미리보기 종료 처리 불가');
+      }
+    });
+    
     super.dispose();
   }
 

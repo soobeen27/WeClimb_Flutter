@@ -236,8 +236,8 @@ class ProblemListScreen extends ConsumerWidget {
                                                             context,
                                                             MaterialPageRoute(
                                                               builder: (context) => VideoPreviewScreen(
-                                                                videoPath: attempt.videoPath, // 수정된 인덱스로 접근
-                                                                attempt: attempt, // Attempt 객체 전달
+                                                                videoPath: attempt.videoPath,
+                                                                attempt: attempt,
                                                               ),
                                                             ),
                                                           );

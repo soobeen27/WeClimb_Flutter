@@ -369,7 +369,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
 }
 */
 
-class ProblemListBottomSheet extends StatefulWidget {
+class ProblemListBottomSheet extends ConsumerStatefulWidget {
   final List<BoulderProblem> problems;
   final VoidCallback onClose;
   final ClimbingGym selectedGym;
@@ -384,10 +384,10 @@ class ProblemListBottomSheet extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  State<ProblemListBottomSheet> createState() => _ProblemListBottomSheetState();
+  ConsumerState<ProblemListBottomSheet> createState() => _ProblemListBottomSheetState();
 }
 
-class _ProblemListBottomSheetState extends State<ProblemListBottomSheet> {
+class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet> {
   BoulderProblem? selectedProblem;
 
   @override
