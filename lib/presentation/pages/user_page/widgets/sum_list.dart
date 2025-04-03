@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
-import 'package:weclimbRevive/presentation/pages/user_page/widgets/year_month_picker_button.dart';
-import 'package:weclimbRevive/presentation/pages/user_page/widgets/sum_list_item.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/widgets/year_month_picker_button.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list_item.dart';
 
 class SumList extends StatefulWidget {
   SumList({super.key, required this.boulderProblems})
@@ -21,7 +21,7 @@ class _SumListState extends State<SumList> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: double.infinity,
       child: Padding(

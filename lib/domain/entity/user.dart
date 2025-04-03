@@ -1,4 +1,4 @@
-import 'package:weclimbRevive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 class User {
   final bool marketingAggrement;

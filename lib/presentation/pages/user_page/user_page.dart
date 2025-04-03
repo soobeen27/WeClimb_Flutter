@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/user_profile.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/widgets/record_list.dart';
 import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
 import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list.dart';
@@ -38,6 +39,7 @@ class UserPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 UserProfile(user: user),
+                Divider(color: Colors.grey[200]),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: SegmentedButton<int>(
@@ -89,6 +91,7 @@ class UserPage extends ConsumerWidget {
                     ),
                   ),
                 ),
+                Divider(color: Colors.grey[200]),
                 Expanded(
                   child: IndexedStack(
                     index: ref.watch(selectedSegmentProvider),
@@ -98,8 +101,18 @@ class UserPage extends ConsumerWidget {
                           boulderProblems: user.recordedProblems ?? [],
                         ),
                       ),
-                      Center(child: Text('기록 페이지')),
-                      Center(child: Text('패스 페이지')),
+                      Center(
+                        child: RecordList(
+                          boulderProblems: user.recordedProblems ?? [],
+                          pass: false,
+                        ),
+                      ),
+                      Center(
+                        child: RecordList(
+                          boulderProblems: user.recordedProblems ?? [],
+                          pass: true,
+                        ),
+                      ),
                     ],
                   ),
                 ),

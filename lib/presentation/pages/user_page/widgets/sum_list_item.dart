@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'grade_item.dart';
+import 'gym_button_widget.dart';
 
 class SumListItem extends StatelessWidget {
   const SumListItem({
@@ -15,39 +16,13 @@ class SumListItem extends StatelessWidget {
   final int completeCount;
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       height: 146,
       width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () {
-              // TODO: Navigate to home gym page
-              print(gymName);
-            },
-            child: IntrinsicWidth(
-              child: Container(
-                height: 26,
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(width: 9),
-                    Icon(Icons.location_on, color: Colors.grey, size: 12),
-                    SizedBox(width: 4),
-                    Text(
-                      gymName,
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
-                    ),
-                    SizedBox(width: 9),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          GymButtonWidget(gymName: gymName),
           const SizedBox(height: 8),
           Container(
             width: double.infinity,

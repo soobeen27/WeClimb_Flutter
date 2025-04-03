@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:weclimb_revive/domain/entity/user.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/widgets/gym_button_widget.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -10,7 +11,7 @@ class UserProfile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -74,39 +75,7 @@ class UserProfile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  GestureDetector(
-                    onTap: () {
-                      // TODO: Navigate to home gym page
-                    },
-                    child: IntrinsicWidth(
-                      child: Container(
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            SizedBox(width: 9),
-                            Icon(
-                              Icons.location_on,
-                              color: Colors.grey,
-                              size: 12,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              user.homeGym ?? '',
-                              style: TextStyle(
-                                color: Colors.grey,
-                                fontSize: 12,
-                              ),
-                            ),
-                            SizedBox(width: 9),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  GymButtonWidget(gymName: user.homeGym ?? ''),
                 ],
               ),
             ),
