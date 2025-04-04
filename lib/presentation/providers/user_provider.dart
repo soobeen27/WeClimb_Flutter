@@ -27,7 +27,7 @@ class _UserNotifier extends AsyncNotifier<User> {
           tryTimes: 3,
           finish: true,
           satisfaction: 4,
-          date: DateTime(2025, 3, 1, 14, 30),
+          date: DateTime(2025, 4, 1, 14, 30),
         ),
         BoulderProblem(
           uid: 'bp002',

@@ -8,6 +8,7 @@ import 'package:weclimb_revive/presentation/pages/user_page/widgets/record_list.
 import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
 import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/user_viewmodel.dart';
 
 final selectedSegmentProvider = StateProvider<int>((ref) => 0);
 
@@ -17,12 +18,13 @@ class UserPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(userProvider);
+    final vm = ref.watch(userViewModelProvider);
 
-    return userAsync.when(
+    return vm.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stack) => Center(child: Text('Error: $error')),
       data:
-          (user) => Scaffold(
+          (userState) => Scaffold(
             appBar: AppBar(
               backgroundColor: Colors.transparent,
               elevation: 0,
@@ -38,7 +40,7 @@ class UserPage extends ConsumerWidget {
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                UserProfile(user: user),
+                UserProfile(user: userState.user!),
                 Divider(color: Colors.grey[200]),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -98,18 +100,25 @@ class UserPage extends ConsumerWidget {
                     children: [
                       Center(
                         child: SumList(
-                          boulderProblems: user.recordedProblems ?? [],
+                          sumProblems: userState.sumProblems,
+                          selectedDate: (date) {
+                            ref
+                                .read(userViewModelProvider.notifier)
+                                .updateSumProblems(date);
+                          },
                         ),
                       ),
                       Center(
                         child: RecordList(
-                          boulderProblems: user.recordedProblems ?? [],
+                          boulderProblems:
+                              userState.user?.recordedProblems ?? [],
                           pass: false,
                         ),
                       ),
                       Center(
                         child: RecordList(
-                          boulderProblems: user.recordedProblems ?? [],
+                          boulderProblems:
+                              userState.user?.recordedProblems ?? [],
                           pass: true,
                         ),
                       ),

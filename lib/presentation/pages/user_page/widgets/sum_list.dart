@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/year_month_picker_button.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list_item.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/widgets/empty_record.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/model/sum_problem.dart';
 
-class SumList extends StatefulWidget {
-  SumList({super.key, required this.boulderProblems})
-    : initialDate = DateTime.now();
+final selectedDateProvider = StateProvider<DateTime>((ref) => DateTime.now());
 
-  final DateTime initialDate;
-  final List<BoulderProblem> boulderProblems;
+class SumList extends ConsumerWidget {
+  const SumList({
+    super.key,
+    required this.sumProblems,
+    required this.selectedDate,
+  });
+
+  final List<SumProblem> sumProblems;
+  final Function(DateTime) selectedDate;
 
   @override
-  State<SumList> createState() => _SumListState();
-}
-
-class _SumListState extends State<SumList> {
-  int? selectedYear;
-  int? selectedMonth;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
       width: double.infinity,
       height: double.infinity,
@@ -30,12 +30,10 @@ class _SumListState extends State<SumList> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             YearMonthPickerButton(
-              initialDate: widget.initialDate,
+              initialDate: ref.watch(selectedDateProvider),
               onChanged: (date) {
-                setState(() {
-                  selectedYear = date.year;
-                  selectedMonth = date.month;
-                });
+                ref.read(selectedDateProvider.notifier).state = date;
+                selectedDate(date);
               },
             ),
             const SizedBox(height: 16),
@@ -45,20 +43,19 @@ class _SumListState extends State<SumList> {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: ListView.builder(
-                itemCount: widget.boulderProblems.length,
-                itemBuilder: (context, index) {
-                  // return ListTile(
-                  //   title: Text(widget.boulderProblems[index].gymName),
-                  //   subtitle: Text(widget.boulderProblems[index].grade),
-                  // );
-                  return SumListItem(
-                    gymName: widget.boulderProblems[index].gymName,
-                    visitCount: 8,
-                    completeCount: 1,
-                  );
-                },
-              ),
+              child:
+                  sumProblems.isEmpty
+                      ? Center(child: EmptyRecord(type: EmptyRecordType.sum))
+                      : ListView.builder(
+                        itemCount: sumProblems.length,
+                        itemBuilder: (context, index) {
+                          return SumListItem(
+                            gymName: sumProblems[index].gymName,
+                            visitCount: sumProblems[index].visit,
+                            completeCount: sumProblems[index].done,
+                          );
+                        },
+                      ),
             ),
           ],
         ),
