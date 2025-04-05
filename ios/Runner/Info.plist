@@ -27,8 +27,9 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.740473352055-2qrd48ok62io1r3ud2verj8j6ep3a46o</string>
+				<string>com.googleusercontent.apps.740473352055-5jj7a7opdsfjj4mli1l7f1krmjp1dcri</string>
 				<string>kakao2086780fb78f617b20649b7115466aff</string>
+				<string>com.iosclimber.WeClimbRevive</string>
 			</array>
 		</dict>
 	</array>

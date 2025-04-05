@@ -17,6 +17,7 @@ import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart
 import 'package:weclimb_revive/presentation/pages/user_sum_gym_page/user_sum_gym_page.dart';
 import 'package:weclimb_revive/presentation/pages/daily_record_page/daily_record_page.dart';
 import 'package:weclimb_revive/presentation/pages/gym_detail_page/gym_detail_page.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 List<CameraDescription>? cameras;
 void main() async {
@@ -78,6 +79,9 @@ class MyApp extends StatelessWidget {
         '/search': (context) => const GymSearchPage(searchType: GymSearchType.search),
         '/user': (context) => const UserPage(),
         '/camera': (context) => const CameraPage(),
+        '/userinfoinput': (context) => const UserInfoInputPage(),
+        '/privacypolicy': (context) => PrivacyPolicyPage(),
+        // '/signupcompletepage': (context) => SignupCompletePage()
         '/gym_favourite': (context) => const GymSearchPage(searchType: GymSearchType.favourite),
         '/gym_home': (context) => const GymSearchPage(searchType: GymSearchType.homeGym),
         '/gym_detail': (context) => const GymDetailPage(),

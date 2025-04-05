@@ -41,10 +41,13 @@ class _PrivacyPolicyPageState extends State<PrivacyPolicyPage> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.asset(
-                  'assets/images/logo_icon.png',
-                  width: 45,
-                  height: 48,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Image.asset(
+                    'assets/images/appIcon.png',
+                    width: 60,
+                    height: 60,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 const Text(
