@@ -27,6 +27,9 @@ abstract class GalleryUsecase {
   
   /// 갤러리에서 비디오 삭제
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete);
+  
+  /// 갤러리에서 최신 비디오 파일 가져오기
+  Future<Map<String, String?>?> getLatestVideoFromGallery();
 }
 
 class GalleryUsecaseImpl implements GalleryUsecase {
@@ -75,5 +78,10 @@ class GalleryUsecaseImpl implements GalleryUsecase {
   @override
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete) {
     return _galleryRepository.deleteVideosFromGallery(attemptsToDelete);
+  }
+  
+  @override
+  Future<Map<String, String?>?> getLatestVideoFromGallery() {
+    return _galleryRepository.getLatestVideoFromGallery();
   }
 } 

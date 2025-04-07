@@ -51,4 +51,9 @@ class GalleryRepositoryImpl implements GalleryRepository {
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete) {
     return _galleryDataSource.deleteVideosFromGallery(attemptsToDelete);
   }
+
+  @override
+  Future<Map<String, String?>?> getLatestVideoFromGallery() {
+    return _galleryDataSource.getLatestVideoFromGallery();
+  }
 } 

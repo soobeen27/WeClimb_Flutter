@@ -27,4 +27,7 @@ abstract class GalleryRepository {
   
   /// 갤러리에서 비디오 삭제
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete);
+  
+  /// 갤러리에서 최신 비디오 파일 가져오기
+  Future<Map<String, String?>?> getLatestVideoFromGallery();
 } 

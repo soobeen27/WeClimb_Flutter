@@ -13,7 +13,7 @@ import 'package:weclimb_revive/presentation/providers/video_preview_provider.dar
 class GalleryDataSourceImpl implements GalleryDataSource {
   // 썸네일 캐시 - 메모리 최적화 (LRU 캐시 구현)
   final Map<String, Uint8List> _thumbnailCache = {};
-  final int _maxCacheSize = 10; // 최대 10개 썸네일로 제한 (20→10)
+  final int _maxCacheSize = 50; // 최대 50개 썸네일로 제한 (10→50)
   final List<String> _cacheOrder = []; // LRU 구현을 위한 접근 순서 추적
   // 메모리 제한 (20MB로 제한)
   final int _maxMemoryCacheSize = 20 * 1024 * 1024; // 20MB
@@ -466,6 +466,73 @@ class GalleryDataSourceImpl implements GalleryDataSource {
     } catch (e) {
       print('비디오 삭제 중 오류 발생: $e');
       return false;
+    }
+  }
+
+  @override
+  Future<Map<String, String?>?> getLatestVideoFromGallery() async {
+    try {
+      final hasPermission = await requestGalleryPermission();
+      if (!hasPermission) {
+        print('갤러리 권한 없음');
+        return null;
+      }
+      
+      // 갤러리 앨범 가져오기
+      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+        type: RequestType.video,
+        hasAll: true,
+        onlyAll: true,
+      );
+      
+      if (albums.isEmpty) {
+        print('갤러리 앨범을 찾을 수 없음');
+        return null;
+      }
+      
+      // 첫 번째 앨범에서 최근 비디오 가져오기 (가장 최근 순)
+      final recentAlbum = albums.first;
+      final List<AssetEntity> videos = await recentAlbum.getAssetListRange(
+        start: 0,
+        end: 5, // 최근 5개 비디오를 검색하여 유효성 확인 (iOS에서는 첫 번째가 바로 안 보일 수 있음)
+      );
+      
+      if (videos.isEmpty) {
+        print('최근 비디오를 찾을 수 없음');
+        return null;
+      }
+      
+      // 최대 5개까지 검색한 비디오 중 가장 첫번째로 유효한 비디오 사용
+      for (final video in videos) {
+        try {
+          final file = await video.file;
+          if (file != null && await file.exists()) {
+            final fileSize = await file.length();
+            
+            // 파일 크기가 너무 작으면 스킵 (손상된 파일일 수 있음)
+            if (fileSize < 1024) { // 1KB 미만은 스킵
+              print('파일 크기가 너무 작음 (${fileSize}B), 스킵: ${file.path}');
+              continue;
+            }
+            
+            print('갤러리에서 최신 비디오 가져옴: ${file.path}, 아이디: ${video.id}, 크기: ${fileSize ~/ 1024}KB');
+            return {
+              'path': file.path,
+              'assetId': video.id,
+            };
+          }
+        } catch (e) {
+          print('비디오 파일 확인 중 오류, 다음 파일 시도: $e');
+          continue;
+        }
+      }
+      
+      print('유효한 최신 비디오를 찾을 수 없음');
+      return null;
+      
+    } catch (e) {
+      print('갤러리에서 최신 비디오 가져오기 실패: $e');
+      return null;
     }
   }
 } 

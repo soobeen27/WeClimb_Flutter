@@ -62,7 +62,13 @@ class VideoPreviewNotifier extends StateNotifier<VideoPreviewState> {
   Future<void> endPreview() async {
     final currentState = state;
     
-    // 전역 보호 목록에서 제거
+    // 현재 상태 로깅
+    print('미리보기 종료 처리 시작');
+    print('활성화 상태: ${currentState.isPreviewActive}');
+    print('현재 파일 경로: ${currentState.activeVideoPath}');
+    print('현재 보호 파일 목록: $_activeVideoPaths');
+    
+    // 전역 보호 목록에서 먼저 현재 파일 제거
     if (currentState.activeVideoPath != null) {
       _activeVideoPaths.remove(currentState.activeVideoPath);
     }
@@ -89,14 +95,22 @@ class VideoPreviewNotifier extends StateNotifier<VideoPreviewState> {
           attempt.croppedVideoPath != null && 
           attempt.croppedVideoPath != originalVideoPath) {
         
-        // 원본 파일 삭제
         try {
+          // 원본 파일이 존재하는지 다시 한번 확인
           final originalFile = File(originalVideoPath);
-          if (await originalFile.exists()) {
+          
+          // 갤러리에 저장된 파일이 있는지 확인 (크롭된 파일 또는 원본)
+          final hasGalleryFile = attempt.croppedVideoPath != null && 
+                               File(attempt.croppedVideoPath!).existsSync();
+          
+          // 갤러리 파일이 있고 원본 파일도 존재하는 경우만 삭제
+          if (hasGalleryFile && await originalFile.exists()) {
             await originalFile.delete();
-            print('미리보기 종료 후 원본 파일 삭제: $originalVideoPath');
-          } else {
+            print('미리보기 종료 후 원본 파일 삭제 성공: $originalVideoPath');
+          } else if (!await originalFile.exists()) {
             print('원본 파일이 이미 존재하지 않음: $originalVideoPath');
+          } else {
+            print('안전을 위해 원본 파일 유지: $originalVideoPath (갤러리 파일 없음)');
           }
         } catch (e) {
           print('원본 파일 삭제 오류: $originalVideoPath, $e');
