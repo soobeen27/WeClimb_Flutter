@@ -9,11 +9,13 @@ class SumListItem extends StatelessWidget {
     required this.gymName,
     required this.visitCount,
     required this.completeCount,
+    required this.gradeItems,
   });
 
   final String gymName;
   final int visitCount;
   final int completeCount;
+  final List<GradeItem> gradeItems;
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -63,6 +65,7 @@ class SumListItem extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
                         width: 40,
@@ -71,7 +74,10 @@ class SumListItem extends StatelessWidget {
                           style: TextStyle(color: Colors.grey, fontSize: 12),
                         ),
                       ),
-                      Expanded(child: GradeItem(count: 1, difficulty: '빨')),
+                      ...gradeItems.map(
+                        (e) =>
+                            GradeItem(count: e.count, difficulty: e.difficulty),
+                      ),
                     ],
                   ),
                 ],

@@ -20,6 +20,7 @@ class GradeItem extends StatelessWidget {
         ),
         SizedBox(width: 4),
         Text(count.toString(), style: TextStyle(fontSize: 12)),
+        SizedBox(width: 8),
       ],
     );
   }

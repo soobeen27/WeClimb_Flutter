@@ -3,7 +3,7 @@ import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class _UserNotifier extends AsyncNotifier<User> {
+class _UserNotifier extends AutoDisposeAsyncNotifier<User> {
   @override
   Future<User> build() async {
     return User(
@@ -21,7 +21,7 @@ class _UserNotifier extends AsyncNotifier<User> {
       recordedProblems: [
         BoulderProblem(
           uid: 'bp001',
-          gymName: '더클라임 홍대',
+          gymName: '더클라임 B 홍대점',
           grade: '빨',
           hold: 'Red',
           tryTimes: 3,
@@ -30,8 +30,48 @@ class _UserNotifier extends AsyncNotifier<User> {
           date: DateTime(2025, 4, 1, 14, 30),
         ),
         BoulderProblem(
+          uid: 'bp001',
+          gymName: '더클라임 B 홍대점',
+          grade: '빨',
+          hold: 'Red',
+          tryTimes: 3,
+          finish: true,
+          satisfaction: 4,
+          date: DateTime(2025, 4, 2, 14, 30),
+        ),
+        BoulderProblem(
+          uid: 'bp001',
+          gymName: '더클라임 B 홍대점',
+          grade: '빨',
+          hold: 'Red',
+          tryTimes: 3,
+          finish: false,
+          satisfaction: 4,
+          date: DateTime(2025, 4, 1, 14, 30),
+        ),
+        BoulderProblem(
+          uid: 'bp001',
+          gymName: '더클라임 B 홍대점',
+          grade: '흰',
+          hold: 'Red',
+          tryTimes: 3,
+          finish: true,
+          satisfaction: 4,
+          date: DateTime(2025, 4, 1, 14, 30),
+        ),
+        BoulderProblem(
+          uid: 'bp001',
+          gymName: '더클라임 B 홍대점',
+          grade: '흰',
+          hold: 'Red',
+          tryTimes: 3,
+          finish: true,
+          satisfaction: 4,
+          date: DateTime(2025, 4, 1, 14, 30),
+        ),
+        BoulderProblem(
           uid: 'bp002',
-          gymName: '더클라임 홍대',
+          gymName: '더클라임 B 홍대점',
           grade: '흰',
           hold: 'Blue',
           tryTimes: 5,
@@ -41,17 +81,17 @@ class _UserNotifier extends AsyncNotifier<User> {
         ),
         BoulderProblem(
           uid: 'bp003',
-          gymName: '클라이밍파크 성수',
+          gymName: '락스타클라이밍',
           grade: '빨',
           hold: 'Green',
           tryTimes: 1,
           finish: true,
           satisfaction: 5,
-          date: DateTime(2025, 2, 27, 10, 0),
+          date: DateTime(2025, 4, 1, 10, 0),
         ),
         BoulderProblem(
           uid: 'bp004',
-          gymName: '더클라임 홍대',
+          gymName: '더클라임 B 홍대점',
           grade: '흰',
           hold: 'Yellow',
           tryTimes: 2,
@@ -61,7 +101,7 @@ class _UserNotifier extends AsyncNotifier<User> {
         ),
         BoulderProblem(
           uid: 'bp005',
-          gymName: '클라이밍파크 성수',
+          gymName: '락스타클라이밍',
           grade: '빨',
           hold: 'Purple',
           tryTimes: 6,
@@ -74,6 +114,6 @@ class _UserNotifier extends AsyncNotifier<User> {
   }
 }
 
-final userProvider = AsyncNotifierProvider<_UserNotifier, User>(
+final userProvider = AutoDisposeAsyncNotifierProvider<_UserNotifier, User>(
   _UserNotifier.new,
 );

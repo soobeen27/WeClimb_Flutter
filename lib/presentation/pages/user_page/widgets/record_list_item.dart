@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/gym_button_widget.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/grade_item.dart';
 
@@ -9,10 +10,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 class RecordListItem extends StatelessWidget {
   const RecordListItem({
     super.key,
-    required this.boulderProblem,
+    required this.recordProblem,
     required this.pass,
   });
-  final BoulderProblem boulderProblem;
+  final RecordProblem recordProblem;
   final bool pass;
 
   @override
@@ -40,7 +41,7 @@ class RecordListItem extends StatelessWidget {
                     bottom: 12,
                   ),
                   child: Text(
-                    "${boulderProblem.date.year}.${boulderProblem.date.month}.${boulderProblem.date.day}",
+                    "${recordProblem.date!.year}.${recordProblem.date!.month}.${recordProblem.date!.day}",
                     style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                   ),
                 ),
@@ -53,7 +54,7 @@ class RecordListItem extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          GymButtonWidget(gymName: boulderProblem.gymName),
+                          GymButtonWidget(gymName: recordProblem.gymName),
                           SizedBox(height: 8),
                           Row(
                             children: [
@@ -66,7 +67,7 @@ class RecordListItem extends StatelessWidget {
                               ),
                               SizedBox(width: 4),
                               Text(
-                                "${boulderProblem.tryTimes}회",
+                                "${recordProblem.tryTimes}회",
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey[900],
@@ -84,7 +85,7 @@ class RecordListItem extends StatelessWidget {
                               if (!pass) SizedBox(width: 4),
                               if (!pass)
                                 Text(
-                                  "${boulderProblem.tryTimes}회",
+                                  "${recordProblem.done}회",
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Colors.grey[900],
@@ -94,7 +95,24 @@ class RecordListItem extends StatelessWidget {
                           ),
                           SizedBox(height: 8),
                           Row(
-                            children: [GradeItem(count: 12, difficulty: '빨')],
+                            children: [
+                              Text(
+                                "시도",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[500],
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              ...recordProblem.gradeItems
+                                  .map(
+                                    (e) => GradeItem(
+                                      count: e.count,
+                                      difficulty: e.difficulty,
+                                    ),
+                                  )
+                                  .toList(),
+                            ],
                           ),
                         ],
                       ),
@@ -104,11 +122,11 @@ class RecordListItem extends StatelessWidget {
                       width: 60,
                       height: 60,
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey, width: 1),
+                        // border: Border.all(color: Colors.grey, width: 1),
                         borderRadius: BorderRadius.circular(6),
                         image: DecorationImage(
                           image: CachedNetworkImageProvider(
-                            'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fkclimb_gyeonggi_report_climbing.jpeg?alt=media&token=9d147dbc-646d-4cda-8d43-cc58ff9bcb3a',
+                            recordProblem.gymProfileUrl,
                           ),
                           fit: BoxFit.cover,
                         ),

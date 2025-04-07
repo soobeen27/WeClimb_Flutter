@@ -1,15 +1,16 @@
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/domain/entity/user.dart';
-import 'package:weclimb_revive/presentation/pages/user_page/model/sum_problem.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list_item.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/grade_item.dart';
+import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 
 class UserState {
-  final List<SumProblem> sumProblems;
-  final List<BoulderProblem> recordProblems;
-  final List<BoulderProblem> passProblems;
+  final List<RecordProblem> sumProblems;
+  final List<RecordProblem> recordProblems;
+  final List<RecordProblem> passProblems;
   final User? user;
 
   UserState({
@@ -20,9 +21,9 @@ class UserState {
   });
 
   UserState copyWith({
-    List<SumProblem>? sumProblems,
-    List<BoulderProblem>? recordProblems,
-    List<BoulderProblem>? passProblems,
+    List<RecordProblem>? sumProblems,
+    List<RecordProblem>? recordProblems,
+    List<RecordProblem>? passProblems,
     User? user,
   }) {
     return UserState(
@@ -40,7 +41,6 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
   @override
   Future<UserState> build() async {
     final userData = await ref.read(userProvider.future);
-    print(userData);
     final initialState = UserState(
       sumProblems: [],
       recordProblems: [],
@@ -48,7 +48,8 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
       user: userData,
     );
 
-    // 초기 상태 설정 후 바로 sumProblems 업데이트
+    state = AsyncData(initialState);
+
     final problems = userData.recordedProblems ?? [];
     final now = DateTime.now();
     final dateProblems =
@@ -56,17 +57,29 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
             .where(
               (problem) =>
                   problem.date.year == now.year &&
-                  problem.date.month == now.month,
+                  problem.date.month == now.month &&
+                  problem.finish == true,
             )
             .toList();
 
-    final groupedByGym = _groupProblemsByGym(dateProblems);
-    final sumProblems = _createSumProblems(groupedByGym);
+    final finishedProblems =
+        problems.where((problem) => problem.finish).toList();
+    final unfinishedProblems =
+        problems.where((problem) => !problem.finish).toList();
 
-    return initialState.copyWith(sumProblems: sumProblems);
+    final groupedByGym = _groupProblemsByGym(dateProblems);
+    final sumProblems = await _createSumProblems(groupedByGym);
+    final recordProblems = await _createRecordProblems(finishedProblems);
+    final passProblems = await _createRecordProblems(unfinishedProblems);
+
+    return initialState.copyWith(
+      sumProblems: sumProblems,
+      recordProblems: recordProblems,
+      passProblems: passProblems,
+    );
   }
 
-  void updateSumProblems(DateTime selectedDate) {
+  void updateSumProblems(DateTime selectedDate) async {
     if (state.value == null || state.value?.user == null) return;
 
     final problems = state.value!.user!.recordedProblems ?? [];
@@ -80,9 +93,8 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
             .toList();
 
     final groupedByGym = _groupProblemsByGym(dateProblems);
-    final sumProblems = _createSumProblems(groupedByGym);
-
-    print(sumProblems);
+    final sumProblems = await _createSumProblems(groupedByGym);
+    sumProblems.removeWhere((result) => result.gradeItems.isEmpty);
     state = AsyncData(state.value!.copyWith(sumProblems: sumProblems));
   }
 
@@ -99,23 +111,30 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
     return grouped;
   }
 
-  List<SumProblem> _createSumProblems(
+  Future<List<RecordProblem>> _createSumProblems(
     Map<String, List<BoulderProblem>> groupedProblems,
-  ) {
-    return groupedProblems.entries.map((entry) {
+  ) async {
+    final results = <RecordProblem>[];
+    for (var entry in groupedProblems.entries) {
       final gymName = entry.key;
       final problems = entry.value;
+      final gymProfileUrl = await _getGymProfileUrl(gymName);
 
-      return SumProblem(
-        gymName: gymName,
-        visit: _calculateVisitCount(problems),
-        done: _calculateCompleteCount(problems),
-        gradeItems:
-            _createGradeItems(problems).entries
-                .map((e) => GradeItem(difficulty: e.key, count: e.value))
-                .toList(),
+      results.add(
+        RecordProblem(
+          gymName: gymName,
+          visit: _calculateVisitCount(problems),
+          tryTimes: 0,
+          done: _calculateCompleteCount(problems),
+          date: null,
+          gradeItems: _createGradeItems(problems),
+          boulderProblems: problems,
+          gymProfileUrl: gymProfileUrl,
+        ),
       );
-    }).toList();
+    }
+    results.removeWhere((result) => result.gradeItems.isEmpty);
+    return results;
   }
 
   int _calculateVisitCount(List<BoulderProblem> problems) {
@@ -129,12 +148,75 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
     return problems.where((p) => p.finish).length;
   }
 
-  Map<String, int> _createGradeItems(List<BoulderProblem> problems) {
+  int _calculateTryTimes(List<BoulderProblem> problems) {
+    var tryTimes = 0;
+    problems.where((p) => p.tryTimes > 0).forEach((p) {
+      tryTimes += p.tryTimes;
+    });
+    return tryTimes;
+  }
+
+  List<GradeItem> _createGradeItems(List<BoulderProblem> problems) {
     final gradeCount = <String, int>{};
     for (var problem in problems) {
       gradeCount[problem.grade] = (gradeCount[problem.grade] ?? 0) + 1;
     }
-    return gradeCount;
+    return gradeCount.entries
+        .map((e) => GradeItem(difficulty: e.key, count: e.value))
+        .toList();
+  }
+
+  Future<List<RecordProblem>> _createRecordProblems(
+    List<BoulderProblem> problems,
+  ) async {
+    final groupedByDate = <DateTime, Map<String, List<BoulderProblem>>>{};
+
+    for (var problem in problems) {
+      final date = DateTime(
+        problem.date.year,
+        problem.date.month,
+        problem.date.day,
+      );
+
+      groupedByDate.putIfAbsent(date, () => {});
+      groupedByDate[date]!.putIfAbsent(problem.gymName, () => []);
+      groupedByDate[date]![problem.gymName]!.add(problem);
+    }
+
+    final results = <RecordProblem>[];
+
+    for (var dateEntry in groupedByDate.entries) {
+      final date = dateEntry.key;
+      final gymMap = dateEntry.value;
+
+      for (var gymEntry in gymMap.entries) {
+        final gymName = gymEntry.key;
+        final problems = gymEntry.value;
+        final gymProfileUrl = await _getGymProfileUrl(gymName);
+
+        results.add(
+          RecordProblem(
+            gymName: gymName,
+            visit: 0,
+            tryTimes: _calculateTryTimes(problems),
+            done: _calculateCompleteCount(problems),
+            date: date,
+            gradeItems: _createGradeItems(problems),
+            gymProfileUrl: gymProfileUrl,
+            boulderProblems: problems,
+          ),
+        );
+      }
+    }
+
+    results.sort((a, b) => b.date!.compareTo(a.date!));
+    results.removeWhere((result) => result.gradeItems.isEmpty);
+    return results;
+  }
+
+  Future<String> _getGymProfileUrl(String gymName) async {
+    final gyms = await ref.read(gymsProvider.future);
+    return gyms.firstWhere((gym) => gym.name == gymName).profileImageUrl ?? "";
   }
 }
 

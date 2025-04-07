@@ -12,7 +12,7 @@ import 'package:weclimb_revive/presentation/pages/user_page/user_viewmodel.dart'
 
 final selectedSegmentProvider = StateProvider<int>((ref) => 0);
 
-class UserPage extends ConsumerWidget {
+class UserPage extends ConsumerWidget with RouteAware {
   const UserPage({super.key});
 
   @override
@@ -41,7 +41,6 @@ class UserPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 UserProfile(user: userState.user!),
-                Divider(color: Colors.grey[200]),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: SegmentedButton<int>(
@@ -110,15 +109,13 @@ class UserPage extends ConsumerWidget {
                       ),
                       Center(
                         child: RecordList(
-                          boulderProblems:
-                              userState.user?.recordedProblems ?? [],
+                          recordProblems: userState.recordProblems,
                           pass: false,
                         ),
                       ),
                       Center(
                         child: RecordList(
-                          boulderProblems:
-                              userState.user?.recordedProblems ?? [],
+                          recordProblems: userState.passProblems,
                           pass: true,
                         ),
                       ),

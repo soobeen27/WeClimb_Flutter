@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/year_month_picker_button.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list_item.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/empty_record.dart';
-import 'package:weclimb_revive/presentation/pages/user_page/model/sum_problem.dart';
+import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 
 final selectedDateProvider = StateProvider<DateTime>((ref) => DateTime.now());
 
@@ -16,7 +16,7 @@ class SumList extends ConsumerWidget {
     required this.selectedDate,
   });
 
-  final List<SumProblem> sumProblems;
+  final List<RecordProblem> sumProblems;
   final Function(DateTime) selectedDate;
 
   @override
@@ -51,8 +51,9 @@ class SumList extends ConsumerWidget {
                         itemBuilder: (context, index) {
                           return SumListItem(
                             gymName: sumProblems[index].gymName,
-                            visitCount: sumProblems[index].visit,
-                            completeCount: sumProblems[index].done,
+                            visitCount: sumProblems[index].visit ?? 0,
+                            completeCount: sumProblems[index].done ?? 0,
+                            gradeItems: sumProblems[index].gradeItems,
                           );
                         },
                       ),
