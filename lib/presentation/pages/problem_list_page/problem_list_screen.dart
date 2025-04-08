@@ -17,6 +17,7 @@ import 'package:intl/intl.dart';
 import 'dart:io';
 import 'package:flutter_svg/flutter_svg.dart';
 
+// 항상 false(체크 해제) 상태로 시작하도록 설정
 final saveOnlyCompletedVideosProvider = StateProvider<bool>((ref) => false);
 
 class ProblemListScreen extends ConsumerWidget {
@@ -37,7 +38,13 @@ class ProblemListScreen extends ConsumerWidget {
     final selectedGym = viewModel.selectedGym;
 
     return WillPopScope(
-      onWillPop: () async => false,
+      onWillPop: () async {
+        if (navigateToHomeAfterComplete) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          return false;
+        }
+        return true; // 일반 뒤로가기 동작 허용
+      },
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -223,51 +230,60 @@ class ProblemListScreen extends ConsumerWidget {
                                               children: [
                                                 ...List.generate(
                                                   problem.tryTimes,
-                                                  (index) => Padding(
-                                                    padding: const EdgeInsets.only(left: 8),
-                                                    child: GestureDetector(
-                                                      onTap: () {
-                                                        Navigator.push(
-                                                          context,
-                                                          MaterialPageRoute(
-                                                            builder: (context) => VideoPreviewScreen(
-                                                              videoPath: problem.attempts[index].videoPath,
+                                                  (index) {
+                                                    // 리스트의 끝에서부터 인덱스를 계산하여 최신 시도부터 접근
+                                                    final attemptIndex = problem.tryTimes - 1 - index;
+                                                    final attempt = problem.attempts[attemptIndex];
+                                                    return Padding(
+                                                      padding: const EdgeInsets.only(left: 8),
+                                                      child: GestureDetector(
+                                                        onTap: () {
+                                                          Navigator.push(
+                                                            context,
+                                                            MaterialPageRoute(
+                                                              builder: (context) => VideoPreviewScreen(
+                                                                attempt: attempt,
+                                                              ),
                                                             ),
+                                                          );
+                                                        },
+                                                        child: Container(
+                                                          width: 48,
+                                                          height: 48,
+                                                          decoration: BoxDecoration(
+                                                            borderRadius: BorderRadius.circular(8),
+                                                            image: attempt.thumbnailPath != null // 수정된 인덱스로 접근
+                                                                ? DecorationImage(
+                                                                    image: FileImage(File(attempt.thumbnailPath!)),
+                                                                    fit: BoxFit.cover,
+                                                                  )
+                                                                : null,
+                                                            color: Colors.grey[300], // 썸네일 없을 때 배경색
                                                           ),
-                                                        );
-                                                      },
-                                                      child: Container(
-                                                        width: 48,
-                                                        height: 48,
-                                                        decoration: BoxDecoration(
-                                                          borderRadius: BorderRadius.circular(8),
-                                                          image: DecorationImage(
-                                                            image: problem.attempts[index].thumbnailPath != null
-                                                                ? FileImage(File(problem.attempts[index].thumbnailPath!))
-                                                                : FileImage(File(problem.attempts[index].videoPath)),
-                                                            fit: BoxFit.cover,
-                                                          ),
-                                                        ),
-                                                        child: Center(
-                                                          child: Text(
-                                                            '${problem.tryTimes - index}',
-                                                            style: const TextStyle(
-                                                              color: Colors.white,
-                                                              fontSize: 16,
-                                                              fontWeight: FontWeight.bold,
-                                                              shadows: [
-                                                                Shadow(
-                                                                  offset: Offset(0, 1),
-                                                                  blurRadius: 3.0,
-                                                                  color: Color.fromARGB(255, 0, 0, 0),
-                                                                ),
-                                                              ],
-                                                            ),
+                                                          child: Center(
+                                                            child: attempt.thumbnailPath == null // 수정된 인덱스로 접근
+                                                                ? const Icon(Icons.play_circle_outline, color: Colors.white, size: 24)
+                                                                : Text(
+                                                                    // 텍스트는 시도 번호를 그대로 표시 (예: 3번째 시도면 '3')
+                                                                    '${attemptIndex + 1}', 
+                                                                    style: const TextStyle(
+                                                                      color: Colors.white,
+                                                                      fontSize: 16,
+                                                                      fontWeight: FontWeight.bold,
+                                                                      shadows: [
+                                                                        Shadow(
+                                                                          offset: Offset(0, 1),
+                                                                          blurRadius: 3.0,
+                                                                          color: Color.fromARGB(255, 0, 0, 0),
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
                                                           ),
                                                         ),
                                                       ),
-                                                    ),
-                                                  ),
+                                                    );
+                                                  }
                                                 ),
                                               ],
                                             ),
@@ -311,8 +327,8 @@ class ProblemListScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         SizedBox(
-                          height: 28,
-                          width: 28,
+                          height: 32,
+                          width: 32,
                           child: Consumer(
                             builder: (context, ref, _) {
                               final saveOnlyCompleted = ref.watch(saveOnlyCompletedVideosProvider);
@@ -325,33 +341,27 @@ class ProblemListScreen extends ConsumerWidget {
                             },
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              ref.read(saveOnlyCompletedVideosProvider.notifier).state = 
-                                  !ref.read(saveOnlyCompletedVideosProvider);
-                            },
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  "갤러리에 완등 영상만 저장하기",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black,
-                                  ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "갤러리에 완등 영상만 저장하기",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
                                 ),
-                                Text(
-                                  "체크하면 시도 영상은 갤러리에 저장되지 않아요",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey[600],
-                                  ),
+                              ),
+                              Text(
+                                "체크하면 시도 영상은 갤러리에 저장되지 않아요",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey[600],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -426,12 +436,24 @@ class ProblemListScreen extends ConsumerWidget {
                                       final success = await galleryUsecase.deleteVideosFromGallery(attemptsToDelete);
                                       
                                       if (success) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('${attemptsToDelete.length}개의 미완등 영상이 삭제되었습니다.'),
-                                            duration: const Duration(seconds: 2),
-                                          ),
+                                        final snackBar = SnackBar(
+                                          content: Text('${attemptsToDelete.length}개의 미완등 영상이 삭제되었습니다.'),
+                                          duration: const Duration(seconds: 2),
                                         );
+
+                                        // 스낵바 먼저 보여주고 약간의 지연 후 화면 전환
+                                        ScaffoldMessenger.of(context).showSnackBar(snackBar);
+                                        await Future.delayed(const Duration(milliseconds: 300));
+
+                                        // 체크박스 값 초기화
+                                        ref.read(saveOnlyCompletedVideosProvider.notifier).state = false;
+
+                                        // 그 후 네비게이션
+                                        if (navigateToHomeAfterComplete) {
+                                          Navigator.of(context).popUntil((route) => route.isFirst);
+                                        } else {
+                                          Navigator.of(context).pop();
+                                        }
                                       } else {
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           const SnackBar(
@@ -441,13 +463,15 @@ class ProblemListScreen extends ConsumerWidget {
                                         );
                                       }
                                     }
-                                  }
-                                  
-                                  // 초기화면으로 이동
-                                  if (navigateToHomeAfterComplete) {
-                                    Navigator.of(context).popUntil((route) => route.isFirst);
                                   } else {
-                                    Navigator.of(context).pop();
+                                    // 체크박스가 체크되지 않은 경우에도 값 초기화 후 네비게이션
+                                    ref.read(saveOnlyCompletedVideosProvider.notifier).state = false;
+                                    
+                                    if (navigateToHomeAfterComplete) {
+                                      Navigator.of(context).popUntil((route) => route.isFirst);
+                                    } else {
+                                      Navigator.of(context).pop();
+                                    }
                                   }
                                 },
                                 style: ElevatedButton.styleFrom(

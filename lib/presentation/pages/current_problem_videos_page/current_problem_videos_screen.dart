@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_screen.dart';
 import 'dart:io';
 
-class CurrentProblemVideosScreen extends StatelessWidget {
+class CurrentProblemVideosScreen extends ConsumerWidget {
   final BoulderProblem problem;
 
   const CurrentProblemVideosScreen({
@@ -12,7 +13,7 @@ class CurrentProblemVideosScreen extends StatelessWidget {
   }) : super(key: key);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final screenWidth = MediaQuery.of(context).size.width;
     final itemWidth = (screenWidth - 48) / 3; // 전체 너비에서 패딩과 간격을 뺀 후 3등분
     final itemHeight = itemWidth * 16 / 9;
@@ -41,7 +42,7 @@ class CurrentProblemVideosScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) => VideoPreviewScreen(
-                          videoPath: attempt.videoPath,
+                          attempt: attempt,
                         ),
                       ),
                     );
@@ -51,17 +52,26 @@ class CurrentProblemVideosScreen extends StatelessWidget {
                     height: itemHeight,
                     child: Container(
                       decoration: BoxDecoration(
+                        color: Colors.black, // 1:1 비율용 배경색
                         borderRadius: BorderRadius.circular(8),
-                        image: DecorationImage(
-                          image: attempt.thumbnailPath != null
-                              ? FileImage(File(attempt.thumbnailPath!))
-                              : FileImage(File(attempt.videoPath)),
-                          fit: BoxFit.cover,
-                        ),
                       ),
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
+                          // 이미지/썸네일 표시
+                          Center(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                image: DecorationImage(
+                                  image: attempt.thumbnailPath != null
+                                      ? FileImage(File(attempt.thumbnailPath!))
+                                      : FileImage(File(attempt.videoPath)),
+                                  fit: BoxFit.contain, // 이미지 비율 유지
+                                ),
+                              ),
+                            ),
+                          ),
+                          // 반투명 오버레이
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.black.withOpacity(0.3),

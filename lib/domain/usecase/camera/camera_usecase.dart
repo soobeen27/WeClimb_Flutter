@@ -1,5 +1,9 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
+<<<<<<< HEAD
+import 'package:flutter/material.dart';
+=======
+>>>>>>> dev
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 import 'package:weclimb_revive/domain/repository/camera/camera_repository.dart';
 
@@ -39,6 +43,12 @@ abstract class CameraUsecase {
   
   /// 사용 가능한 카메라 목록 반환
   Future<List<CameraDescription>> getAvailableCameras();
+  
+  /// 포커스 지점 설정
+  Future<void> setFocusPoint(Offset point);
+  
+  /// 오토포커스 모드 설정
+  Future<void> setFocusMode(FocusMode mode);
 }
 
 class CameraUsecaseImpl implements CameraUsecase {
@@ -100,5 +110,15 @@ class CameraUsecaseImpl implements CameraUsecase {
   @override
   Future<List<CameraDescription>> getAvailableCameras() {
     return _cameraRepository.getAvailableCameras();
+  }
+  
+  @override
+  Future<void> setFocusPoint(Offset point) {
+    return _cameraRepository.setFocusPoint(point);
+  }
+
+  @override
+  Future<void> setFocusMode(FocusMode mode) {
+    return _cameraRepository.setFocusMode(mode);
   }
 } 

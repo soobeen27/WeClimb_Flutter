@@ -1,5 +1,9 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
+<<<<<<< HEAD
+import 'package:flutter/material.dart';
+=======
+>>>>>>> dev
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 import 'package:weclimb_revive/domain/repository/camera/camera_repository.dart';
 
@@ -62,5 +66,15 @@ class CameraRepositoryImpl implements CameraRepository {
   @override
   Future<List<CameraDescription>> getAvailableCameras() {
     return _cameraDataSource.getAvailableCameras();
+  }
+
+  @override
+  Future<void> setFocusPoint(Offset point) {
+    return _cameraDataSource.setFocusPoint(point);
+  }
+
+  @override
+  Future<void> setFocusMode(FocusMode mode) {
+    return _cameraDataSource.setFocusMode(mode);
   }
 } 
