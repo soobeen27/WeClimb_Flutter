@@ -3,7 +3,6 @@ import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list_item.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/grade_item.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 

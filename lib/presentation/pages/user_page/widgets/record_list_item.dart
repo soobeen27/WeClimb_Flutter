@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/gym_button_widget.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/grade_item.dart';

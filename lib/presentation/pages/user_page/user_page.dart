@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
-import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/user_profile.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/record_list.dart';
 import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
@@ -17,7 +15,6 @@ class UserPage extends ConsumerWidget with RouteAware {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(userProvider);
     final vm = ref.watch(userViewModelProvider);
 
     return vm.when(

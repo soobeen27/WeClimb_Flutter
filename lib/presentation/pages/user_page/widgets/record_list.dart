@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/record_list_item.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/empty_record.dart';
+import 'package:weclimb_revive/presentation/pages/record_page/record_page.dart';
 
 class RecordList extends StatelessWidget {
   const RecordList({
@@ -27,9 +27,21 @@ class RecordList extends StatelessWidget {
           itemCount: recordProblems.length,
           padding: EdgeInsets.only(left: 16, right: 16),
           itemBuilder:
-              (context, index) => RecordListItem(
-                recordProblem: recordProblems[index],
-                pass: pass,
+              (context, index) => GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder:
+                          (context) =>
+                              RecordPage(recordProblem: recordProblems[index]),
+                    ),
+                  );
+                },
+                child: RecordListItem(
+                  recordProblem: recordProblems[index],
+                  pass: pass,
+                ),
               ),
         ),
       );

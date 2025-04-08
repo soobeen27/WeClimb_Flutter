@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/year_month_picker_button.dart';
