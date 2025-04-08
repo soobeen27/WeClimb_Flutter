@@ -128,9 +128,114 @@ class CameraPageState extends ConsumerState<CameraPage> {
         if (cameraViewModel.isRecording) {
           return false;  // 녹화 중에는 뒤로가기 비활성화
         }
-        // 녹화 중이 아닐 때는 종료 다이얼로그 표시
-        _showExitDialog(context, cameraViewModel);
-        return false;  // 다이얼로그를 표시하고 뒤로가기는 막음
+        
+        // 다이얼로그를 표시하고 사용자 선택을 기다림
+        bool shouldPop = false;
+        await showDialog(
+          context: context,
+          builder: (BuildContext dialogContext) {
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '운동을 종료할까요?',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      '지금까지의 기록을 저장하고 종료합니다.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey[800],
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.of(dialogContext).pop(); // 다이얼로그 닫기
+                            },
+                            child: Container(
+                              height: 56,
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Colors.grey[400]!),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '계속하기',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              shouldPop = true;
+                              Navigator.of(dialogContext).pop();
+                              final problems = cameraViewModel.problems;
+                              if (problems.isNotEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => ProblemListScreen(
+                                      problems: problems,
+                                      navigateToHomeAfterComplete: true,
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                Navigator.of(context).popUntil((route) => route.isFirst);
+                              }
+                            },
+                            child: Container(
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: Color(0xFF8726E3),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '종료하기',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+        
+        return shouldPop;
       },
       child: Scaffold(
         backgroundColor: Colors.black,

@@ -38,7 +38,13 @@ class ProblemListScreen extends ConsumerWidget {
     final selectedGym = viewModel.selectedGym;
 
     return WillPopScope(
-      onWillPop: () async => false,
+      onWillPop: () async {
+        if (navigateToHomeAfterComplete) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          return false;
+        }
+        return true; // 일반 뒤로가기 동작 허용
+      },
       child: Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -236,7 +242,6 @@ class ProblemListScreen extends ConsumerWidget {
                                                             context,
                                                             MaterialPageRoute(
                                                               builder: (context) => VideoPreviewScreen(
-                                                                videoPath: attempt.videoPath,
                                                                 attempt: attempt,
                                                               ),
                                                             ),

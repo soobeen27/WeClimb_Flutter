@@ -42,7 +42,6 @@ class CurrentProblemVideosScreen extends ConsumerWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) => VideoPreviewScreen(
-                          videoPath: attempt.videoPath,
                           attempt: attempt,
                         ),
                       ),

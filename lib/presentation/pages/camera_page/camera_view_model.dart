@@ -291,7 +291,7 @@ class CameraViewModel extends ChangeNotifier {
           final thumbnailFile = File(tempThumbnail);
           if (thumbnailFile.existsSync() && await thumbnailFile.length() > 0) {
             try {
-              final cropAlignment = const Alignment(0, -0.15);
+              final cropAlignment = const Alignment(0, 0);
               final croppedThumbnailResult = await _videoProcessorUsecase.cropThumbnailToAspectRatio(
                 tempThumbnail,
                 _currentAspectRatio,

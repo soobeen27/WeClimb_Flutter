@@ -744,7 +744,6 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
                                   context,
                                   MaterialPageRoute(
                                     builder: (context) => VideoPreviewScreen(
-                                      videoPath: attempt.videoPath,
                                       attempt: attempt,
                                     ),
                                   ),
