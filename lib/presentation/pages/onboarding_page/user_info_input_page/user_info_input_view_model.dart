@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide User;
+import 'package:weclimb_revive/domain/usecase/user/save_user_info_usecase.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/domain/entity/user.dart';
 
 final userInfoInputViewModelProvider = StateNotifierProvider<UserInfoInputViewModel, UserInfoInputState>((ref) {
-  return UserInfoInputViewModel();
+  return UserInfoInputViewModel(ref.read(saveUserInfoUsecaseProvider));
 });
 
 class UserInfoInputState {
@@ -35,7 +40,9 @@ class UserInfoInputState {
 }
 
 class UserInfoInputViewModel extends StateNotifier<UserInfoInputState> {
-  UserInfoInputViewModel()
+  final SaveUserInfoUsecase _saveUserInfoUsecase;
+
+  UserInfoInputViewModel(this._saveUserInfoUsecase)
       : super(UserInfoInputState(
           nicknameController: TextEditingController(),
           heightController: TextEditingController(),
@@ -68,7 +75,37 @@ class UserInfoInputViewModel extends StateNotifier<UserInfoInputState> {
     return regExp.hasMatch(text);
   }
 
-  void handleNext() {
-    print("다음!");
+  Future<void> handleNext() async {
+    final nickname = state.nicknameController.text;
+    final heightText = state.heightController.text;
+    final reachText = state.reachController.text;
+
+    if (nickname.isEmpty || heightText.isEmpty || reachText.isEmpty) return;
+
+    final height = int.tryParse(heightText);
+    final armReach = int.tryParse(reachText);
+    if (height == null || armReach == null) return;
+
+    final firebaseUser = FirebaseAuth.instance.currentUser;
+    if (firebaseUser == null) return;
+
+    final now = DateTime.now();
+
+    final user = User(
+      uid: firebaseUser.uid,
+      userName: nickname,
+      userRole: 'user',
+      marketingAggrement: false,
+      height: height,
+      armReach: armReach,
+      profileImageUrl: null,
+      fcmToken: null,
+      favoriteGyms: [],
+      homeGym: null,
+      lastModified: now,
+      creationDate: now,
+    );
+
+    await _saveUserInfoUsecase.call(user);
   }
-} 
+}

@@ -22,7 +22,6 @@ class LoginViewModel extends StateNotifier<void> {
         await UserApi.instance.loginWithKakaoAccount();
       }
 
-      // 카카오 사용자 정보 가져오기
       final user = await UserApi.instance.me();
       print('카카오 로그인 UID: ${user.id}');
 
@@ -115,9 +114,5 @@ class LoginViewModel extends StateNotifier<void> {
         builder: (context) => PrivacyPolicyPage(),
       ),
     );
-  }
-
-  void handleTermsOfService(BuildContext context) {
-    // TODO: 이용약관 페이지 구현
   }
 } 

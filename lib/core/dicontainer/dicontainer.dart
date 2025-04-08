@@ -48,6 +48,12 @@ import 'package:weclimb_revive/data/repository_impl/banner/banner_repository_imp
 import 'package:weclimb_revive/domain/repository/banner/banner_repository.dart';
 import 'package:weclimb_revive/domain/usecase/banner/banner_usecase.dart';
 
+import 'package:weclimb_revive/data/data_source/user/user_info_remote_datasource.dart';
+import 'package:weclimb_revive/data/data_source/user/user_info_remote_datasource_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/user/user_info_remote_repository_impl.dart';
+import 'package:weclimb_revive/domain/repository/user/user_info_remote_repository.dart';
+import 'package:weclimb_revive/domain/usecase/user/save_user_info_usecase.dart';
+
 // 데이터소스 제공자
 final _gymDataSourceProvider = Provider<GymDataSource>((ref) {
   return GymDataSourceImpl(FirebaseFirestore.instance);
@@ -90,6 +96,10 @@ final _bannerDataSourceProvider = Provider<BannerDataSource>((ref) {
   return BannerDataSourceImpl(FirebaseFirestore.instance);
 });
 
+final _userInfoRemoteDataSourceProvider = Provider<UserInfoRemoteDataSource>((ref) {
+  return UserInfoRemoteDataSourceImpl(FirebaseFirestore.instance);
+});
+
 // 레파지토리 제공자
 final _gymRepositoryProvider = Provider<GymRepository>((ref) {
   return GymRepositoryImpl(ref.read(_gymDataSourceProvider));
@@ -123,6 +133,10 @@ final _bannerRepositoryProvider = Provider<BannerRepository>((ref) {
   return BannerRepositoryImpl(ref.read(_bannerDataSourceProvider));
 });
 
+final _userInfoRemoteRepositoryProvider = Provider<UserInfoRemoteRepository>((ref) {
+  return UserInfoRemoteRepositoryImpl(remoteDataSource: ref.read(_userInfoRemoteDataSourceProvider));
+});
+
 // 유스케이스 제공자
 final gymUsecaseProvider = Provider<GymUsecase>((ref) {
   return GymUsecaseImpl(ref.read(_gymRepositoryProvider));
@@ -154,4 +168,8 @@ final videoProcessorUsecaseProvider = Provider<VideoProcessorUsecase>((ref) {
 
 final bannerUsecaseProvider = Provider<BannerUsecase>((ref) {
   return BannerUsecaseImpl(ref.read(_bannerRepositoryProvider));
+});
+
+final saveUserInfoUsecaseProvider = Provider<SaveUserInfoUsecase>((ref) {
+  return SaveUserInfoUsecase(ref.read(_userInfoRemoteRepositoryProvider));
 });

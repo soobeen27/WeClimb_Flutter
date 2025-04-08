@@ -2,7 +2,7 @@ import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 class User {
   final bool marketingAggrement;
-  final String name;
+  final String userName;
   final String uid;
   final String? profileImageUrl;
   final int? height;
@@ -17,7 +17,7 @@ class User {
 
   User({
     required this.marketingAggrement,
-    required this.name,
+    required this.userName,
     required this.uid,
     this.profileImageUrl,
     this.height,
@@ -48,7 +48,7 @@ class User {
   }) {
     return User(
       marketingAggrement: marketingAggrement ?? this.marketingAggrement,
-      name: name ?? this.name,
+      userName: name ?? this.userName,
       uid: uid ?? this.uid,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       height: height ?? this.height,
@@ -66,7 +66,7 @@ class User {
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
       marketingAggrement: json['marketingAggrement'],
-      name: json['name'],
+      userName: json['name'],
       uid: json['uid'],
       profileImageUrl: json['profileImageUrl'],
       height: json['height'],
@@ -84,7 +84,7 @@ class User {
   Map<String, dynamic> toJson() {
     return {
       'marketingAggrement': marketingAggrement,
-      'name': name,
+      'name': userName,
       'uid': uid,
       'profileImageUrl': profileImageUrl,
       'height': height,
