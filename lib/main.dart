@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:weclimb_revive/presentation/pages/onboarding_page/login_page/login_page.dart';
 import 'firebase_options.dart';
 import 'package:weclimb_revive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,7 +33,8 @@ void main() async {
 class MyApp extends StatelessWidget {
   final List<CameraDescription> cameras;
 
-  const MyApp({super.key, required this.cameras});
+  // const MyApp({super.key, required this.cameras});
+  const MyApp({super.key, this.cameras = const []});
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +53,9 @@ class MyApp extends StatelessWidget {
       ),
       initialRoute: '/',
       routes: {
-        '/': (context) => const HomePage(),
+        '/': (context) => const LoginPage(),
         // '/': (context) => const GymSearchPage(searchType: GymSearchType.camera),
+        '/homepage': (context) => const HomePage(),
         '/search':
             (context) => const GymSearchPage(searchType: GymSearchType.home),
         '/user': (context) => const UserPage(),

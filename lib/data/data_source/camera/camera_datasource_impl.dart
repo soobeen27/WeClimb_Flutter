@@ -6,7 +6,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:video_thumbnail/video_thumbnail.dart' as vt;
 import 'package:flutter/services.dart';
+<<<<<<< HEAD
 import 'package:flutter/material.dart';
+=======
+>>>>>>> dev
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 class CameraDataSourceImpl implements CameraDataSource {
