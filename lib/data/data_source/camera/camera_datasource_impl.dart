@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:video_thumbnail/video_thumbnail.dart' as vt;
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 class CameraDataSourceImpl implements CameraDataSource {
@@ -68,6 +69,10 @@ class CameraDataSourceImpl implements CameraDataSource {
 
           // 카메라 방향을 세로 모드로 고정
           await _controller!.lockCaptureOrientation(DeviceOrientation.portraitUp);
+          
+          // 초기 포커스 모드를 자동으로 설정
+          await setFocusMode(FocusMode.auto);
+          
           break;
         } catch (e) {
           retryCount++;
@@ -242,6 +247,42 @@ class CameraDataSourceImpl implements CameraDataSource {
       return await availableCameras();
     } catch (e) {
       return [];
+    }
+  }
+  
+  @override
+  Future<void> setFocusPoint(Offset point) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return;
+    }
+    
+    try {
+      // 포커스 및 노출 지점 설정
+      await controller.setFocusPoint(point);
+      await controller.setExposurePoint(point);
+      
+      // 현재 포커스 모드를 가져와서 lock 모드가 아니면 자동으로 설정
+      if (controller.value.focusMode != FocusMode.locked) {
+        await setFocusMode(FocusMode.auto);
+      }
+    } catch (e) {
+      print('포커스 지점 설정 오류: $e');
+    }
+  }
+  
+  @override
+  Future<void> setFocusMode(FocusMode mode) async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return;
+    }
+    
+    try {
+      // supportedFocusModes 체크 없이 직접 설정 시도
+      await controller.setFocusMode(mode);
+    } catch (e) {
+      print('포커스 모드 설정 오류: $e');
     }
   }
 } 

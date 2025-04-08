@@ -779,14 +779,18 @@ class CameraViewModel extends ChangeNotifier {
   double get maxZoom => _maxZoom;
 
   // 줌 레벨 설정
-  Future<void> setZoomLevel(double zoom) async {
-    if (zoom < _minZoom) zoom = _minZoom;
-    if (zoom > _maxZoom) zoom = _maxZoom;
-
+  void setZoomLevel(double zoomLevel) {
+    if (_isRecording) return; // 녹화 중에는 줌 변경 불가
+    
+    if (zoomLevel < _minZoom) zoomLevel = _minZoom;
+    if (zoomLevel > _maxZoom) zoomLevel = _maxZoom;
+    
     try {
-      await controller.setZoomLevel(zoom);
-      _currentZoom = zoom;
-      notifyListeners();
+      if (_cameraUsecase.controller.value.isInitialized) {
+        _cameraUsecase.controller.setZoomLevel(zoomLevel);
+        _currentZoom = zoomLevel;
+        notifyListeners();
+      }
     } catch (e) {
       // 오류 무시
     }
@@ -807,6 +811,29 @@ class CameraViewModel extends ChangeNotifier {
     _recordingTimer?.cancel();
     _recordingTimer = null;
     _recordingSeconds = 0;
+  }
+
+  // 포커스 관련 메서드
+  Future<void> setFocusPoint(Offset point) async {
+    if (_isRecording) return; // 녹화 중에는 포커스 변경 불가
+    
+    try {
+      await _cameraUsecase.setFocusPoint(point);
+      notifyListeners();
+    } catch (e) {
+      print('포커스 설정 오류: $e');
+    }
+  }
+  
+  Future<void> setFocusMode(FocusMode mode) async {
+    if (_isRecording) return; // 녹화 중에는 포커스 모드 변경 불가
+    
+    try {
+      await _cameraUsecase.setFocusMode(mode);
+      notifyListeners();
+    } catch (e) {
+      print('포커스 모드 설정 오류: $e');
+    }
   }
 
   // 자원 해제
