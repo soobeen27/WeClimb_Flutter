@@ -1,10 +1,7 @@
 import 'dart:typed_data';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
-<<<<<<< HEAD
 import 'package:flutter/foundation.dart';
 import 'dart:io';
-=======
->>>>>>> dev
 
 abstract class GalleryRepository {
   /// 갤러리 권한 요청

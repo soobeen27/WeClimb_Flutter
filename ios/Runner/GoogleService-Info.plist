@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>740473352055-5jj7a7opdsfjj4mli1l7f1krmjp1dcri.apps.googleusercontent.com</string>
+	<string>740473352055-2qrd48ok62io1r3ud2verj8j6ep3a46o.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.740473352055-5jj7a7opdsfjj4mli1l7f1krmjp1dcri</string>
+	<string>com.googleusercontent.apps.740473352055-2qrd48ok62io1r3ud2verj8j6ep3a46o</string>
 	<key>API_KEY</key>
 	<string>AIzaSyBHRwgDdfe6FitD7ZCwkHlTitz0HrlOD2o</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +13,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.iosclimber.WeClimbRevive</string>
+	<string>com.weclimb.revive</string>
 	<key>PROJECT_ID</key>
 	<string>weclimbrevive</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:740473352055:ios:00c87dcd805962d3f27b72</string>
+	<string>1:740473352055:ios:641081ab4568ca58f27b72</string>
 </dict>
 </plist>

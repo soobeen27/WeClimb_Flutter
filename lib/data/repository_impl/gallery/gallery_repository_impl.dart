@@ -1,8 +1,5 @@
 import 'dart:typed_data';
-<<<<<<< HEAD
 import 'dart:io';
-=======
->>>>>>> dev
 import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
 import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart';

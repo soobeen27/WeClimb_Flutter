@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
-<<<<<<< HEAD
 import 'package:flutter/material.dart';
-=======
->>>>>>> dev
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 abstract class CameraRepository {

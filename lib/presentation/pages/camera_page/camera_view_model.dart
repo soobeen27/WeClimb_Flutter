@@ -6,10 +6,7 @@ import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/domain/usecase/camera/camera_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/permission/permission_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
-<<<<<<< HEAD
 import 'package:weclimb_revive/domain/usecase/video/video_processor_usecase.dart';
-=======
->>>>>>> dev
 import 'package:weclimb_revive/core/constants/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
