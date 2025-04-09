@@ -64,7 +64,7 @@ class DefaultFirebaseOptions {
     projectId: 'weclimbrevive',
     storageBucket: 'weclimbrevive.firebasestorage.app',
     iosClientId: '740473352055-2qrd48ok62io1r3ud2verj8j6ep3a46o.apps.googleusercontent.com',
-    iosBundleId: 'com.weclimb.revive',
+    iosBundleId: 'com.iosclimber.WeClimbRevive',
   );
 
 }

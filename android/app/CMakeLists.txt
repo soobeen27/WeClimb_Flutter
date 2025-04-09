@@ -8,15 +8,35 @@ add_library( ffmpeg_bridge
              SHARED
              src/main/jni/ffmpeg_bridge.c )
 
+# 프로젝트 내부에 복사한 FFmpeg 헤더 파일 경로 지정
+target_include_directories( ffmpeg_bridge PRIVATE
+                           ${CMAKE_SOURCE_DIR}/src/main/cpp/include 
+                          )
+
 # log 라이브러리 링크 (Android Logcat 사용)
 find_library( log-lib
               log )
 
-# 브릿지 라이브러리가 log 라이브러리를 사용하도록 링크
-# FFmpeg 라이브러리 링크는 Gradle 의존성(aar)을 통해 처리될 것으로 기대하고 우선 생략.
-# 만약 링크 에러 발생 시 주석 처리된 부분을 참고하여 수정 필요.
+# --- 수정된 라이브러리 링크 부분 ---
+# .so 파일의 전체 경로를 직접 지정
+set(JNI_LIBS_DIR ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
+
+# find_library 호출들 삭제
+# find_library( avformat-lib ... )
+# find_library( avcodec-lib ... )
+# find_library( avutil-lib ... )
+
+# 찾은 라이브러리들을 링크 -> .so 파일 전체 경로 직접 사용
 target_link_libraries( ffmpeg_bridge
                        ${log-lib}
-                       # --- FFmpeg 라이브러리 링크 (필요시 추가) ---
-                       # 예: ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI}/libavcodec.so 
-                      ) 
+                       # 각 .so 파일의 전체 경로를 직접 추가
+                       ${JNI_LIBS_DIR}/libavformat.so
+                       ${JNI_LIBS_DIR}/libavcodec.so
+                       ${JNI_LIBS_DIR}/libavutil.so
+                       # --- 필요시 여기에 다른 .so 파일 경로 추가 ---
+                       # 예: ${JNI_LIBS_DIR}/libswscale.so
+                       #     ${JNI_LIBS_DIR}/libswresample.so
+                       #     ${JNI_LIBS_DIR}/libavdevice.so
+                       #     ${JNI_LIBS_DIR}/libavfilter.so
+                      )
+# ------------------------------------ 

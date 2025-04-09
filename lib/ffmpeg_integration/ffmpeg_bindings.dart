@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:io' show Platform;
 import 'package:ffi/ffi.dart';
+import 'dart:convert' show utf8;
 
 // --- FFmpeg 실행 관련 ---
 typedef FFmpegExecuteNative = Int32 Function(Pointer<Utf8> command);
@@ -73,18 +74,16 @@ class FFmpegBindings {
       
       if (resultCode == 0 && outputPointer.value != nullptr) {
         resultCharPtr = outputPointer.value;
-        resultString = resultCharPtr.toDartString();
+        resultString = resultCharPtr.toDartString(); // 원래 방식으로 되돌림
       } else {
         print('FFprobe execution failed or returned null output. Code: $resultCode');
       }
     } finally {
       malloc.free(cmdPointer);
       malloc.free(outputPointer);
-      // --- 중요: 네이티브에서 할당한 메모리 해제 ---
       if (resultCharPtr != null) {
-        freeProbeOutput(resultCharPtr); // FFI를 통해 네이티브 해제 함수 호출
+        freeProbeOutput(resultCharPtr);
       }
-      // ------------------------------------------
     }
     return resultString;
   }
