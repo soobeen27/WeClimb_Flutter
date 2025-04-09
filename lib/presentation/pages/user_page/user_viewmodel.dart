@@ -1,4 +1,5 @@
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
@@ -128,7 +129,8 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
           date: null,
           gradeItems: _createGradeItems(problems),
           boulderProblems: problems,
-          gymProfileUrl: gymProfileUrl,
+          gym: await _getGym(gymName),
+          // gymProfileUrl: gymProfileUrl,
         ),
       );
     }
@@ -201,7 +203,8 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
             done: _calculateCompleteCount(problems),
             date: date,
             gradeItems: _createGradeItems(problems),
-            gymProfileUrl: gymProfileUrl,
+            gym: await _getGym(gymName),
+            // gymProfileUrl: gymProfileUrl,
             boulderProblems: problems,
           ),
         );
@@ -216,6 +219,11 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
   Future<String> _getGymProfileUrl(String gymName) async {
     final gyms = await ref.read(gymsProvider.future);
     return gyms.firstWhere((gym) => gym.name == gymName).profileImageUrl ?? "";
+  }
+
+  Future<ClimbingGym> _getGym(String gymName) async {
+    final gyms = await ref.read(gymsProvider.future);
+    return gyms.firstWhere((gym) => gym.name == gymName);
   }
 }
 

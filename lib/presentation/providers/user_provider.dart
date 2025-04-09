@@ -80,6 +80,16 @@ class _UserNotifier extends AutoDisposeAsyncNotifier<User> {
           date: DateTime(2025, 3, 2, 19, 10),
         ),
         BoulderProblem(
+          uid: 'bp002',
+          gymName: '더클라임 B 홍대점',
+          grade: '빨',
+          hold: '핑크',
+          tryTimes: 5,
+          finish: false,
+          satisfaction: null,
+          date: DateTime(2025, 3, 2, 19, 10),
+        ),
+        BoulderProblem(
           uid: 'bp003',
           gymName: '락스타클라이밍',
           grade: '빨',

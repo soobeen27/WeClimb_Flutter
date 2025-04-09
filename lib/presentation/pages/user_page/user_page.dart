@@ -122,41 +122,47 @@ class UserPage extends ConsumerWidget with RouteAware {
               ],
             ),
             floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-            floatingActionButton: CustomFloatingActionButton(
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  backgroundColor: Colors.transparent,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  barrierColor: Colors.black.withOpacity(0.5),
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.95,
-                  ),
-                  builder:
-                      (context) => Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(20),
+            floatingActionButton:
+                ref.watch(selectedSegmentProvider) != 2
+                    ? CustomFloatingActionButton(
+                      onPressed: () {
+                        showModalBottomSheet(
+                          context: context,
+                          backgroundColor: Colors.transparent,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          barrierColor: Colors.black.withOpacity(0.5),
+                          constraints: BoxConstraints(
+                            maxHeight:
+                                MediaQuery.of(context).size.height * 0.95,
                           ),
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.only(
-                            bottom:
-                                MediaQuery.of(context).viewInsets.bottom +
-                                MediaQuery.of(context).padding.bottom,
-                          ),
-                          child: const RecordTypeBottomSheet(),
-                        ),
-                      ),
-                );
-              },
-              backgroundColor: const Color(0xFF8726E3),
-              textColor: Colors.white,
-              height: 56.0,
-              elevation: 4.0,
-            ),
+                          builder:
+                              (context) => Container(
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(20),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: EdgeInsets.only(
+                                    bottom:
+                                        MediaQuery.of(
+                                          context,
+                                        ).viewInsets.bottom +
+                                        MediaQuery.of(context).padding.bottom,
+                                  ),
+                                  child: const RecordTypeBottomSheet(),
+                                ),
+                              ),
+                        );
+                      },
+                      backgroundColor: const Color(0xFF8726E3),
+                      textColor: Colors.white,
+                      height: 56.0,
+                      elevation: 4.0,
+                    )
+                    : null,
           ),
     );
   }

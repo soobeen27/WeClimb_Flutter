@@ -21,9 +21,12 @@ class GymButtonWidget extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(width: 9),
-              Icon(Icons.location_on, color: Colors.grey, size: 12),
+              Icon(Icons.location_on, color: Colors.grey[700], size: 12),
               SizedBox(width: 4),
-              Text(gymName, style: TextStyle(color: Colors.grey, fontSize: 12)),
+              Text(
+                gymName,
+                style: TextStyle(color: Colors.grey[700], fontSize: 12),
+              ),
               SizedBox(width: 9),
             ],
           ),

@@ -10,6 +10,8 @@ import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_pag
 import 'package:weclimb_revive/presentation/pages/user_page/user_page.dart';
 import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart';
+import 'package:weclimb_revive/presentation/pages/user_sum_gym_page/user_sum_gym_page.dart';
+import 'package:weclimb_revive/presentation/pages/daily_record_page/daily_record_page.dart';
 
 List<CameraDescription>? cameras;
 void main() async {

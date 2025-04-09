@@ -5,6 +5,7 @@ import 'package:weclimb_revive/presentation/pages/user_page/widgets/year_month_p
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/sum_list_item.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/empty_record.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
+import 'package:weclimb_revive/presentation/pages/user_sum_gym_page/user_sum_gym_page.dart';
 
 final selectedDateProvider = StateProvider<DateTime>((ref) => DateTime.now());
 
@@ -20,9 +21,7 @@ class SumList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SizedBox(
-      width: double.infinity,
-      height: double.infinity,
+    return Expanded(
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -47,14 +46,23 @@ class SumList extends ConsumerWidget {
                       ? Center(child: EmptyRecord(type: EmptyRecordType.sum))
                       : ListView.builder(
                         itemCount: sumProblems.length,
-                        itemBuilder: (context, index) {
-                          return SumListItem(
-                            gymName: sumProblems[index].gymName,
-                            visitCount: sumProblems[index].visit ?? 0,
-                            completeCount: sumProblems[index].done ?? 0,
-                            gradeItems: sumProblems[index].gradeItems,
-                          );
-                        },
+                        itemBuilder:
+                            (context, index) => GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder:
+                                        (context) => UserSumGymPage(
+                                          recordProblem: sumProblems[index],
+                                        ),
+                                  ),
+                                );
+                              },
+                              child: SumListItem(
+                                recordProblem: sumProblems[index],
+                              ),
+                            ),
                       ),
             ),
           ],

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
 
-class RecordGymProfile extends StatelessWidget {
-  const RecordGymProfile({
+class DailyRecordGymProfile extends StatelessWidget {
+  const DailyRecordGymProfile({
     super.key,
     required this.gymProfileUrl,
     required this.gymName,

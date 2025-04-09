@@ -3,8 +3,8 @@ import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:weclimb_revive/core/constants/color_constants.dart';
 
-class RecordInfoListItem extends StatelessWidget {
-  const RecordInfoListItem({
+class DailyRecordInfoListItem extends StatelessWidget {
+  const DailyRecordInfoListItem({
     super.key,
     required this.boulderProblem,
     required this.pass,
@@ -18,14 +18,23 @@ class RecordInfoListItem extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (pass)
+            GestureDetector(
+              onTap: () {},
+              child: Text(
+                "재시도 하기",
+                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+              ),
+            ),
           SizedBox(height: 8),
           Container(
             width: double.infinity,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey[200]!),
+              border: Border.all(color: Colors.grey[300]!),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,10 +48,10 @@ class RecordInfoListItem extends StatelessWidget {
                   ),
                   child: Text(
                     "${boulderProblem.date.year}.${boulderProblem.date.month}.${boulderProblem.date.day}",
-                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                   ),
                 ),
-                Divider(color: Colors.grey[200], height: 1),
+                Divider(color: Colors.grey[300], height: 1),
                 Padding(
                   padding: EdgeInsets.only(
                     left: 16,
@@ -95,24 +104,29 @@ class RecordInfoListItem extends StatelessWidget {
                         children: [
                           Text("만족도", style: TextStyle(fontSize: 14)),
                           Spacer(),
-                          Row(
-                            children: List.generate(
-                              5,
-                              (index) => Padding(
-                                padding: const EdgeInsets.only(left: 2),
-                                child: Icon(
-                                  index < (boulderProblem.satisfaction ?? 0)
-                                      ? Icons.star_border_rounded
-                                      : Icons.star_rounded,
-                                  size: 20,
-                                  color:
-                                      index < (boulderProblem.satisfaction ?? 0)
-                                          ? Colors.grey[300]
-                                          : const Color(0xFF8726E3),
+                          if (boulderProblem.satisfaction != null)
+                            Row(
+                              children: List.generate(
+                                5,
+                                (index) => Padding(
+                                  padding: const EdgeInsets.only(left: 2),
+                                  child: Icon(
+                                    index < (boulderProblem.satisfaction ?? 0)
+                                        ? Icons.star_border_rounded
+                                        : Icons.star_rounded,
+                                    size: 20,
+                                    color:
+                                        index <
+                                                (boulderProblem.satisfaction ??
+                                                    0)
+                                            ? Colors.grey[300]
+                                            : const Color(0xFF8726E3),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                            )
+                          else
+                            Text("패스", style: TextStyle(fontSize: 14)),
                         ],
                       ),
                     ],

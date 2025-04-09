@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/record_list_item.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/empty_record.dart';
-import 'package:weclimb_revive/presentation/pages/record_page/record_page.dart';
+import 'package:weclimb_revive/presentation/pages/daily_record_page/daily_record_page.dart';
 
 class RecordList extends StatelessWidget {
   const RecordList({
@@ -33,13 +33,20 @@ class RecordList extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder:
-                          (context) =>
-                              RecordPage(recordProblem: recordProblems[index]),
+                          (context) => DailyRecordPage(
+                            recordProblem: recordProblems[index],
+                          ),
                     ),
                   );
                 },
                 child: RecordListItem(
-                  recordProblem: recordProblems[index],
+                  gymName: recordProblems[index].gymName,
+                  visitCount: recordProblems[index].visit ?? 0,
+                  completeCount: recordProblems[index].done ?? 0,
+                  gradeItems: recordProblems[index].gradeItems,
+                  date: recordProblems[index].date ?? DateTime.now(),
+                  gymProfileUrl:
+                      recordProblems[index].gym.profileImageUrl ?? '',
                   pass: pass,
                 ),
               ),

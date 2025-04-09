@@ -9,10 +9,22 @@ import 'package:cached_network_image/cached_network_image.dart';
 class RecordListItem extends StatelessWidget {
   const RecordListItem({
     super.key,
-    required this.recordProblem,
+    required this.gymName,
+    required this.visitCount,
+    required this.completeCount,
+    required this.gradeItems,
+    required this.date,
+    required this.gymProfileUrl,
     required this.pass,
   });
-  final RecordProblem recordProblem;
+  // final RecordProblem recordProblem;
+  final String gymName;
+  final int visitCount;
+  final int completeCount;
+  final List<GradeItem> gradeItems;
+  final DateTime date;
+  final String gymProfileUrl;
+
   final bool pass;
 
   @override
@@ -27,7 +39,7 @@ class RecordListItem extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey[200]!),
+              border: Border.all(color: Colors.grey[300]!),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,11 +52,11 @@ class RecordListItem extends StatelessWidget {
                     bottom: 12,
                   ),
                   child: Text(
-                    "${recordProblem.date!.year}.${recordProblem.date!.month}.${recordProblem.date!.day}",
-                    style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                    "${date.year}.${date.month}.${date.day}",
+                    style: TextStyle(fontSize: 12, color: Colors.grey[700]),
                   ),
                 ),
-                Divider(color: Colors.grey[200], height: 1),
+                Divider(color: Colors.grey[300], height: 1),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
@@ -53,7 +65,7 @@ class RecordListItem extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          GymButtonWidget(gymName: recordProblem.gymName),
+                          GymButtonWidget(gymName: gymName),
                           SizedBox(height: 8),
                           Row(
                             children: [
@@ -61,12 +73,12 @@ class RecordListItem extends StatelessWidget {
                                 "시도",
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[500],
+                                  color: Colors.grey[700],
                                 ),
                               ),
                               SizedBox(width: 4),
                               Text(
-                                "${recordProblem.tryTimes}회",
+                                "${visitCount}회",
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey[900],
@@ -78,13 +90,13 @@ class RecordListItem extends StatelessWidget {
                                   "완등",
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey[500],
+                                    color: Colors.grey[700],
                                   ),
                                 ),
                               if (!pass) SizedBox(width: 4),
                               if (!pass)
                                 Text(
-                                  "${recordProblem.done}회",
+                                  "$completeCount회",
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Colors.grey[900],
@@ -99,18 +111,16 @@ class RecordListItem extends StatelessWidget {
                                 "시도",
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[500],
+                                  color: Colors.grey[700],
                                 ),
                               ),
                               SizedBox(width: 8),
-                              ...recordProblem.gradeItems
-                                  .map(
-                                    (e) => GradeItem(
-                                      count: e.count,
-                                      difficulty: e.difficulty,
-                                    ),
-                                  )
-                                  .toList(),
+                              ...gradeItems.map(
+                                (e) => GradeItem(
+                                  count: e.count,
+                                  difficulty: e.difficulty,
+                                ),
+                              ),
                             ],
                           ),
                         ],
@@ -124,9 +134,7 @@ class RecordListItem extends StatelessWidget {
                         // border: Border.all(color: Colors.grey, width: 1),
                         borderRadius: BorderRadius.circular(6),
                         image: DecorationImage(
-                          image: CachedNetworkImageProvider(
-                            recordProblem.gymProfileUrl,
-                          ),
+                          image: CachedNetworkImageProvider(gymProfileUrl),
                           fit: BoxFit.cover,
                         ),
                       ),
