@@ -370,15 +370,15 @@ class CameraPageState extends ConsumerState<CameraPage> {
         // 비디오 후처리 중 로딩 인디케이터
         if (viewModel.isCroppingVideo)
           Positioned(
-            bottom: captureButtonBottom + (screenHeight * 0.01),
-            left: screenWidth * 0.05,
-            child: Container(
-              width: galleryButtonSize,
-              height: galleryButtonSize,
-              decoration: BoxDecoration(
+      bottom: captureButtonBottom + (screenHeight * 0.01),
+      left: screenWidth * 0.05,
+        child: Container(
+          width: galleryButtonSize,
+          height: galleryButtonSize,
+          decoration: BoxDecoration(
                 color: Colors.black.withOpacity(0.7),
-                borderRadius: BorderRadius.circular(screenWidth * 0.02),
-              ),
+            borderRadius: BorderRadius.circular(screenWidth * 0.02),
+          ),
               child: const Center(
                 child: SizedBox(
                   width: 24,
@@ -391,7 +391,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
               ),
             ),
           ),
-      ],
+        ],
     );
   }
 

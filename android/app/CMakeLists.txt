@@ -17,7 +17,7 @@ target_include_directories( ffmpeg_bridge PRIVATE
 find_library( log-lib
               log )
 
-# --- 수정된 라이브러리 링크 부분 ---
+# --- 라이브러리 직접 경로 지정 ---
 # .so 파일의 전체 경로를 직접 지정
 set(JNI_LIBS_DIR ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
 
@@ -25,6 +25,7 @@ set(JNI_LIBS_DIR ${CMAKE_SOURCE_DIR}/src/main/jniLibs/${ANDROID_ABI})
 # find_library( avformat-lib ... )
 # find_library( avcodec-lib ... )
 # find_library( avutil-lib ... )
+# find_library( avfilter-lib ... )
 
 # 찾은 라이브러리들을 링크 -> .so 파일 전체 경로 직접 사용
 target_link_libraries( ffmpeg_bridge
@@ -33,10 +34,21 @@ target_link_libraries( ffmpeg_bridge
                        ${JNI_LIBS_DIR}/libavformat.so
                        ${JNI_LIBS_DIR}/libavcodec.so
                        ${JNI_LIBS_DIR}/libavutil.so
+                       ${JNI_LIBS_DIR}/libavfilter.so 
                        # --- 필요시 여기에 다른 .so 파일 경로 추가 ---
                        # 예: ${JNI_LIBS_DIR}/libswscale.so
                        #     ${JNI_LIBS_DIR}/libswresample.so
                        #     ${JNI_LIBS_DIR}/libavdevice.so
-                       #     ${JNI_LIBS_DIR}/libavfilter.so
+                      )
+# --------------------------------
+
+# 찾은 라이브러리들을 링크
+target_link_libraries( ffmpeg_bridge
+                       ${log-lib}
+                       ${avformat-lib}
+                       ${avcodec-lib}
+                       ${avutil-lib}
+                       ${avfilter-lib} # <-- avfilter-lib 링크 추가
+                       # find_library로 찾은 다른 라이브러리 변수 추가
                       )
 # ------------------------------------ 

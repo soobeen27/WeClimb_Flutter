@@ -45,11 +45,11 @@ class CameraViewModel extends ChangeNotifier {
   bool _isInitializing = false;
   bool _isInitialized = false;
   bool _isDisposed = false;
-
+  
   // 녹화 타이머 관련 변수 (View에서 이동)
   int _recordingSeconds = 0;
   Timer? _recordingTimer;
-
+  
   // 상태 관련 변수들
   bool _isCroppingVideo = false; // 비디오 크롭 진행 중 상태
 
@@ -254,10 +254,10 @@ class CameraViewModel extends ChangeNotifier {
   // 녹화 시작
   Future<void> startRecording() async {
     if (_isRecording || !_isInitialized) return;
-    
+
     // >> 새로운 로직: 이전 시도들의 크롭 후처리 진행 <<
     await processPendingCroppedVideos();
-    
+
     try {
       await _cameraUsecase.startRecording();
       _isRecording = true;
@@ -308,7 +308,7 @@ class CameraViewModel extends ChangeNotifier {
       } catch (e) {
         print('썸네일 생성 오류: $e');
       }
-      
+
       // 임시 디렉토리에 할당된 UUID로 Attempt 객체 생성
       final newAttempt = Attempt(
         id: DateTime.now().millisecondsSinceEpoch.toString(),
@@ -526,7 +526,7 @@ class CameraViewModel extends ChangeNotifier {
           final updatedAttempts = List<Attempt>.from(problem.attempts);
           updatedAttempts[j] = updatedAttempt;
           _problems[i] = problem.copyWith(attempts: updatedAttempts);
-          notifyListeners();
+    notifyListeners();
           return;
         }
       }
@@ -565,7 +565,7 @@ class CameraViewModel extends ChangeNotifier {
           _problems[i] = updatedProblem;
           
           // 찾았으니 상태 업데이트 후 종료
-          notifyListeners();
+    notifyListeners();
           return;
         }
       }
