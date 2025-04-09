@@ -75,19 +75,19 @@ class UserInfoInputViewModel extends StateNotifier<UserInfoInputState> {
     return regExp.hasMatch(text);
   }
 
-  Future<void> handleNext() async {
+  Future<bool> handleNext() async {
     final nickname = state.nicknameController.text;
     final heightText = state.heightController.text;
     final reachText = state.reachController.text;
 
-    if (nickname.isEmpty || heightText.isEmpty || reachText.isEmpty) return;
+    if (nickname.isEmpty || heightText.isEmpty || reachText.isEmpty) return false;
 
     final height = int.tryParse(heightText);
     final armReach = int.tryParse(reachText);
-    if (height == null || armReach == null) return;
+    if (height == null || armReach == null) return false;
 
     final firebaseUser = FirebaseAuth.instance.currentUser;
-    if (firebaseUser == null) return;
+    if (firebaseUser == null) return false;
 
     final now = DateTime.now();
 
@@ -106,6 +106,12 @@ class UserInfoInputViewModel extends StateNotifier<UserInfoInputState> {
       creationDate: now,
     );
 
-    await _saveUserInfoUsecase.call(user);
+    try {
+      await _saveUserInfoUsecase.call(user);
+      return true;
+    } catch (e) {
+      debugPrint('Error saving user info: $e');
+      return false;
+    }
   }
 }

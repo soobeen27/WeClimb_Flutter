@@ -107,4 +107,5 @@ flutter:
     - assets/onboarding/login/kakaoLoginButton.svg
     - assets/onboarding/login/appleLoginButton.svg
     - assets/onboarding/login/googleLoginButton.svg 
-
+    - assets/onboarding/privacyPolicy/PrivacyPolicy_Check.svg
+    - assets/onboarding/privacyPolicy/PrivacyPolicy_NonCheck.svg
