@@ -5,9 +5,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 
-import 'package:weclimbRevive/domain/entity/banner.dart' as banner;
-import 'package:weclimbRevive/presentation/pages/home_page/widgets/indicator_circle.dart';
-import 'package:weclimbRevive/presentation/pages/home_page/widgets/indcator_oval.dart';
+import 'package:weclimb_revive/domain/entity/banner.dart' as banner;
+import 'package:weclimb_revive/presentation/pages/home_page/widgets/indicator_circle.dart';
+import 'package:weclimb_revive/presentation/pages/home_page/widgets/indcator_oval.dart';
 
 class HomeBanner extends StatefulWidget {
   /// 메인 페이지 배너 영역

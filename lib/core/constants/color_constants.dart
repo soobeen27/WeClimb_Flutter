@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:weclimbRevive/core/constants/app_constants.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:developer' as developer;
 

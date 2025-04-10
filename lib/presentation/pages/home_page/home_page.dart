@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'package:weclimbRevive/presentation/pages/home_page/widgets/home_banner.dart';
-import 'package:weclimbRevive/presentation/pages/home_page/widgets/favourite_gyms_grid.dart';
-import 'package:weclimbRevive/domain/entity/banner.dart' as banner;
+import 'package:weclimb_revive/presentation/pages/home_page/widgets/home_banner.dart';
+import 'package:weclimb_revive/presentation/pages/home_page/widgets/favourite_gyms_grid.dart';
+import 'package:weclimb_revive/domain/entity/banner.dart' as banner;
+import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
+import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -105,12 +107,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                     Image.asset('assets/images/appIcon.png', height: 36),
                     const SizedBox(width: 8),
                     SvgPicture.asset('assets/images/typo.svg', height: 18),
+                    const Spacer(),
+                    // CircleAvatar(child: Icon(Icons.person)),
+                    IconButton(
+                      onPressed: () => {Navigator.pushNamed(context, '/user')},
+                      icon: Icon(Icons.person),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 GestureDetector(
                   onTap: () {
-                    print('tap');
                     Navigator.pushNamed(context, '/search');
                   },
                   child: Container(
@@ -128,7 +135,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         Icon(Icons.search, color: Colors.grey[500]),
                         const SizedBox(width: 12),
                         Text(
-                          '찾고 싶은 압장이나 유저 검색',
+                          '찾고 싶은 암장이나 유저 검색',
                           style: TextStyle(
                             color: Colors.grey[500],
                             fontSize: 14,
@@ -163,6 +170,38 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
         ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: CustomFloatingActionButton(
+        onPressed: () {
+          showModalBottomSheet(
+            context: context,
+            backgroundColor: Colors.transparent,
+            //바텀시트 관련 수정
+            isScrollControlled: true,
+            useSafeArea: true,
+            barrierColor: Colors.black.withOpacity(0.5),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.95,
+            ),
+            builder: (context) => Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom,
+                ),
+                child: const RecordTypeBottomSheet(),
+              ),
+            ),
+          );
+        },
+        backgroundColor: const Color(0xFF8726E3),
+        textColor: Colors.white,
+        height: 56.0,
+        elevation: 4.0,
       ),
     );
   }

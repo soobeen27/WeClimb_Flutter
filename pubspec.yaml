@@ -1,4 +1,4 @@
-name: weclimbRevive
+name: weclimb_revive
 description: "WeClimb Revive Application"
 publish_to: 'none'
 version: 0.1.0
@@ -40,6 +40,7 @@ dependencies:
   path_provider: ^2.1.5
   shared_preferences: ^2.5.2
   url_launcher: ^6.3.1
+  flutter_holo_date_picker: ^2.0.0
 
 dev_dependencies:
   flutter_test:
@@ -48,6 +49,7 @@ dev_dependencies:
   build_runner: ^2.0.0
   freezed: ^2.0.0
   json_serializable: ^6.0.0
+  google_sign_in: ^6.1.0
 
 dependency_overrides:
   http: ^1.2.1
@@ -91,4 +93,8 @@ flutter:
     - assets/chips/ColorsImage/DarkGreen.svg
     - assets/chips/ColorsImage/DarkRed.svg
     - assets/chips/ColorsImage/DarkYellow.svg
+    - assets/onboarding/login/loginLogo.svg
+    - assets/onboarding/login/kakaoLoginButton.svg
+    - assets/onboarding/login/appleLoginButton.svg
+    - assets/onboarding/login/googleLoginButton.svg 
 

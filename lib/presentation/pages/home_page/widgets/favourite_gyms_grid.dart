@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:weclimb_revive/core/constants/app_constants.dart';
 
 class GymItem {
   final String name;
@@ -34,7 +35,7 @@ class FavouriteGymsGrid extends StatelessWidget {
                         if (gym.imageUrl == null) {
                           // 암장 추가 페이지로 이동
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('암장 추가 페이지로 이동')),
+                            SnackBarConfig.create(content: '암장 추가 페이지로 이동'),
                           );
                         } else {
                           // 암장페이지로 푸시
