@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/domain/usecase/user/marketing_agreement_usecase.dart';
 
 final privacyPolicyProvider =
     StateNotifierProvider<PrivacyPolicyNotifier, PrivacyPolicyState>(
@@ -49,7 +52,7 @@ class PrivacyPolicyNotifier extends StateNotifier<PrivacyPolicyState> {
       allChecked: value,
       termsChecked: value,
       personalInfoChecked: value,
-      snsChecked: value,
+      snsChecked: value
     );
   }
 
@@ -65,10 +68,18 @@ class PrivacyPolicyNotifier extends StateNotifier<PrivacyPolicyState> {
     state = state.copyWith(personalInfoChecked: newPersonal, allChecked: newAll);
   }
 
-  void toggleSns() {
+  void toggleSns() async {
     final newSns = !state.snsChecked;
-    final newAll = state.termsChecked && state.personalInfoChecked && newSns;
+    final newAll = state.termsChecked && state.personalInfoChecked;
     state = state.copyWith(snsChecked: newSns, allChecked: newAll);
+
+    final firebaseUser = FirebaseAuth.instance.currentUser;
+    if (firebaseUser != null) {
+      final uid = firebaseUser.uid;
+      final container = ProviderContainer();
+      final updateMarketingAgreementUseCase = container.read(marketingAgreementUseCaseProvider);
+      await updateMarketingAgreementUseCase(uid: uid, agreement: newSns);
+    }
   }
 }
 
@@ -178,7 +189,7 @@ class PrivacyPolicyPage extends ConsumerWidget {
             const Spacer(),
             ElevatedButton(
               onPressed: state.termsChecked && state.personalInfoChecked
-                  ? () => print("다음 단계 진행")
+                  ? () => Navigator.of(context).pushNamed('/signupcompletepage')
                   : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: state.termsChecked && state.personalInfoChecked

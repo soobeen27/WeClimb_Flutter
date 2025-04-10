@@ -14,33 +14,36 @@ final loginViewModelProvider = StateNotifierProvider<LoginViewModel, void>((ref)
 class LoginViewModel extends StateNotifier<void> {
   LoginViewModel() : super(null);
 
-  Future<void> handleKakaoLogin(BuildContext context) async {
-    try {
-      if (await isKakaoTalkInstalled()) {
-        await UserApi.instance.loginWithKakaoTalk();
-      } else {
-        await UserApi.instance.loginWithKakaoAccount();
-      }
-
-      final user = await UserApi.instance.me();
-      print('카카오 로그인 UID: ${user.id}');
-
-      if (context.mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const UserInfoInputPage(),
-          ),
-        );
-      }
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('카카오 로그인 실패: $error')),
-        );
-      }
+Future<void> handleKakaoLogin(BuildContext context) async {
+  try {
+    OAuthToken token;
+    if (await isKakaoTalkInstalled()) {
+      token = await UserApi.instance.loginWithKakaoTalk();
+    } else {
+      token = await UserApi.instance.loginWithKakaoAccount();
     }
+
+    final user = await UserApi.instance.me();
+    debugPrint('카카오 로그인 UID: ${user.id}');
+
+    if (!context.mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const UserInfoInputPage(),
+      ),
+    );
+  } catch (error) {
+    debugPrint('카카오 로그인 실패(내부): $error');
+
+    if (!context.mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('카카오 로그인 실패: $error')),
+    );
   }
+}
 
   Future<void> handleGoogleLogin(BuildContext context) async {
     try {
@@ -68,9 +71,11 @@ class LoginViewModel extends StateNotifier<void> {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('구글 로그인 실패: $error')),
-        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('구글 로그인 실패: $error')),
+          );
+        });
       }
     }
   }
@@ -100,9 +105,11 @@ class LoginViewModel extends StateNotifier<void> {
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('애플 로그인 실패: $error')),
-        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('애플 로그인 실패: $error')),
+          );
+        });
       }
     }
   }
@@ -115,4 +122,4 @@ class LoginViewModel extends StateNotifier<void> {
       ),
     );
   }
-} 
+}

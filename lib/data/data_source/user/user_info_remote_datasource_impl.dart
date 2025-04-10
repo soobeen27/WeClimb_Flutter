@@ -21,4 +21,15 @@ class UserInfoRemoteDataSourceImpl implements UserInfoRemoteDataSource {
     if (!doc.exists) return null;
     return UserDTO.fromFirestore(doc.data() ?? {});
   }
+
+  @override
+  Future<void> updateMarketingAgreement({
+    required String uid,
+    required bool agreement,
+  }) async {
+    await _firestore.collection('users').doc(uid).update({
+      'marketingAggrement': agreement,
+      'lastModified': FieldValue.serverTimestamp(),
+    });
+  }
 }

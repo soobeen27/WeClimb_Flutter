@@ -19,4 +19,12 @@ class UserInfoRemoteRepositoryImpl implements UserInfoRemoteRepository {
     final dto = await remoteDataSource.getUserInfo(uid);
     return dto?.toEntity() ?? (throw Exception('User not found'));
   }
+
+   @override
+  Future<void> updateMarketingAgreement({
+    required String uid,
+    required bool agreement,
+  }) async {
+    await remoteDataSource.updateMarketingAgreement(uid: uid, agreement: agreement);
+  }
 }

@@ -53,6 +53,8 @@ import 'package:weclimb_revive/data/data_source/user/user_info_remote_datasource
 import 'package:weclimb_revive/data/repository_impl/user/user_info_remote_repository_impl.dart';
 import 'package:weclimb_revive/domain/repository/user/user_info_remote_repository.dart';
 import 'package:weclimb_revive/domain/usecase/user/save_user_info_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/user/marketing_agreement_usecase.dart';
+
 
 // 데이터소스 제공자
 final _gymDataSourceProvider = Provider<GymDataSource>((ref) {
@@ -171,5 +173,9 @@ final bannerUsecaseProvider = Provider<BannerUsecase>((ref) {
 });
 
 final saveUserInfoUsecaseProvider = Provider<SaveUserInfoUsecase>((ref) {
-  return SaveUserInfoUsecase(ref.read(_userInfoRemoteRepositoryProvider));
+  return SaveUserInfoUsecaseImpl(ref.read(_userInfoRemoteRepositoryProvider));
+});
+
+final marketingAgreementUseCaseProvider = Provider<MarketingAgreementUseCase>((ref) {
+  return MarketingAgreementUseCaseImpl(ref.read(_userInfoRemoteRepositoryProvider));
 });
