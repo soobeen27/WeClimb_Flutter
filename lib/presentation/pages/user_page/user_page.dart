@@ -37,7 +37,7 @@ class UserPage extends ConsumerWidget with RouteAware {
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                UserProfile(user: userState.user!),
+                UserProfile(),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: SegmentedButton<int>(

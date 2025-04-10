@@ -21,6 +21,16 @@ class HomeBanner extends StatefulWidget {
 class _HomeBannerState extends State<HomeBanner> {
   int currentIndex = 0;
 
+  Future<void> launchURL(String? url) async {
+    if (url == null || url.isEmpty) return;
+    final Uri uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else {
+      throw 'Could not launch $url';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final banners = widget.banners;
@@ -40,7 +50,7 @@ class _HomeBannerState extends State<HomeBanner> {
                   padding: EdgeInsets.symmetric(horizontal: 8),
                   child: GestureDetector(
                     onTap: () {
-                      print('tap');
+                      launchURL(banners[index].linkUrl);
                     },
                     child: ClipRRect(
                       borderRadius: BorderRadius.all(Radius.circular(12.0)),
