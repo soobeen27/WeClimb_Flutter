@@ -734,8 +734,7 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
                       children: List.generate(
                         problem.attempts.length,
                         (index) {
-                          final reversedIndex = problem.attempts.length - 1 - index;
-                          final attempt = problem.attempts[reversedIndex];
+                          final attempt = problem.attempts[index];
                           return Padding(
                             padding: const EdgeInsets.only(left: 8),
                             child: GestureDetector(
@@ -763,7 +762,7 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
                                 ),
                                 child: Center(
                                   child: Text(
-                                    '${problem.attempts.length - index}',
+                                    '${problem.tryTimes - index}',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 16,

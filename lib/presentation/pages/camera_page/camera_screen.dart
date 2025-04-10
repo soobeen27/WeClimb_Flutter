@@ -366,32 +366,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
             captureButtonBottom: captureButtonBottom,
             screenWidth: screenWidth,
           ),
-
-        // 비디오 후처리 중 로딩 인디케이터
-        if (viewModel.isCroppingVideo)
-          Positioned(
-      bottom: captureButtonBottom + (screenHeight * 0.01),
-      left: screenWidth * 0.05,
-        child: Container(
-          width: galleryButtonSize,
-          height: galleryButtonSize,
-          decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.7),
-            borderRadius: BorderRadius.circular(screenWidth * 0.02),
-          ),
-              child: const Center(
-                child: SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    strokeWidth: 2,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+      ],
     );
   }
 
@@ -446,7 +421,6 @@ class CameraPageState extends ConsumerState<CameraPage> {
           if (!mounted) return;
           
           if (success) {
-              // 썸네일 초기화를 위해 setState 호출
               setState(() {});
             // 문제목록 화면으로 이동하고 등반 완료 후 홈 화면으로 이동하도록 설정
             Navigator.push(
@@ -470,11 +444,11 @@ class CameraPageState extends ConsumerState<CameraPage> {
       ),
     );
     } catch (e) {
-      if (!mounted) return;
+      print('녹화 완료 처리 오류: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('녹화 중지 중 오류가 발생했습니다: $e'),
-          duration: const Duration(seconds: 2),
+        const SnackBar(
+          content: Text('녹화 완료 처리 중 오류가 발생했습니다.'),
+          duration: Duration(seconds: 2),
         ),
       );
     }

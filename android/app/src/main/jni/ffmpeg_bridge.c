@@ -88,6 +88,49 @@ const char* get_option_value(const char* command, const char* option_key) {
     }
 }
 
+// Helper function to determine if we should apply transpose
+static int should_apply_transpose(AVStream* stream, AVCodecContext* dec_ctx) {
+    AVDictionaryEntry* rotate_tag = av_dict_get(stream->metadata, "rotate", NULL, 0);
+    if (rotate_tag) {
+        int rotation = atoi(rotate_tag->value);
+        if (rotation == 90 || rotation == 270) return 1;
+    }
+    return dec_ctx->width > dec_ctx->height ? 1 : 0;
+}
+
+// Function to generate filter string (transpose-aware)
+static const char* generate_filter_string(int crop_w, int crop_h, int crop_x, int crop_y, int rotated) {
+    static char filter_str[256];
+    if (rotated) {
+        // 회전 시 좌표 변환:
+        // 1920x1080 -> 1080x1920 회전 시
+        // 1:1 비율: 1080x1080
+        // 4:5 비율: 1080x1350
+        int rotated_y;
+        int rotated_h;
+        
+        // 원본 크롭 너비에 따라 회전 후 크기 결정
+        if (crop_w == 864) {  // 4:5 비율 (864x1080 입력)
+            rotated_h = 1350;
+            rotated_y = (1920 - 1350) / 2;  // 중앙 정렬
+        } else {  // 1:1 비율
+            rotated_h = 1080;
+            rotated_y = (1920 - 1080) / 2;
+        }
+        
+        snprintf(filter_str, sizeof(filter_str), 
+                "transpose=1,crop=1080:%d:0:%d",
+                rotated_h, rotated_y);
+        LOGI("Generated rotated filter: %s (ratio: 1080x%d)", filter_str, rotated_h);
+    } else {
+        snprintf(filter_str, sizeof(filter_str),
+                "crop=%d:%d:%d:%d",
+                crop_w, crop_h, crop_x, crop_y);
+        LOGI("Generated normal filter: %s", filter_str);
+    }
+    return filter_str;
+}
+
 // --- FFI Function Implementations ---
 
 // Helper to open input and find video stream index
@@ -106,6 +149,80 @@ static int open_input_file(const char *filename, AVFormatContext **ifmt_ctx_ptr,
         return AVERROR_STREAM_NOT_FOUND;
     }
     *ifmt_ctx_ptr = ifmt_ctx;
+    return 0;
+}
+
+// Function to handle decoding a packet into a frame
+static int decode_packet(AVCodecContext *dec_ctx, const AVPacket *pkt, AVFrame *frame) {
+    int ret = avcodec_send_packet(dec_ctx, pkt);
+    if (ret < 0) {
+        LOGE("Error sending a packet for decoding: %s", av_err2str(ret));
+        return ret;
+    }
+    while (ret >= 0) {
+        ret = avcodec_receive_frame(dec_ctx, frame);
+        if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
+            return 0; // Need more input or EOF
+        } else if (ret < 0) {
+            LOGE("Error during decoding: %s", av_err2str(ret));
+            return ret;
+        }
+        return 1; 
+    }
+    return 0;
+}
+
+// Function to handle filtering a frame
+static int filter_frame(AVFilterContext *buffersrc_ctx, AVFilterContext *buffersink_ctx, AVFrame *frame, AVFrame *filt_frame) {
+    int ret = av_buffersrc_add_frame_flags(buffersrc_ctx, frame, AV_BUFFERSRC_FLAG_KEEP_REF);
+    if (ret < 0) {
+        LOGE("Error while feeding the filtergraph: %s", av_err2str(ret));
+        return ret;
+    }
+    while (1) {
+        ret = av_buffersink_get_frame(buffersink_ctx, filt_frame);
+        if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
+            return 0; 
+        }
+        if (ret < 0) {
+            LOGE("Error while getting frame from filtergraph: %s", av_err2str(ret));
+            return ret;
+        }
+        return 1; 
+    }
+    return 0;
+}
+
+// Function to handle encoding a frame and writing the packet
+static int encode_write_frame(AVFormatContext *ofmt_ctx, AVCodecContext *enc_ctx, AVFrame *frame, int out_stream_idx) {
+    int ret = avcodec_send_frame(enc_ctx, frame); 
+    if (ret < 0) {
+        LOGE("Error sending a frame for encoding: %s", av_err2str(ret));
+        return ret;
+    }
+    while (ret >= 0) {
+        AVPacket *pkt = av_packet_alloc();
+        if (!pkt) return AVERROR(ENOMEM);
+        ret = avcodec_receive_packet(enc_ctx, pkt);
+        if (ret == AVERROR(EAGAIN) || ret == AVERROR_EOF) {
+            av_packet_free(&pkt);
+            return 0; 
+        }
+        if (ret < 0) {
+            LOGE("Error during encoding: %s", av_err2str(ret));
+            av_packet_free(&pkt);
+            return ret;
+        }
+        pkt->stream_index = out_stream_idx;
+        // 타임스탬프 조정 필요!
+        av_packet_rescale_ts(pkt, enc_ctx->time_base, ofmt_ctx->streams[out_stream_idx]->time_base);
+        ret = av_interleaved_write_frame(ofmt_ctx, pkt);
+        av_packet_free(&pkt);
+        if (ret < 0) {
+            LOGE("Error while writing output packet: %s", av_err2str(ret));
+            return ret;
+        }
+    }
     return 0;
 }
 
@@ -131,19 +248,23 @@ int ffmpeg_execute(
     AVPacket *packet = NULL;
     AVFrame *frame = NULL, *filt_frame = NULL;
     int video_stream_index = -1;
+    int audio_stream_index = -1; 
+    int out_video_stream_idx = -1;
+    int out_audio_stream_idx = -1;
+    const AVCodec *decoder = NULL;
+    const AVCodec *encoder = NULL;
+    AVStream *in_video_stream = NULL;
+    AVStream *out_stream = NULL;
 
-    // --- 1. 명령어 파싱 불필요 ---
-
-    // --- 필수 파라미터 체크 --- 
+    // 필수 파라미터 체크
     if (!input_filename || strlen(input_filename) == 0 || 
         !output_filename || strlen(output_filename) == 0 ||
-        !video_codec_name || !audio_codec_name) { // 코덱 이름은 필수라고 가정
+        !video_codec_name || !audio_codec_name) { 
         LOGE("Required argument is NULL or empty!");
         return AVERROR(EINVAL); 
     }
 
-    // --- 2. 입력 파일 열기 --- 
-    // open_input_file 헬퍼 함수 사용 또는 직접 구현
+    // 입력 열기
     if ((ret = avformat_open_input(&ifmt_ctx, input_filename, NULL, NULL)) < 0) {
         LOGE("Cannot open input file"); goto end;
     }
@@ -151,172 +272,357 @@ int ffmpeg_execute(
         LOGE("Cannot find stream information"); goto end;
     }
     video_stream_index = av_find_best_stream(ifmt_ctx, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0);
-    if (video_stream_index < 0) { LOGE("Cannot find video stream"); ret = AVERROR_STREAM_NOT_FOUND; goto end; }
-    AVStream *in_video_stream = ifmt_ctx->streams[video_stream_index];
+    if (video_stream_index < 0) {
+        LOGE("Cannot find video stream in input file %s", input_filename);
+        ret = AVERROR_STREAM_NOT_FOUND;
+        goto end;
+    }
+    in_video_stream = ifmt_ctx->streams[video_stream_index];
     AVCodecParameters *in_codecpar = in_video_stream->codecpar;
 
-    // --- 3. 출력 파일 설정 --- 
+    // 출력 컨텍스트 할당
     avformat_alloc_output_context2(&ofmt_ctx, NULL, NULL, output_filename);
     if (!ofmt_ctx) { LOGE("Could not create output context"); ret = AVERROR_UNKNOWN; goto end; }
 
-    // --- 4. 디코더 설정 --- 
-    const AVCodec *decoder = avcodec_find_decoder(in_codecpar->codec_id);
-    if (!decoder) { LOGE("Failed to find decoder"); ret = AVERROR_DECODER_NOT_FOUND; goto end; }
-    dec_ctx = avcodec_alloc_context3(decoder);
-    if (!dec_ctx) { LOGE("Failed to allocate decoder context"); ret = AVERROR(ENOMEM); goto end; }
-    avcodec_parameters_to_context(dec_ctx, in_codecpar);
-    if ((ret = avcodec_open2(dec_ctx, decoder, NULL)) < 0) { LOGE("Failed to open decoder"); goto end; }
+    // 스트림 설정 및 코덱 초기화
+    int current_out_idx = 0;
+    for (unsigned int i = 0; i < ifmt_ctx->nb_streams; i++) {
+        AVStream *current_out_stream = NULL;
+        AVStream *current_in_stream = ifmt_ctx->streams[i];
+        AVCodecParameters *current_in_codecpar = current_in_stream->codecpar;
 
-    // --- 5. 출력 스트림 및 인코더 설정 --- 
-    AVStream *out_stream = avformat_new_stream(ofmt_ctx, NULL);
-    if (!out_stream) { LOGE("Failed allocating output stream"); ret = AVERROR_UNKNOWN; goto end; }
-    const AVCodec *encoder = avcodec_find_encoder_by_name(video_codec_name);
-    if (!encoder) { LOGE("Failed to find encoder '%s'", video_codec_name); ret = AVERROR_ENCODER_NOT_FOUND; goto end; }
-    enc_ctx = avcodec_alloc_context3(encoder);
-    if (!enc_ctx) { LOGE("Failed to allocate encoder context"); ret = AVERROR(ENOMEM); goto end; }
+        if (current_in_codecpar->codec_type == AVMEDIA_TYPE_VIDEO && i == video_stream_index) {
+            out_video_stream_idx = current_out_idx++;
+            out_stream = avformat_new_stream(ofmt_ctx, NULL);
+            if (!out_stream) { LOGE("Failed allocating output video stream"); ret = AVERROR_UNKNOWN; goto end; }
+            
+            // 디코더 설정
+            decoder = avcodec_find_decoder(current_in_codecpar->codec_id);
+            if (!decoder) { LOGE("Failed to find video decoder"); ret = AVERROR_DECODER_NOT_FOUND; goto end; }
+            dec_ctx = avcodec_alloc_context3(decoder);
+            if (!dec_ctx) { LOGE("Failed to allocate video decoder context"); ret = AVERROR(ENOMEM); goto end; }
+            avcodec_parameters_to_context(dec_ctx, current_in_codecpar);
+            if ((ret = avcodec_open2(dec_ctx, decoder, NULL)) < 0) { LOGE("Failed to open video decoder"); goto end; }
 
-    // --- 인코더 파라미터 설정 --- 
-    enc_ctx->height = dec_ctx->height; 
-    enc_ctx->width = dec_ctx->width;   
-    enc_ctx->sample_aspect_ratio = dec_ctx->sample_aspect_ratio; 
-    enc_ctx->pix_fmt = AV_PIX_FMT_YUV420P; 
-    
-    // --- 수정: 타임베이스를 디코더 프레임레이트 기준으로 변경 ---
-    if (dec_ctx->framerate.num > 0 && dec_ctx->framerate.den > 0) {
-         enc_ctx->time_base = av_inv_q(dec_ctx->framerate);
-         LOGI("Setting encoder timebase from decoder framerate: %d/%d", enc_ctx->time_base.num, enc_ctx->time_base.den);
-    } else {
-         // 프레임레이트 정보 없을 시 기본값 설정 (예: 1/25)
-         enc_ctx->time_base = (AVRational){1, 25};
-         // 기본값을 사용할 때는 입력 스트림의 타임베이스를 사용하는 것이 더 안전할 수 있음
-         // enc_ctx->time_base = in_video_stream->time_base;
-         LOGE("Decoder framerate not available, setting default timebase: %d/%d", enc_ctx->time_base.num, enc_ctx->time_base.den);
+            // 인코더 설정
+            encoder = avcodec_find_encoder_by_name(video_codec_name);
+            if (!encoder) { LOGE("Failed to find video encoder '%s'", video_codec_name); ret = AVERROR_ENCODER_NOT_FOUND; goto end; }
+            enc_ctx = avcodec_alloc_context3(encoder);
+            if (!enc_ctx) { LOGE("Failed to allocate video encoder context"); ret = AVERROR(ENOMEM); goto end; }
+            
+            // 인코더 파라미터 설정
+            enc_ctx->height = dec_ctx->height;
+            enc_ctx->width = dec_ctx->width;
+            enc_ctx->sample_aspect_ratio = dec_ctx->sample_aspect_ratio;
+            enc_ctx->pix_fmt = AV_PIX_FMT_YUV420P;
+            if (dec_ctx->framerate.num > 0 && dec_ctx->framerate.den > 0) {
+                enc_ctx->time_base = av_inv_q(dec_ctx->framerate);
+            } else {
+                enc_ctx->time_base = in_video_stream->time_base;
+            }
+            out_stream->time_base = enc_ctx->time_base;
+            enc_ctx->gop_size = 12;
+            if (ofmt_ctx->oformat->flags & AVFMT_GLOBALHEADER) enc_ctx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+            
+            // --- 수정: 코덱별 옵션 설정 ---
+            if (video_codec_name && strcmp(video_codec_name, "mpeg4") == 0) {
+                // MPEG4 인코더 설정 개선
+                enc_ctx->profile = FF_PROFILE_MPEG4_SIMPLE;
+                enc_ctx->flags |= AV_CODEC_FLAG_QSCALE;  // VBR 모드 활성화
+                enc_ctx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+                enc_ctx->qmin = 2;
+                enc_ctx->qmax = 31;
+                enc_ctx->qcompress = 0.5;
+                enc_ctx->global_quality = 5 * FF_QP2LAMBDA;  // 품질 설정
+                enc_ctx->time_base = (AVRational){1, 30};  // 30fps
+                enc_ctx->framerate = (AVRational){30, 1};
+                enc_ctx->gop_size = 30;
+                enc_ctx->max_b_frames = 0;
+                enc_ctx->pix_fmt = AV_PIX_FMT_YUV420P;
+
+                // 입력된 필터 문자열에서 크기 파싱
+                int crop_width, crop_height, crop_x, crop_y;
+                if (vf_filter_desc && sscanf(vf_filter_desc, "crop=%d:%d:%d:%d", 
+                    &crop_width, &crop_height, &crop_x, &crop_y) == 4) {
+                    
+                    int rotated = should_apply_transpose(in_video_stream, dec_ctx);
+                    // 회전 후의 실제 크기 계산
+                    int effective_width = rotated ? dec_ctx->height : dec_ctx->width;
+                    int effective_height = rotated ? dec_ctx->width : dec_ctx->height;
+
+                    LOGI("Input dimensions: %dx%d, Rotated: %s, Effective: %dx%d",
+                         dec_ctx->width, dec_ctx->height,
+                         rotated ? "yes" : "no", effective_width, effective_height);
+
+                    // 크롭 크기 계산
+                    if (rotated) {
+                        if (effective_height >= effective_width) {
+                            // 세로 영상
+                            if (crop_width == 864) {  // 4:5 비율
+                                crop_width = 1080;
+                                crop_height = 1350;
+                                crop_x = 0;
+                                crop_y = (effective_height - crop_height) / 2;
+                            } else {  // 1:1 비율
+                                crop_width = 1080;
+                                crop_height = 1080;
+                                crop_x = 0;
+                                crop_y = (effective_height - crop_height) / 2;
+                            }
+                        } else {
+                            // 가로 영상
+                            if (crop_width == 864) {  // 4:5 비율
+                                crop_height = effective_height;
+                                crop_width = (effective_height * 4.0 / 5.0);
+                                crop_x = (effective_width - crop_width) / 2;
+                                crop_y = 0;
+                            } else {  // 1:1 비율
+                                crop_width = effective_height;
+                                crop_height = effective_height;
+                                crop_x = (effective_width - crop_width) / 2;
+                                crop_y = 0;
+                            }
+                        }
+                    }
+
+                    // 크롭 크기와 위치가 회전 후 해상도 내에 있는지 확인
+                    if (crop_width > 0 && crop_height > 0 &&
+                        crop_x >= 0 && crop_y >= 0 &&
+                        crop_width <= effective_width && crop_height <= effective_height) {
+
+                        enc_ctx->width = crop_width;
+                        enc_ctx->height = crop_height;
+                        enc_ctx->bit_rate = 0;  // VBR 모드에서는 비트레이트 설정 안 함
+
+                        char filter_str[256];
+                        if (rotated) {
+                            snprintf(filter_str, sizeof(filter_str), 
+                                    "transpose=1,crop=%d:%d:%d:%d",
+                                    crop_width, crop_height, crop_x, crop_y);
+                        } else {
+                            snprintf(filter_str, sizeof(filter_str),
+                                    "crop=%d:%d:%d:%d",
+                                    crop_width, crop_height, crop_x, crop_y);
+                        }
+                        vf_filter_desc = filter_str;
+                        
+                        LOGI("Applied filter: %s", vf_filter_desc);
+                        LOGI("Output dimensions: %dx%d", enc_ctx->width, enc_ctx->height);
+                    } else {
+                        LOGE("Invalid crop area: crop %dx%d at (%d,%d), input %dx%d",
+                             crop_width, crop_height, crop_x, crop_y, effective_width, effective_height);
+                        ret = AVERROR(EINVAL);
+                        goto end;
+                    }
+                } else {
+                    LOGE("Failed to parse crop dimensions from filter: %s", vf_filter_desc);
+                    ret = AVERROR(EINVAL);
+                    goto end;
+                }
+            } else {
+                // 다른 코덱의 경우 비트레이트 설정
+                enc_ctx->bit_rate = 6000000;
+                LOGI("Setting fixed encoder bitrate: %lld", enc_ctx->bit_rate);
+            }
+
+            // 인코더를 필터 설정 전에 미리 열기
+            if ((ret = avcodec_open2(enc_ctx, encoder, NULL)) < 0) { 
+                char errbuf[256];
+                av_strerror(ret, errbuf, sizeof(errbuf));
+                LOGE("Failed to open encoder '%s' (profile: %d, flags: %d, global_quality: %d): %s", 
+                     video_codec_name ? video_codec_name : "(null)", enc_ctx->profile, 
+                     enc_ctx->flags, enc_ctx->global_quality, errbuf); 
+                goto end; 
+            }
+            // 최종 파라미터를 출력 스트림에 미리 복사 (필터 후 업데이트 안 함)
+            if ((ret = avcodec_parameters_from_context(out_stream->codecpar, enc_ctx)) < 0) {
+                 LOGE("Failed to copy initial encoder parameters to output stream"); goto end;
+            }
+        } else if (current_in_codecpar->codec_type == AVMEDIA_TYPE_AUDIO && strcmp(audio_codec_name, "copy") == 0) {
+            audio_stream_index = i;
+            out_audio_stream_idx = current_out_idx++; 
+            current_out_stream = avformat_new_stream(ofmt_ctx, NULL);
+            if (!current_out_stream) { LOGE("Failed allocating output audio stream"); ret = AVERROR_UNKNOWN; goto end; }
+            ret = avcodec_parameters_copy(current_out_stream->codecpar, current_in_codecpar);
+            if (ret < 0) { LOGE("Failed to copy audio codec parameters"); goto end; }
+            current_out_stream->codecpar->codec_tag = 0;
+        } else {
+            // 다른 스트림 무시
+        }
     }
-    // -------------------------------------------------
-    out_stream->time_base = enc_ctx->time_base; // 출력 스트림과 일치
-    
-    enc_ctx->bit_rate = 6000000; 
-    LOGI("Setting fixed encoder bitrate: %lld", enc_ctx->bit_rate);
-    enc_ctx->gop_size = 12; 
-    LOGI("Setting fixed GOP size: %d", enc_ctx->gop_size);
-
-    if (ofmt_ctx->oformat->flags & AVFMT_GLOBALHEADER) enc_ctx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-    
-    // --- 인코더 열기 --- 
-    if ((ret = avcodec_open2(enc_ctx, encoder, NULL)) < 0) { 
-        LOGE("Failed to open encoder '%s' (bitrate: %lld, pix_fmt: %d, time_base: %d/%d, gop: %d)", 
-             video_codec_name, enc_ctx->bit_rate, enc_ctx->pix_fmt, enc_ctx->time_base.num, enc_ctx->time_base.den, enc_ctx->gop_size); 
-        goto end; 
-    }
-    avcodec_parameters_from_context(out_stream->codecpar, enc_ctx);
-    // TODO: 오디오 스트림 처리
     av_dump_format(ofmt_ctx, 0, output_filename, 1);
 
-    // --- 6. 필터그래프 설정 --- 
+    // 필터그래프 설정
     if (vf_filter_desc && strlen(vf_filter_desc) > 0) {
         LOGI("Initializing filter graph: %s", vf_filter_desc);
         filter_graph = avfilter_graph_alloc();
-        if (!filter_graph) { LOGE("Cannot allocate filter graph"); ret = AVERROR(ENOMEM); goto end; }
-        
-        // 입력(Source) 필터 설정
+        if (!filter_graph) { /* ... */ goto end; }
         char args[512];
         const AVFilter *buffersrc = avfilter_get_by_name("buffer");
-        snprintf(args, sizeof(args),
-                "video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d",
-                dec_ctx->width, dec_ctx->height, dec_ctx->pix_fmt,
-                in_video_stream->time_base.num, in_video_stream->time_base.den,
-                dec_ctx->sample_aspect_ratio.num, dec_ctx->sample_aspect_ratio.den);
-        ret = avfilter_graph_create_filter(&buffersrc_ctx, buffersrc, "in", args, NULL, filter_graph);
-        if (ret < 0) { LOGE("Cannot create buffer source filter"); goto end_filter_cleanup; } // end -> end_filter_cleanup
-
-        // 출력(Sink) 필터 설정
+        snprintf(args, sizeof(args), "video_size=%dx%d:pix_fmt=%d:time_base=%d/%d:pixel_aspect=%d/%d",
+                 dec_ctx->width, dec_ctx->height, dec_ctx->pix_fmt, in_video_stream->time_base.num, 
+                 in_video_stream->time_base.den, dec_ctx->sample_aspect_ratio.num, dec_ctx->sample_aspect_ratio.den);
+        if ((ret = avfilter_graph_create_filter(&buffersrc_ctx, buffersrc, "in", args, NULL, filter_graph)) < 0) { goto end_filter_cleanup; }
         const AVFilter *buffersink = avfilter_get_by_name("buffersink");
-        ret = avfilter_graph_create_filter(&buffersink_ctx, buffersink, "out", NULL, NULL, filter_graph);
-        if (ret < 0) { LOGE("Cannot create buffer sink filter"); goto end_filter_cleanup; } // end -> end_filter_cleanup
-        enum AVPixelFormat pix_fmts[] = { enc_ctx->pix_fmt, AV_PIX_FMT_NONE };
-        ret = av_opt_set_int_list(buffersink_ctx, "pix_fmts", pix_fmts, AV_PIX_FMT_NONE, AV_OPT_SEARCH_CHILDREN);
-        if (ret < 0) { LOGE("Cannot set output pixel format for filter"); goto end_filter_cleanup; } // end -> end_filter_cleanup
-
-        // 필터 문자열 파싱 및 연결
+        if ((ret = avfilter_graph_create_filter(&buffersink_ctx, buffersink, "out", NULL, NULL, filter_graph)) < 0) { goto end_filter_cleanup; }
+        
+        // 출력(Sink) 필터 설정 시 인코더 픽셀 포맷 사용
+        enum AVPixelFormat pix_fmts[] = { enc_ctx->pix_fmt, AV_PIX_FMT_NONE }; 
+        if ((ret = av_opt_set_int_list(buffersink_ctx, "pix_fmts", pix_fmts, AV_PIX_FMT_NONE, AV_OPT_SEARCH_CHILDREN)) < 0) { 
+             LOGE("Cannot set output pixel format for filter sink"); goto end_filter_cleanup; 
+        }
+        
         AVFilterInOut *outputs = avfilter_inout_alloc();
         AVFilterInOut *inputs = avfilter_inout_alloc();
-        if (!outputs || !inputs) { LOGE("Cannot allocate filter in/out"); ret = AVERROR(ENOMEM); goto end_filter_cleanup; } // 메모리 체크 추가
+        if (!outputs || !inputs) { /* ... */ goto end_filter_cleanup; }
         outputs->name = av_strdup("in"); outputs->filter_ctx = buffersrc_ctx; outputs->pad_idx = 0; outputs->next = NULL;
         inputs->name = av_strdup("out"); inputs->filter_ctx = buffersink_ctx; inputs->pad_idx = 0; inputs->next = NULL;
-
-        if ((ret = avfilter_graph_parse_ptr(filter_graph, vf_filter_desc, &inputs, &outputs, NULL)) < 0) { 
-            LOGE("Error parsing filter description: %d", ret);
-            // 에러 시 inputs/outputs 메모리 해제 필요
-            avfilter_inout_free(&inputs);
-            avfilter_inout_free(&outputs);
-            goto end_filter_cleanup; 
-        }
         
-        // --- 수정: config 함수 반환값 확인 및 로그 강화 ---
-        ret = avfilter_graph_config(filter_graph, NULL);
-        if (ret < 0) { 
-            char errbuf[AV_ERROR_MAX_STRING_SIZE];
-            av_strerror(ret, errbuf, sizeof(errbuf));
-            LOGE("Error configuring filter graph: %s (%d)", errbuf, ret); 
-            avfilter_inout_free(&inputs); // 해제 추가
-            avfilter_inout_free(&outputs); // 해제 추가
-            goto end_filter_cleanup; 
-        }
+        if ((ret = avfilter_graph_parse_ptr(filter_graph, vf_filter_desc, &inputs, &outputs, NULL)) < 0) { /*...*/ goto end_filter_cleanup; }
+        if ((ret = avfilter_graph_config(filter_graph, NULL)) < 0) { /*...*/ goto end_filter_cleanup; }
+        avfilter_inout_free(&inputs); avfilter_inout_free(&outputs);
         LOGI("Filter graph configured successfully.");
-        // ----------------------------------------------
-
-        avfilter_inout_free(&inputs);
-        avfilter_inout_free(&outputs);
-        
-        // --- 수정: buffersink_ctx 유효성 검사 추가 ---
-        if (!buffersink_ctx) {
-             LOGE("Buffersink context is NULL after configuring graph!");
-             ret = AVERROR_UNKNOWN; 
-             goto end_filter_cleanup;
-        }
-        // -------------------------------------------
-
-        // 인코더 파라미터 재설정
-        enc_ctx->height = av_buffersink_get_h(buffersink_ctx);
-        enc_ctx->width = av_buffersink_get_w(buffersink_ctx);
-        // enc_ctx->pix_fmt = av_buffersink_get_format(buffersink_ctx); 
-        LOGI("Encoder params potentially updated after filter: %dx%d, fmt %d", enc_ctx->width, enc_ctx->height, enc_ctx->pix_fmt);
     } else {
         LOGI("No filter graph needed.");
     }
 
-    // --- 7. 출력 파일 열기 --- 
+    // 출력 파일 열기 및 헤더 쓰기
     if (!(ofmt_ctx->oformat->flags & AVFMT_NOFILE)) {
-        ret = avio_open(&ofmt_ctx->pb, output_filename, AVIO_FLAG_WRITE);
-        if (ret < 0) { LOGE("Could not open output file '%s'", output_filename); goto end; }
+        if ((ret = avio_open(&ofmt_ctx->pb, output_filename, AVIO_FLAG_WRITE)) < 0) { goto end; }
     }
-    ret = avformat_write_header(ofmt_ctx, NULL);
-    if (ret < 0) { LOGE("Error occurred when opening output file"); goto end; }
+    if ((ret = avformat_write_header(ofmt_ctx, NULL)) < 0) { goto end; }
 
-    // --- 8. 프레임/패킷 처리 루프 --- 
+    // 프레임/패킷 처리 루프
     LOGI("Starting processing loop...");
     packet = av_packet_alloc();
     frame = av_frame_alloc();
     filt_frame = av_frame_alloc();
-    if (!packet || !frame || !filt_frame) { LOGE("Cannot allocate packet/frame"); ret = AVERROR(ENOMEM); goto end; }
+    if (!packet || !frame || !filt_frame) { /*...*/ goto end; }
 
-    // TODO: 실제 프레임 처리 루프 구현 (디코딩->필터링->인코딩->쓰기)
-    LOGE("Actual processing loop not yet implemented!");
-    ret = AVERROR_PATCHWELCOME;
-    goto end; // 임시로 바로 종료
+    while (1) {
+        ret = av_read_frame(ifmt_ctx, packet);
+        if (ret == AVERROR_EOF) { 
+            LOGI("Reached end of input file");
+            ret = 0; 
+            break; 
+        }
+        if (ret < 0) { 
+            LOGE("Error reading frame: %s", av_err2str(ret));
+            break; 
+        }
 
-    // --- 9. 플러싱 (루프 구현 후 필요) --- 
-    // --- 10. 트레일러 작성 (루프 구현 후 필요) ---
+        AVStream *current_in_stream = ifmt_ctx->streams[packet->stream_index];
+
+        if (packet->stream_index == video_stream_index) {
+            if (out_video_stream_idx < 0) { 
+                av_packet_unref(packet); 
+                continue; 
+            }
+            
+            int decoded = decode_packet(dec_ctx, packet, frame);
+            if (decoded < 0) {
+                LOGE("Error decoding packet: %s", av_err2str(decoded));
+                break;
+            }
+            
+            if (decoded == 1) {
+                AVFrame *frame_to_process = frame;
+                if (filter_graph) {
+                    int filtered = filter_frame(buffersrc_ctx, buffersink_ctx, frame, filt_frame);
+                    if (filtered < 0) {
+                        LOGE("Error filtering frame: %s", av_err2str(filtered));
+                        break;
+                    }
+                    if (filtered == 1) { 
+                        frame_to_process = filt_frame; 
+                    } else { 
+                        frame_to_process = NULL; 
+                    }
+                }
+                
+                if (frame_to_process) {
+                    frame_to_process->pts = av_rescale_q_rnd(
+                        packet->pts, 
+                        current_in_stream->time_base,
+                        enc_ctx->time_base,
+                        AV_ROUND_NEAR_INF|AV_ROUND_PASS_MINMAX
+                    );
+                    
+                    ret = encode_write_frame(ofmt_ctx, enc_ctx, frame_to_process, out_video_stream_idx);
+                    if (ret < 0) {
+                        LOGE("Error encoding/writing frame: %s", av_err2str(ret));
+                        break;
+                    }
+                }
+                
+                if (frame_to_process == filt_frame) {
+                    av_frame_unref(filt_frame);
+                }
+            }
+            av_frame_unref(frame);
+        } else if (packet->stream_index == audio_stream_index && out_audio_stream_idx >= 0) {
+            AVStream *out_audio_stream = ofmt_ctx->streams[out_audio_stream_idx];
+            av_packet_rescale_ts(packet, current_in_stream->time_base, out_audio_stream->time_base);
+            packet->stream_index = out_audio_stream_idx;
+            ret = av_interleaved_write_frame(ofmt_ctx, packet);
+            if (ret < 0) { LOGE("Error muxing audio packet"); break; }
+        }
+        av_packet_unref(packet);
+    }
+    LOGI("Main processing loop finished.");
+
+    // 플러싱
+    LOGI("Flushing...");
+    if (dec_ctx) {
+        int decoded = 1;
+        ret = decode_packet(dec_ctx, NULL, frame); // Send NULL packet
+        while(ret >= 0 && decoded > 0) {
+            AVFrame *frame_to_process = frame;
+            if (filter_graph) {
+                int filtered = filter_frame(buffersrc_ctx, buffersink_ctx, frame, filt_frame);
+                if (filtered > 0) frame_to_process = filt_frame;
+                else if (filtered < 0) { LOGE("Error flushing filter"); break; }
+                else frame_to_process = NULL;
+            }
+            if (frame_to_process) {
+                encode_write_frame(ofmt_ctx, enc_ctx, frame_to_process, out_video_stream_idx);
+            }
+            if (frame_to_process == filt_frame) av_frame_unref(filt_frame);
+            av_frame_unref(frame);
+            if (ret == AVERROR_EOF) break;
+            ret = decode_packet(dec_ctx, NULL, frame); // 계속 받기 시도
+            decoded = (ret > 0); // 프레임 받았는지 여부
+        }
+    }
+    if (filter_graph) {
+        int filtered = 1;
+        ret = filter_frame(buffersrc_ctx, buffersink_ctx, NULL, filt_frame);
+        while (ret >= 0 && filtered > 0) {
+            encode_write_frame(ofmt_ctx, enc_ctx, filt_frame, out_video_stream_idx);
+            av_frame_unref(filt_frame);
+            ret = filter_frame(buffersrc_ctx, buffersink_ctx, NULL, filt_frame);
+            filtered = (ret > 0);
+        }
+    }
+    if (enc_ctx) {
+        ret = encode_write_frame(ofmt_ctx, enc_ctx, NULL, out_video_stream_idx);
+        while (ret == 0) {
+            LOGI("Draining encoder...");
+            ret = encode_write_frame(ofmt_ctx, enc_ctx, NULL, out_video_stream_idx);
+            if (ret == AVERROR(EAGAIN)) { ret = 0; continue; } // EAGAIN이면 계속 시도
+            if (ret == AVERROR_EOF || ret < 0) break; // EOF거나 에러면 종료
+        }
+    }
+    LOGI("Flushing completed.");
+
+    // 트레일러 작성
+    ret = av_write_trailer(ofmt_ctx);
+    if (ret < 0) LOGE("Error writing trailer"); else LOGI("Output trailer written.");
 
 end_filter_cleanup: 
-    LOGI("Cleaning up filter graph resources if any..."); // 로그 추가
-    if (filter_graph) avfilter_graph_free(&filter_graph); 
-    // 주의: inputs, outputs는 위에서 해제했거나 여기서 해야 할 수 있음
-    goto end; // 원래의 end 레이블로 이동하여 전체 정리
-
+    if (filter_graph) avfilter_graph_free(&filter_graph);
 end: 
     LOGI("Cleaning up resources...");
-    // ... (리소스 해제 로직 - 이전과 유사) ...
     av_packet_free(&packet);
     av_frame_free(&frame);
     av_frame_free(&filt_frame);
@@ -326,9 +632,7 @@ end:
     if (ofmt_ctx && !(ofmt_ctx->oformat->flags & AVFMT_NOFILE)) avio_closep(&ofmt_ctx->pb);
     if (ofmt_ctx) avformat_free_context(ofmt_ctx);
 
-    if (ret < 0 && ret != AVERROR_EOF && ret != AVERROR_PATCHWELCOME) {
-        // ... (에러 로그) ...
-    }
+    if (ret < 0 && ret != AVERROR_EOF) { /* ... 에러 로그 ... */ }
     LOGI("ffmpeg_execute finished with code: %d", ret);
     return ret;
 }

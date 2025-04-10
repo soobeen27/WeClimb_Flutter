@@ -20,7 +20,7 @@ class GalleryButton extends ConsumerWidget {
     required this.screenHeight,
     required this.screenWidth,
     required this.galleryButtonSize,
-    required this.onGalleryPressed, 
+    required this.onGalleryPressed,
     required this.onProblemSelected,
   }) : super(key: key);
 
@@ -28,7 +28,7 @@ class GalleryButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.watch(cameraViewModelProvider);
     
-    // 현재 문제의 시도가 있는지 확인
+    // 현재 진행 중인 문제에 시도가 있는지 확인 (원래 로직 복원)
     final bool hasAttempts = !viewModel.shouldCreateNewProblem && 
         viewModel.currentProblem != null && 
         viewModel.currentProblem!.attempts.isNotEmpty;
@@ -38,6 +38,7 @@ class GalleryButton extends ConsumerWidget {
       left: screenWidth * 0.05,
       child: GestureDetector(
         onTap: () {
+          // 탭 동작은 현재 진행 중인 문제가 있는지 여부로 결정
           if (hasAttempts) {
             onProblemSelected(viewModel.currentProblem!);
           } else {
@@ -47,20 +48,23 @@ class GalleryButton extends ConsumerWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // 기본 갤러리 버튼
+            // 기본 갤러리 버튼 (원래 썸네일 표시 로직 복원)
             Container(
               width: galleryButtonSize,
               height: galleryButtonSize,
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(screenWidth * 0.02),
+                // viewModel 상태를 직접 확인하여 이미지 로드
                 image: hasAttempts && viewModel.currentProblem != null ? DecorationImage(
-                  image: viewModel.currentProblem!.attempts.last.thumbnailPath != null
-                    ? FileImage(File(viewModel.currentProblem!.attempts.last.thumbnailPath!))
-                    : FileImage(File(viewModel.currentProblem!.attempts.last.videoPath)),
+                  // 가장 최신 시도(first)의 썸네일 사용으로 수정
+                  image: viewModel.currentProblem!.attempts.first.thumbnailPath != null
+                    ? FileImage(File(viewModel.currentProblem!.attempts.first.thumbnailPath!))
+                    : FileImage(File(viewModel.currentProblem!.attempts.first.videoPath)), // 썸네일 없으면 비디오 경로?
                   fit: BoxFit.cover,
                 ) : null,
               ),
+              // 썸네일이 없을 때 (hasAttempts가 false일 때) 갤러리 아이콘 표시
               child: hasAttempts ? null : Icon(
                 Icons.photo_library,
                 size: galleryButtonSize * 0.6,

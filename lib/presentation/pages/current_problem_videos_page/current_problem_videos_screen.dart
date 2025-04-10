@@ -34,8 +34,7 @@ class CurrentProblemVideosScreen extends ConsumerWidget {
             children: List.generate(
               problem.attempts.length,
               (index) {
-                final reversedIndex = problem.attempts.length - 1 - index;
-                final attempt = problem.attempts[reversedIndex];
+                final attempt = problem.attempts[index];
                 return GestureDetector(
                   onTap: () {
                     Navigator.push(
@@ -93,7 +92,7 @@ class CurrentProblemVideosScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
-                                '${problem.attempts.length - index}',
+                                '${problem.tryTimes - index}',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,
