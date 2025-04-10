@@ -7,23 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		04F96DE22DA6C2B200B5002B /* ffmpegkit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD72DA6C2AB00B5002B /* ffmpegkit.framework */; };
-		04F96DE32DA6C2B200B5002B /* ffmpegkit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD72DA6C2AB00B5002B /* ffmpegkit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DE42DA6C2B300B5002B /* libavcodec.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD32DA6C2AB00B5002B /* libavcodec.framework */; };
-		04F96DE52DA6C2B300B5002B /* libavcodec.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD32DA6C2AB00B5002B /* libavcodec.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DE62DA6C2B400B5002B /* libavdevice.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD62DA6C2AB00B5002B /* libavdevice.framework */; };
-		04F96DE72DA6C2B400B5002B /* libavdevice.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD62DA6C2AB00B5002B /* libavdevice.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DE82DA6C2B500B5002B /* libavfilter.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD22DA6C2AB00B5002B /* libavfilter.framework */; };
-		04F96DE92DA6C2B500B5002B /* libavfilter.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD22DA6C2AB00B5002B /* libavfilter.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DEA2DA6C2B600B5002B /* libavformat.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD52DA6C2AB00B5002B /* libavformat.framework */; };
-		04F96DEB2DA6C2B600B5002B /* libavformat.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD52DA6C2AB00B5002B /* libavformat.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DEC2DA6C2B700B5002B /* libavutil.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD82DA6C2AC00B5002B /* libavutil.framework */; };
-		04F96DED2DA6C2B700B5002B /* libavutil.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD82DA6C2AC00B5002B /* libavutil.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DEE2DA6C2B800B5002B /* libswresample.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD92DA6C2AC00B5002B /* libswresample.framework */; };
-		04F96DEF2DA6C2B800B5002B /* libswresample.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD92DA6C2AC00B5002B /* libswresample.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DF02DA6C2BA00B5002B /* libswscale.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD42DA6C2AB00B5002B /* libswscale.framework */; };
-		04F96DF12DA6C2BA00B5002B /* libswscale.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 04F96DD42DA6C2AB00B5002B /* libswscale.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		04F96DF52DA6CFEB00B5002B /* ffmpeg_bridge.c in Sources */ = {isa = PBXBuildFile; fileRef = 04F96DF42DA6CFEB00B5002B /* ffmpeg_bridge.c */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		34776DBD2D9BDFAE005E56A8 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 34776DBC2D9BDFAE005E56A8 /* GoogleService-Info.plist */; };
@@ -46,27 +29,6 @@
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXCopyFilesBuildPhase section */
-		9705A1C41CF9048500538489 /* Embed Frameworks */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 10;
-			files = (
-				04F96DE52DA6C2B300B5002B /* libavcodec.framework in Embed Frameworks */,
-				04F96DF12DA6C2BA00B5002B /* libswscale.framework in Embed Frameworks */,
-				04F96DEB2DA6C2B600B5002B /* libavformat.framework in Embed Frameworks */,
-				04F96DE92DA6C2B500B5002B /* libavfilter.framework in Embed Frameworks */,
-				04F96DE72DA6C2B400B5002B /* libavdevice.framework in Embed Frameworks */,
-				04F96DEF2DA6C2B800B5002B /* libswresample.framework in Embed Frameworks */,
-				04F96DE32DA6C2B200B5002B /* ffmpegkit.framework in Embed Frameworks */,
-				04F96DED2DA6C2B700B5002B /* libavutil.framework in Embed Frameworks */,
-			);
-			name = "Embed Frameworks";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFileReference section */
 		04F96DC92DA6B21000B5002B /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		04F96DCA2DA6B21000B5002B /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
@@ -82,7 +44,6 @@
 		04F96DD72DA6C2AB00B5002B /* ffmpegkit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ffmpegkit.framework; path = Runner/Frameworks/ffmpegkit.framework; sourceTree = "<group>"; };
 		04F96DD82DA6C2AC00B5002B /* libavutil.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = libavutil.framework; path = Runner/Frameworks/libavutil.framework; sourceTree = "<group>"; };
 		04F96DD92DA6C2AC00B5002B /* libswresample.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = libswresample.framework; path = Runner/Frameworks/libswresample.framework; sourceTree = "<group>"; };
-		04F96DF42DA6CFEB00B5002B /* ffmpeg_bridge.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; name = ffmpeg_bridge.c; path = Runner/ffmpeg_bridge.c; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		219AC57048F9CEC11630CD28 /* Pods-RunnerTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.debug.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.debug.xcconfig"; sourceTree = "<group>"; };
@@ -114,15 +75,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				04F96DF02DA6C2BA00B5002B /* libswscale.framework in Frameworks */,
-				04F96DEE2DA6C2B800B5002B /* libswresample.framework in Frameworks */,
-				04F96DE62DA6C2B400B5002B /* libavdevice.framework in Frameworks */,
-				04F96DE82DA6C2B500B5002B /* libavfilter.framework in Frameworks */,
-				04F96DE42DA6C2B300B5002B /* libavcodec.framework in Frameworks */,
-				04F96DEC2DA6C2B700B5002B /* libavutil.framework in Frameworks */,
 				43DC9DF77A31E482FA8D0262 /* Pods_Runner.framework in Frameworks */,
-				04F96DE22DA6C2B200B5002B /* ffmpegkit.framework in Frameworks */,
-				04F96DEA2DA6C2B600B5002B /* libavformat.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -189,7 +142,6 @@
 		97C146E51CF9000F007C117D = {
 			isa = PBXGroup;
 			children = (
-				04F96DF42DA6CFEB00B5002B /* ffmpeg_bridge.c */,
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
@@ -269,7 +221,6 @@
 				97C146EA1CF9000F007C117D /* Sources */,
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
-				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				73EDACFDDBC82AA8E67942DA /* [CP] Embed Pods Frameworks */,
 				5958DAB8859AA8CF5D181801 /* [CP] Copy Pods Resources */,
@@ -469,7 +420,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				04F96DF52DA6CFEB00B5002B /* ffmpeg_bridge.c in Sources */,
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
@@ -571,6 +521,7 @@
 					"$(PROJECT_DIR)/Runner/Frameworks",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -760,6 +711,7 @@
 					"$(PROJECT_DIR)/Runner/Frameworks",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -787,6 +739,7 @@
 					"$(PROJECT_DIR)/Runner/Frameworks",
 				);
 				INFOPLIST_FILE = Runner/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

@@ -37,6 +37,8 @@ import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
 // 새로운 인터페이스와 구현체 import
 import 'package:weclimb_revive/ffmpeg_integration/video_processor.dart';
 import 'package:weclimb_revive/ffmpeg_integration/ffmpeg_video_processor.dart';
+import 'package:weclimb_revive/ffmpeg_integration/video_processor_avfoundation.dart';
+import 'dart:io' show Platform;
 
 import 'package:weclimb_revive/data/repository_impl/video/video_processor_repository_impl.dart';
 import 'package:weclimb_revive/domain/repository/video/video_processor_repository.dart';
@@ -63,9 +65,20 @@ final _galleryDataSourceProvider = Provider<GalleryDataSource>((ref) {
   return GalleryDataSourceImpl();
 });
 
-// VideoProcessor Provider: 새로운 인터페이스와 구현체 사용
+// VideoProcessor Provider: 플랫폼 분기 로직 추가
 final videoProcessorProvider = Provider<VideoProcessor>((ref) {
-  return FFmpegVideoProcessor();
+  if (Platform.isIOS) {
+    print("DIC: Providing AVFoundationVideoProcessor for iOS");
+    return AVFoundationVideoProcessor();
+  } else if (Platform.isAndroid) {
+    print("DIC: Providing FFmpegVideoProcessor for Android");
+    return FFmpegVideoProcessor();
+  } else {
+    // 다른 플랫폼에 대한 처리 (예: 예외 발생 또는 기본 프로세서)
+    print("DIC: Unsupported platform, providing FFmpegVideoProcessor as default");
+    // 또는 throw UnsupportedError('Unsupported platform for VideoProcessor');
+    return FFmpegVideoProcessor(); 
+  }
 });
 
 // 레파지토리 제공자
@@ -89,7 +102,7 @@ final _galleryRepositoryProvider = Provider<GalleryRepository>((ref) {
   return GalleryRepositoryImpl(ref.read(_galleryDataSourceProvider));
 });
 
-// VideoProcessorRepository Provider: 새로운 VideoProcessor 인터페이스 사용
+// VideoProcessorRepository Provider: 변경 없음 (videoProcessorProvider를 통해 올바른 구현체 주입받음)
 final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((ref) {
   return VideoProcessorRepositoryImpl(ref.read(videoProcessorProvider)); 
 });
