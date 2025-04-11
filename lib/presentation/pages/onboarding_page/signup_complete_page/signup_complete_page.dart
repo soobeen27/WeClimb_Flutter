@@ -8,24 +8,29 @@ class SignupCompletePage extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          padding: const EdgeInsets.all(16.0),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 16),
-              Align(
-                  alignment: Alignment.centerLeft,
-                  child: Image.asset(
-                    'assets/images/appIcon.png',
-                    width: 60,
-                    height: 60,
-                  ),
+                const SizedBox(height: 16),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Image.asset(
+                        'assets/images/appIcon.png',
+                        width: 60,
+                        height: 60,
+                      ),
+                    ),
+                  ],
                 ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
               const Text(
                 '가입이\n완료되었어요!',
-                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w800,

@@ -91,119 +91,122 @@ class PrivacyPolicyPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Image.asset(
-                    'assets/images/appIcon.png',
-                    width: 60,
-                    height: 60,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  "이용약관에\n동의해주세요",
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 30),
-            CustomCheckboxRow(
-              checked: state.allChecked,
-              text: "모두 동의",
-              onTap: () => notifier.toggleAll(!state.allChecked),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.grey[100],
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 16),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CustomCheckboxRow(
-                    checked: state.termsChecked,
-                    text: "이용약관(필수)",
-                    onTap: notifier.toggleTerms,
-                  ),
-                  CustomCheckboxRow(
-                    checked: state.personalInfoChecked,
-                    text: "개인정보 수집 및 이용에 대한 동의(필수)",
-                    indent: true,
-                    onTap: notifier.togglePersonalInfo,
-                  ),
-                  CustomCheckboxRow(
-                    checked: state.snsChecked,
-                    text: "SNS 광고성 정보 수신 동의(선택)",
-                    onTap: notifier.toggleSns,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Image.asset(
+                      'assets/images/appIcon.png',
+                      width: 60,
+                      height: 60,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  onTap: () async {
-                    final url = Uri.parse("https://iosclimber.notion.site/104292bf48c947b2b3b7a8cacdf1d130");
-                    if (await canLaunchUrl(url)) {
-                      await launchUrl(url, mode: LaunchMode.externalApplication);
-                    }
-                  },
-                  child: const Text(
-                    "이용약관",
-                    style: TextStyle(
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                GestureDetector(
-                  onTap: () async {
-                    final url = Uri.parse("https://iosclimber.notion.site/146cdb8937944e18a0e055c892c52928");
-                    if (await canLaunchUrl(url)) {
-                      await launchUrl(url, mode: LaunchMode.externalApplication);
-                    }
-                  },
-                  child: const Text(
-                    "개인정보보호방침",
-                    style: TextStyle(
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-            ElevatedButton(
-              onPressed: state.termsChecked && state.personalInfoChecked
-                  ? () => Navigator.of(context).pushNamed('/signupcompletepage')
-                  : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: state.termsChecked && state.personalInfoChecked
-                    ? Colors.black
-                    : Colors.grey[300],
-                minimumSize: const Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(
+              const SizedBox(height: 20),
+              const Text(
+                "이용약관에\n동의해주세요",
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 30),
+              CustomCheckboxRow(
+                checked: state.allChecked,
+                text: "모두 동의",
+                onTap: () => notifier.toggleAll(!state.allChecked),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
                   borderRadius: BorderRadius.circular(10),
                 ),
+                child: Column(
+                  children: [
+                    CustomCheckboxRow(
+                      checked: state.termsChecked,
+                      text: "이용약관(필수)",
+                      onTap: notifier.toggleTerms,
+                    ),
+                    CustomCheckboxRow(
+                      checked: state.personalInfoChecked,
+                      text: "개인정보 수집 및 이용에 대한 동의(필수)",
+                      indent: true,
+                      onTap: notifier.togglePersonalInfo,
+                    ),
+                    CustomCheckboxRow(
+                      checked: state.snsChecked,
+                      text: "SNS 광고성 정보 수신 동의(선택)",
+                      onTap: notifier.toggleSns,
+                    ),
+                  ],
+                ),
               ),
-              child: const Text("다음", style: TextStyle(color: Colors.white)),
-            ),
-            const SizedBox(height: 20),
-          ],
+              const SizedBox(height: 20),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GestureDetector(
+                    onTap: () async {
+                      final url = Uri.parse("https://iosclimber.notion.site/104292bf48c947b2b3b7a8cacdf1d130");
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    child: const Text(
+                      "이용약관",
+                      style: TextStyle(
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: () async {
+                      final url = Uri.parse("https://iosclimber.notion.site/146cdb8937944e18a0e055c892c52928");
+                      if (await canLaunchUrl(url)) {
+                        await launchUrl(url, mode: LaunchMode.externalApplication);
+                      }
+                    },
+                    child: const Text(
+                      "개인정보보호방침",
+                      style: TextStyle(
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              ElevatedButton(
+                onPressed: state.termsChecked && state.personalInfoChecked
+                    ? () => Navigator.of(context).pushNamed('/signupcompletepage')
+                    : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: state.termsChecked && state.personalInfoChecked
+                      ? Colors.black
+                      : Colors.grey[300],
+                  minimumSize: const Size(double.infinity, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text("다음", style: TextStyle(color: Colors.white)),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
         ),
       ),
     );
