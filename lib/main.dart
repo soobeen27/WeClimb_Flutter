@@ -46,6 +46,7 @@ void main() async {
           .initializeCameras();
 
 <<<<<<< HEAD
+<<<<<<< HEAD
   final initialRoute =
       FirebaseAuth.instance.currentUser == null ? '/' : '/';
 
@@ -56,6 +57,12 @@ void main() async {
 
   // runApp(ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)));
 >>>>>>> 84912d0 (메인수정파일 백업)
+=======
+  final initialRoute =
+      FirebaseAuth.instance.currentUser == null ? '/' : '/';
+
+  runApp(ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)));
+>>>>>>> 62d67a4 (초기화면)
 }
 
 class MyApp extends StatelessWidget {
