@@ -195,4 +195,61 @@ class AVFoundationVideoProcessor implements VideoProcessor {
   //      rethrow;
   //   }
   // }
+
+  // --- 썸네일 생성 메서드 구현 추가 ---
+  @override
+  Future<String?> generateThumbnail({
+    required String videoPath,
+    required String outputDir,
+    required int timeMs,
+    // 크롭 정보 추가
+    required double cropX,
+    required double cropY,
+    required double cropWidth,
+    required double cropHeight,
+    required String originalAspectRatio, // 크롭 계산 참조용 원본 비율 추가
+  }) async {
+     if (!Platform.isIOS) {
+       print("generateThumbnail is only supported on iOS in AVFoundationVideoProcessor");
+       return null; 
+    }
+    
+    // 썸네일 출력 파일 경로 생성 (기존 유지)
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final extension = '.jpg'; 
+    final outputFileName = 'thumbnail_${timestamp}_${timeMs}ms$extension';
+    final outputPath = path.join(outputDir, outputFileName);
+    
+    // 16:9 비율인지 확인
+    final bool needsCrop = originalAspectRatio != '16:9';
+    
+    try {
+      print('Calling native AVFoundation generateThumbnail (needsCrop: $needsCrop)...');
+      final String? thumbnailPath = await _channel.invokeMethod('generateThumbnailAV', {
+        'inputPath': videoPath,
+        'outputPath': outputPath,
+        'timeMs': timeMs,
+        'needsCrop': needsCrop, // 크롭 필요 여부 전달
+        // 크롭 정보는 needsCrop이 true일 때만 네이티브에서 사용됨
+        'cropX': cropX,
+        'cropY': cropY,
+        'cropWidth': cropWidth,
+        'cropHeight': cropHeight,
+      });
+      
+      if (thumbnailPath != null && thumbnailPath == outputPath) {
+         print('AVFoundation generateThumbnail successful. Output: $thumbnailPath');
+         return thumbnailPath;
+      } else {
+         print('AVFoundation generateThumbnail failed or returned unexpected path.');
+         return null;
+      }
+    } on PlatformException catch (e) {
+      print('Error calling AVFoundation generateThumbnail: ${e.message}');
+      return null;
+    } catch (e) {
+      print('Unknown error during AVFoundation generateThumbnail call: $e');
+      return null;
+    }
+  }
 }

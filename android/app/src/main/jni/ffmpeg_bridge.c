@@ -9,9 +9,11 @@
 #define LOG_TAG "FFmpegBridge"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, LOG_TAG, __VA_ARGS__)
 #else // iOS or other platforms
 #define LOGI(...) printf("INFO: FFmpegBridge: " __VA_ARGS__); printf("\n")
 #define LOGE(...) printf("ERROR: FFmpegBridge: " __VA_ARGS__); printf("\n")
+#define LOGW(...) printf("WARN: FFmpegBridge: " __VA_ARGS__); printf("\n")
 #endif
 
 // --- FFmpeg Core Headers ---
@@ -422,7 +424,7 @@ int ffmpeg_execute(
             } else {
                 // 다른 코덱의 경우 비트레이트 설정
                 enc_ctx->bit_rate = 6000000;
-                LOGI("Setting fixed encoder bitrate: %lld", enc_ctx->bit_rate);
+                LOGI("Setting fixed encoder bitrate: %" PRId64, enc_ctx->bit_rate);
             }
 
             // 인코더를 필터 설정 전에 미리 열기
@@ -766,6 +768,44 @@ void free_probe_output(char* output) {
     } else {
         LOGI("Pointer was null, nothing to free.");
     }
+}
+
+/**
+ * FFmpeg 명령어를 문자열로 받아 실행합니다.
+ * command: 실행할 FFmpeg 명령어 문자열
+ * 반환값: 성공 시 0, 실패 시 non-zero.
+ */
+int ffmpeg_execute_command_string(const char* command) {
+    LOGI("Native ffmpeg_execute_command_string called with command: %s", command ? command : "(null)");
+    
+    if (!command || strlen(command) == 0) {
+        LOGE("ffmpeg_execute_command_string: Command is NULL or empty!");
+        return AVERROR(EINVAL);
+    }
+
+    // 명령어에 "ffmpeg" 접두어 추가 (필요한 경우)
+    char full_command[4096];
+    // 우리는 이미 ffmpeg 바이너리로 링크되어 있으므로 'ffmpeg'를 실행할 준비가 되어 있음
+    if (strncmp(command, "ffmpeg ", 7) != 0) {
+        // 명령어에 "ffmpeg" 접두어 추가
+        snprintf(full_command, sizeof(full_command), "ffmpeg %s", command);
+    } else {
+        // 이미 "ffmpeg"가 포함된 경우 그대로 사용
+        snprintf(full_command, sizeof(full_command), "%s", command);
+    }
+    
+    LOGI("Executing system command: %s", full_command);
+    
+    // 시스템 명령어 실행
+    int ret = system(full_command);
+    
+    if (ret != 0) {
+        LOGE("ffmpeg command execution failed with system() return code: %d", ret);
+    } else {
+        LOGI("ffmpeg command execution succeeded");
+    }
+    
+    return ret;
 }
 
 #ifdef __cplusplus

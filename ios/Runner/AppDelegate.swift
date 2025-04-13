@@ -41,6 +41,8 @@ import AVFoundation
         case "cropVideo":
              // AVFoundation 로직을 포함한 handleCropVideo 호출
              self.handleCropVideo(call, result: result)
+        case "generateThumbnailAV": // 썸네일 생성 케이스 추가
+             self.handleGenerateThumbnailAV(call, result: result)
         default:
             print("AppDelegate: Method not implemented: \(call.method)")
             result(FlutterMethodNotImplemented)
@@ -235,6 +237,93 @@ import AVFoundation
                       strongSelf.currentExportSession = nil // 완료 후 참조 해제
                       result(FlutterError(code: "EXPORT_UNEXPECTED_STATUS", message: "Unexpected export status", details: errorDescription))
                   }
+              }
+          }
+      }
+  }
+
+  // --- 썸네일 생성 핸들러 추가 ---
+  private func handleGenerateThumbnailAV(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+      print("AppDelegate: Handling generateThumbnailAV with AVFoundation")
+      
+      guard let args = call.arguments as? [String: Any],
+            let inputPath = args["inputPath"] as? String,
+            let outputPath = args["outputPath"] as? String,
+            let timeMs = args["timeMs"] as? Int,
+            let needsCrop = args["needsCrop"] as? Bool else { // needsCrop 파라미터 받기
+          result(FlutterError(code: "INVALID_ARGS", message: "Invalid arguments for AVFoundation thumbnail (missing needsCrop?)", details: nil))
+          return
+      }
+      
+      // 크롭 정보는 needsCrop이 true일 때만 필요함
+      let cropX = args["cropX"] as? Double
+      let cropY = args["cropY"] as? Double
+      let cropWidth = args["cropWidth"] as? Double
+      let cropHeight = args["cropHeight"] as? Double
+      
+      // needsCrop이 true인데 크롭 정보가 없으면 에러
+      if needsCrop && (cropX == nil || cropY == nil || cropWidth == nil || cropHeight == nil) {
+           result(FlutterError(code: "INVALID_ARGS", message: "Missing crop dimensions when needsCrop is true", details: nil))
+           return
+      }
+      
+      let inputURL = URL(fileURLWithPath: inputPath)
+      let outputURL = URL(fileURLWithPath: outputPath)
+      
+      DispatchQueue.global(qos: .userInitiated).async {
+          let asset = AVURLAsset(url: inputURL)
+          let imageGenerator = AVAssetImageGenerator(asset: asset)
+          imageGenerator.appliesPreferredTrackTransform = true
+          imageGenerator.requestedTimeToleranceBefore = .zero
+          imageGenerator.requestedTimeToleranceAfter = .zero
+          let requestedTime = CMTimeMake(value: Int64(timeMs), timescale: 1000)
+
+          do {
+              // 원본 프레임 이미지 생성
+              let originalCGImage = try imageGenerator.copyCGImage(at: requestedTime, actualTime: nil)
+              print("AppDelegate: Generated original CGImage size: \(originalCGImage.width) x \(originalCGImage.height)")
+
+              var finalCGImage: CGImage? = nil
+
+              if needsCrop {
+                  // --- 이미지 크롭 로직 --- 
+                  print("AppDelegate: Cropping thumbnail...")
+                  let cropRect = CGRect(x: cropX!, y: cropY!, width: cropWidth!, height: cropHeight!)
+                  finalCGImage = originalCGImage.cropping(to: cropRect)
+                  if let cropped = finalCGImage {
+                      print("AppDelegate: Cropped CGImage size: \(cropped.width) x \(cropped.height)")
+                  } else {
+                       throw NSError(domain: "ImageCroppingError", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to crop CGImage"]) 
+                  }
+              } else {
+                   print("AppDelegate: Skipping thumbnail cropping (16:9).")
+                   finalCGImage = originalCGImage // 크롭 불필요 시 원본 사용
+              }
+              
+              guard let imageToSave = finalCGImage else {
+                  // 이 경우는 발생하기 어려움 (needsCrop=false 시 originalCGImage 할당됨)
+                   throw NSError(domain: "ImageProcessingError", code: -1, userInfo: [NSLocalizedDescriptionKey: "Final CGImage is nil"]) 
+              }
+              
+              // 최종 이미지로 UIImage 생성 및 저장
+              let uiImage = UIImage(cgImage: imageToSave)
+              print("AppDelegate: Final UIImage size: \(uiImage.size.width) x \(uiImage.size.height)")
+              
+              guard let jpegData = uiImage.jpegData(compressionQuality: 0.8) else {
+                  throw NSError(domain: "ImageConversionError", code: -1, userInfo: [NSLocalizedDescriptionKey: "Failed to convert UIImage to JPEG data"])
+              }
+              
+              try jpegData.write(to: outputURL)
+              
+              DispatchQueue.main.async {
+                  print("AppDelegate: Thumbnail generated successfully at \(outputURL.path) (Cropped: \(needsCrop))")
+                  result(outputURL.path)
+              }
+              
+          } catch { 
+              DispatchQueue.main.async {
+                  print("AppDelegate: Failed to generate or crop thumbnail: \(error)")
+                  result(FlutterError(code: "THUMBNAIL_CROP_ERROR", message: "Failed to generate or crop thumbnail", details: error.localizedDescription))
               }
           }
       }

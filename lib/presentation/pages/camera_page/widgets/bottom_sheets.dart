@@ -753,29 +753,44 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
                                 height: 48,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(8),
-                                  image: DecorationImage(
-                                    image: attempt.thumbnailPath != null
-                                        ? FileImage(File(attempt.thumbnailPath!))
-                                        : FileImage(File(attempt.videoPath)),
-                                    fit: BoxFit.cover,
-                                  ),
+                                  color: Colors.grey[300], // 기본 배경색
+                                  // 썸네일 있을 때만 이미지 로드
+                                  image: attempt.thumbnailPath != null
+                                      ? DecorationImage(
+                                          image: FileImage(File(attempt.thumbnailPath!)),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : null,
                                 ),
-                                child: Center(
-                                  child: Text(
-                                    '${problem.tryTimes - index}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      shadows: [
-                                        Shadow(
-                                          offset: Offset(0, 1),
-                                          blurRadius: 3.0,
-                                          color: Color.fromARGB(255, 0, 0, 0),
+                                child: Stack( // Stack 추가하여 아이콘/텍스트 오버레이
+                                  alignment: Alignment.center,
+                                  children: [
+                                     // 썸네일 없을 때 아이콘 표시
+                                     if (attempt.thumbnailPath == null)
+                                        Icon(
+                                          Icons.videocam_off,
+                                          color: Colors.white70,
+                                          size: 24,
                                         ),
-                                      ],
-                                    ),
-                                  ),
+                                     // 시도 번호 텍스트 (항상 표시)
+                                      Center(
+                                        child: Text(
+                                          '${problem.tryTimes - index}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                            shadows: [
+                                              Shadow(
+                                                offset: Offset(0, 1),
+                                                blurRadius: 3.0,
+                                                color: Color.fromARGB(255, 0, 0, 0),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ]
                                 ),
                               ),
                             ),

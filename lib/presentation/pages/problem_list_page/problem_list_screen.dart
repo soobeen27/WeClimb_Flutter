@@ -231,7 +231,6 @@ class ProblemListScreen extends ConsumerWidget {
                                                 ...List.generate(
                                                   problem.tryTimes,
                                                   (index) {
-                                                    // 리스트의 끝에서부터 인덱스를 계산하여 최신 시도부터 접근
                                                     final attemptIndex = problem.tryTimes - 1 - index;
                                                     final attempt = problem.attempts[attemptIndex];
                                                     return Padding(
@@ -252,19 +251,24 @@ class ProblemListScreen extends ConsumerWidget {
                                                           height: 48,
                                                           decoration: BoxDecoration(
                                                             borderRadius: BorderRadius.circular(8),
-                                                            image: attempt.thumbnailPath != null // 수정된 인덱스로 접근
+                                                            color: Colors.grey[300], // 기본 배경색
+                                                            // 썸네일 있을 때만 이미지 로드
+                                                            image: attempt.thumbnailPath != null 
                                                                 ? DecorationImage(
                                                                     image: FileImage(File(attempt.thumbnailPath!)),
                                                                     fit: BoxFit.cover,
                                                                   )
                                                                 : null,
-                                                            color: Colors.grey[300], // 썸네일 없을 때 배경색
                                                           ),
-                                                          child: Center(
-                                                            child: attempt.thumbnailPath == null // 수정된 인덱스로 접근
-                                                                ? const Icon(Icons.play_circle_outline, color: Colors.white, size: 24)
-                                                                : Text(
-                                                                    // 텍스트는 시도 번호를 그대로 표시 (예: 3번째 시도면 '3')
+                                                          child: Stack( // Stack 추가
+                                                            alignment: Alignment.center,
+                                                            children: [
+                                                              // 썸네일 없을 때 아이콘
+                                                              if (attempt.thumbnailPath == null)
+                                                                const Icon(Icons.videocam_off, color: Colors.white70, size: 24),
+                                                              // 시도 번호 텍스트 (항상 표시)
+                                                              Center(
+                                                                child: Text(
                                                                     '${attemptIndex + 1}', 
                                                                     style: const TextStyle(
                                                                       color: Colors.white,
@@ -279,6 +283,8 @@ class ProblemListScreen extends ConsumerWidget {
                                                                       ],
                                                                     ),
                                                                   ),
+                                                              ),
+                                                            ]
                                                           ),
                                                         ),
                                                       ),

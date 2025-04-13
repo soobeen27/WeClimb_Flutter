@@ -28,17 +28,24 @@ typedef FFprobeExecuteDart = int Function(Pointer<Utf8> command, Pointer<Pointer
 typedef FreeProbeOutputNative = Void Function(Pointer<Utf8> output); // C 함수 시그니처: void free_probe_output(char* output)
 typedef FreeProbeOutputDart = void Function(Pointer<Utf8> output);  // Dart 함수 시그니처
 
+// --- FFmpeg 명령어 문자열 실행 관련 (추가) ---
+typedef FFmpegExecuteCommandStringNative = Int32 Function(Pointer<Utf8> command);
+typedef FFmpegExecuteCommandStringDart = int Function(Pointer<Utf8> command);
+
 class FFmpegBindings {
   late final DynamicLibrary _lib;
   late final FFmpegExecuteDart execute; // 타입 변경됨
   late final FFprobeExecuteDart probeExecute;
   late final FreeProbeOutputDart freeProbeOutput; // 해제 함수 포인터 추가
+  late final FFmpegExecuteCommandStringDart executeCommandString; // 추가
 
   FFmpegBindings() {
     _lib = _loadLibrary();
     execute = _lib.lookupFunction<FFmpegExecuteNative, FFmpegExecuteDart>('ffmpeg_execute'); // 시그니처 변경됨
     probeExecute = _lib.lookupFunction<FFprobeExecuteNative, FFprobeExecuteDart>('ffprobe_execute');
     freeProbeOutput = _lib.lookupFunction<FreeProbeOutputNative, FreeProbeOutputDart>('free_probe_output'); // 함수 찾기
+    // 명령어 문자열 실행 함수 찾기 (네이티브에 'ffmpeg_execute_command_string' 함수 필요)
+    executeCommandString = _lib.lookupFunction<FFmpegExecuteCommandStringNative, FFmpegExecuteCommandStringDart>('ffmpeg_execute_command_string'); // 추가
     // TODO: 네이티브 코드에 함수들 구현 필요
   }
 
@@ -119,5 +126,17 @@ class FFmpegBindings {
       }
     }
     return resultString;
+  }
+
+  // FFmpeg 명령어 문자열 실행 래퍼 (추가)
+  int executeCommandStringWrapper(String command) {
+    final commandPtr = command.toNativeUtf8();
+    try {
+      print("Executing FFmpeg command string: $command");
+      final result = executeCommandString(commandPtr);
+      return result;
+    } finally {
+      malloc.free(commandPtr);
+    }
   }
 } 

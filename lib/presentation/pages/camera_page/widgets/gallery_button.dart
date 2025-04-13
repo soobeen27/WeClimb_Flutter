@@ -28,10 +28,12 @@ class GalleryButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final viewModel = ref.watch(cameraViewModelProvider);
     
-    // 현재 진행 중인 문제에 시도가 있는지 확인 (원래 로직 복원)
     final bool hasAttempts = !viewModel.shouldCreateNewProblem && 
         viewModel.currentProblem != null && 
         viewModel.currentProblem!.attempts.isNotEmpty;
+        
+    // 최신 시도 가져오기 (존재하는 경우)
+    final latestAttempt = hasAttempts ? viewModel.currentProblem!.attempts.first : null;
 
     return Positioned(
       bottom: captureButtonBottom + (screenHeight * 0.01),
@@ -48,27 +50,30 @@ class GalleryButton extends ConsumerWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // 기본 갤러리 버튼 (원래 썸네일 표시 로직 복원)
+            // 기본 갤러리 버튼
             Container(
               width: galleryButtonSize,
               height: galleryButtonSize,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.grey[300], // 기본 배경색
                 borderRadius: BorderRadius.circular(screenWidth * 0.02),
-                // viewModel 상태를 직접 확인하여 이미지 로드
-                image: hasAttempts && viewModel.currentProblem != null ? DecorationImage(
-                  // 가장 최신 시도(first)의 썸네일 사용으로 수정
-                  image: viewModel.currentProblem!.attempts.first.thumbnailPath != null
-                    ? FileImage(File(viewModel.currentProblem!.attempts.first.thumbnailPath!))
-                    : FileImage(File(viewModel.currentProblem!.attempts.first.videoPath)), // 썸네일 없으면 비디오 경로?
-                  fit: BoxFit.cover,
-                ) : null,
+                // 썸네일이 있을 때만 이미지 표시
+                image: latestAttempt?.thumbnailPath != null
+                    ? DecorationImage(
+                        image: FileImage(File(latestAttempt!.thumbnailPath!)),
+                        fit: BoxFit.cover,
+                      )
+                    : null, // 썸네일 없으면 이미지 없음
               ),
-              // 썸네일이 없을 때 (hasAttempts가 false일 때) 갤러리 아이콘 표시
-              child: hasAttempts ? null : Icon(
-                Icons.photo_library,
-                size: galleryButtonSize * 0.6,
-              ),
+              // 썸네일이 없을 때 (갤러리 아이콘 또는 로딩 표시)
+              child: latestAttempt?.thumbnailPath == null
+                  ? Icon(
+                      // 시도가 있지만 썸네일이 아직 생성 안된 경우 로딩 표시 가능
+                      hasAttempts ? Icons.hourglass_empty : Icons.photo_library,
+                      size: galleryButtonSize * 0.6,
+                      color: Colors.grey[600],
+                    )
+                  : null,
             ),
             // 시도 횟수를 문제 시도 중일 때만 표시
             if (hasAttempts)

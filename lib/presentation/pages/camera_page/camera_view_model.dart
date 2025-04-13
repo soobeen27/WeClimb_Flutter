@@ -331,48 +331,89 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
-  // 비디오와 썸네일을 백그라운드에서 처리
+  // 비디오와 썸네일을 백그라운드에서 처리 (수정됨)
   Future<void> _processVideoWithThumbnail({
     required String originalVideoPath,
     required String attemptId,
   }) async {
+    String? thumbnailPath;
+    // --- 0. 크롭 정보 미리 계산 --- 
+    // 이 로직은 cropVideoToAspectRatio에서도 사용되므로, 별도 함수로 분리하거나 여기서 계산
+    // TODO: 비디오 크기(inputWidth, inputHeight) 가져오는 로직 필요
+    int inputWidth = 1080; // 임시값
+    int inputHeight = 1920; // 임시값
+    // ViewModel의 현재 aspectRatio와 alignment 사용
+    final Map<String, double>? cropDimensions = _calculateCropDimensions(
+        inputWidth, inputHeight, _currentAspectRatio, const Alignment(0, 0)); // Alignment 임시
+    
+    // 크롭 정보가 없으면 썸네일 생성 실패 처리 (또는 원본 비율 썸네일 생성)
+    if (cropDimensions == null) {
+       print('[$attemptId] Failed to calculate crop dimensions for thumbnail.');
+       _updateAttemptProcessingStatus(attemptId, false); 
+       return;
+    }
+    
     try {
-      // 1. 썸네일 생성
-      final thumbnailPath = await _cameraUsecase.generateThumbnail(originalVideoPath);
+      // --- 1. 썸네일 생성 (크롭 정보 전달) ---
+      print('[$attemptId] Starting thumbnail generation...');
+      final tempDir = await getTemporaryDirectory();
+      thumbnailPath = await _videoProcessorUsecase.generateThumbnail(
+        videoPath: originalVideoPath,
+        outputDir: tempDir.path,
+        timeMs: 20, // 1초(1000ms)에서 20ms로 변경 (거의 첫 프레임)
+        // 계산된 크롭 정보 전달
+        cropX: cropDimensions['x']!,
+        cropY: cropDimensions['y']!,
+        cropWidth: cropDimensions['width']!,
+        cropHeight: cropDimensions['height']!,
+        originalAspectRatio: _currentAspectRatio, // 원본 비율 전달
+      );
+      
       if (thumbnailPath != null) {
+        print('[$attemptId] Thumbnail generated: $thumbnailPath');
+        // 생성된 썸네일 경로로 Attempt 업데이트 (UI 업데이트 발생)
         _updateAttemptThumbnail(attemptId, thumbnailPath);
+      } else {
+        print('[$attemptId] Thumbnail generation failed.');
+        // 썸네일 생성 실패 시에도 비디오 처리는 계속 진행 (선택적)
       }
 
-      // 2. 비디오 처리 (크롭 또는 직접 저장)
+      // --- 2. 비디오 처리 (기존 로직) ---
       if (_currentAspectRatio == '1:1' || _currentAspectRatio == '4:5') {
+         print('[$attemptId] Starting background video cropping...');
+         // _processVideoInBackground 호출 시에도 cropDimensions 전달 고려 가능
         await _processVideoInBackground(
           originalVideoPath: originalVideoPath,
           attemptId: attemptId,
+          // cropDimensions: cropDimensions, // 필요 시 전달
         );
       } else {
+         print('[$attemptId] Starting background video save to gallery...');
         await _saveToGalleryInBackground(originalVideoPath, attemptId);
       }
     } catch (e) {
-      print('비디오 처리 오류: $e');
-      _updateAttemptProcessingStatus(attemptId, false);
+      print('[$attemptId] Error during video/thumbnail processing: $e');
+      // 썸네일 생성에 실패했더라도 비디오 처리 상태는 업데이트해야 할 수 있음
+      // 또는 썸네일 경로 업데이트 실패 시 isProcessing을 false로 변경
+      _updateAttemptProcessingStatus(attemptId, false); 
     }
   }
 
-  // 시도 객체의 썸네일 경로 업데이트
+  // 시도 객체의 썸네일 경로 업데이트 (기존 함수 유지)
   void _updateAttemptThumbnail(String attemptId, String thumbnailPath) {
     // 문제 목록에서 시도 찾기
-    for (var problem in _problems) {
+    for (var i = 0; i < _problems.length; i++) {
+      final problem = _problems[i];
       final attemptIndex = problem.attempts.indexWhere((a) => a.id == attemptId);
       if (attemptIndex != -1) {
         final updatedAttempt = problem.attempts[attemptIndex].copyWith(
           thumbnailPath: thumbnailPath,
+          isProcessing: problem.attempts[attemptIndex].isProcessing, // 처리 상태는 유지될 수 있음
         );
         final updatedAttempts = List<Attempt>.from(problem.attempts);
         updatedAttempts[attemptIndex] = updatedAttempt;
-        _problems[_problems.indexOf(problem)] = problem.copyWith(
-          attempts: updatedAttempts,
-        );
-        notifyListeners();
+        _problems[i] = problem.copyWith(attempts: updatedAttempts);
+        notifyListeners(); // UI 갱신
         return;
       }
     }
@@ -382,13 +423,14 @@ class CameraViewModel extends ChangeNotifier {
     if (unassignedIndex != -1) {
       final updatedAttempt = _unassignedAttempts[unassignedIndex].copyWith(
         thumbnailPath: thumbnailPath,
+        isProcessing: _unassignedAttempts[unassignedIndex].isProcessing,
       );
       _unassignedAttempts[unassignedIndex] = updatedAttempt;
-      notifyListeners();
+      notifyListeners(); // UI 갱신
     }
   }
 
-  // 시도 객체의 처리 상태 업데이트
+  // 시도 객체의 처리 상태 업데이트 (기존 함수 유지)
   void _updateAttemptProcessingStatus(String attemptId, bool isProcessing) {
     // 문제 목록에서 시도 찾기
     for (var problem in _problems) {
@@ -418,7 +460,7 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
-  // 백그라운드에서 비디오 크롭 처리 후 갤러리 저장 (1:1 또는 4:5 비율용)
+  // 백그라운드에서 비디오 크롭 처리 후 갤러리 저장 (기존 함수 유지)
   Future<void> _processVideoInBackground({
     required String originalVideoPath,
     required String attemptId,
@@ -464,12 +506,12 @@ class CameraViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // 갤러리 저장 (9:16 원본 비디오용)
+  // 갤러리 저장 (9:16 원본 비디오용 - 기존 함수 유지)
   Future<void> _saveToGalleryInBackground(String videoPath, String attemptId) async {
     await _saveProcessedVideoToGallery(videoPath, attemptId, false);
   }
   
-  // 비디오를 갤러리에 저장하고 Attempt 정보 업데이트
+  // 비디오를 갤러리에 저장하고 Attempt 정보 업데이트 (기존 함수 유지)
   Future<void> _saveProcessedVideoToGallery(String videoPath, String attemptId, bool isCropped) async {
     try {
       // 1. 갤러리에 저장
@@ -537,7 +579,7 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
-  // 파일 존재하면 삭제하는 헬퍼 메서드
+  // 파일 존재하면 삭제하는 헬퍼 메서드 (기존 함수 유지)
   Future<void> _deleteFileIfExists(String filePath, String fileType) async {
     try {
       // 미리보기 중인 파일인지 확인
@@ -559,7 +601,7 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
-  // 크롭 진행 중인지 확인하는 getter
+  // 크롭 진행 중인지 확인하는 getter (기존 getter 유지)
   bool get isCroppingVideo => _isCroppingVideo;
 
   // 카메라 미리보기 일시정지
@@ -901,5 +943,61 @@ class CameraViewModel extends ChangeNotifier {
       // 임시 파일 정리 실행
       await _galleryUsecase.cleanupTemporaryFiles();
     }
+  }
+
+  // --- 크롭 계산 로직 추가 (AVFoundationVideoProcessor에서 이동) ---
+  Map<String, double>? _calculateCropDimensions(
+    int inputWidth,
+    int inputHeight,
+    String aspectRatio,
+    Alignment alignment,
+  ) {
+    print("Calculating crop dimensions for ${inputWidth}x$inputHeight -> $aspectRatio with $alignment");
+    double targetRatioValue;
+    final parts = aspectRatio.split(':');
+    if (parts.length == 2) {
+      final w = double.tryParse(parts[0]);
+      final h = double.tryParse(parts[1]);
+      if (w != null && h != null && h != 0) {
+        targetRatioValue = w / h;
+      } else {
+         print("Invalid aspect ratio format: $aspectRatio");
+         return null;
+      }
+    } else {
+       print("Invalid aspect ratio format: $aspectRatio");
+       return null;
+    }
+
+    // TODO: 회전 정보 고려 필요
+    double currentRatio = inputWidth / inputHeight;
+    double cropWidth, cropHeight, offsetX, offsetY;
+    int calcWidth = inputWidth;
+    int calcHeight = inputHeight;
+
+    if (currentRatio > targetRatioValue) {
+      cropHeight = calcHeight.toDouble();
+      cropWidth = (cropHeight * targetRatioValue).roundToDouble();
+      final totalOffsetX = calcWidth - cropWidth;
+      offsetX = (totalOffsetX * (alignment.x + 1.0) / 2.0).roundToDouble();
+      offsetX = offsetX.clamp(0.0, (calcWidth - cropWidth).toDouble()); 
+      offsetY = 0.0;
+    } else {
+      cropWidth = calcWidth.toDouble();
+      cropHeight = (cropWidth / targetRatioValue).roundToDouble();
+      final totalOffsetY = calcHeight - cropHeight;
+      offsetY = (totalOffsetY * (alignment.y + 1.0) / 2.0).roundToDouble();
+      offsetY = offsetY.clamp(0.0, (calcHeight - cropHeight).toDouble()); 
+      offsetX = 0.0;
+    }
+
+    print('Calculated Crop Params - Size: ${cropWidth}x$cropHeight, Offset: ($offsetX, $offsetY)');
+
+    return {
+      'x': offsetX,
+      'y': offsetY,
+      'width': cropWidth,
+      'height': cropHeight,
+    };
   }
 } 

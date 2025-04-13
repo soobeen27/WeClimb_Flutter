@@ -7,6 +7,8 @@ import 'package:flutter/material.dart' show Alignment;
 import 'package:path/path.dart' as path;
 import 'ffmpeg_bindings.dart';
 import 'video_processor.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:image/image.dart' as img;
 
 // compute 함수에 전달될 데이터 구조체
 class _FFmpegExecutionParams {
@@ -92,6 +94,7 @@ class FFmpegVideoProcessor implements VideoProcessor {
     int? quality, // 품질 파라미터 추가
     String? videoCodec,
     String? audioCodec, // 기본값 제거
+    int? bitrate, // bitrate 파라미터 추가
   }) async {
     final inputFile = File(videoPath);
     if (!await inputFile.exists()) {
@@ -256,9 +259,125 @@ class FFmpegVideoProcessor implements VideoProcessor {
     return result;
   }
 
-  // 썸네일 생성 등 다른 잠재적 블로킹 작업도 compute로 분리 가능
-  // @override
-  // Future<String?> generateThumbnail(...) async { ... }
+  // --- 썸네일 생성 메서드 구현 추가 ---
+  @override
+  Future<String?> generateThumbnail({
+    required String videoPath,
+    required String outputDir,
+    required int timeMs,
+    // 인터페이스에 맞춰 파라미터 추가 (안드로이드에서는 사용 안 함)
+    required double cropX,
+    required double cropY,
+    required double cropWidth,
+    required double cropHeight,
+    required String originalAspectRatio,
+  }) async {
+    if (!Platform.isAndroid) {
+      print("generateThumbnail (FFmpeg) is only supported on Android in FFmpegVideoProcessor");
+      return null; // 또는 에러 발생
+    }
+
+    // video_thumbnail 패키지 사용
+    try {
+      // 썸네일 출력 파일 경로 생성
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final extension = '.jpg'; // 썸네일은 JPEG로 저장
+      final outputFileName = 'thumbnail_${timestamp}_${timeMs}ms$extension';
+      final outputFilePath = path.join(outputDir, outputFileName);
+      
+      print('Generating thumbnail with VideoThumbnail (Android): $videoPath at $timeMs ms');
+      
+      // 원본 썸네일 생성
+      final thumbnailPath = await VideoThumbnail.thumbnailFile(
+        video: videoPath,
+        thumbnailPath: outputDir,  // 파일 경로가 아닌 디렉토리 경로 전달
+        imageFormat: ImageFormat.JPEG,
+        quality: 75,
+        timeMs: timeMs,
+      );
+      
+      if (thumbnailPath != null && File(thumbnailPath).existsSync()) {
+        // 원본 썸네일 정보 확인
+        final bytes = await File(thumbnailPath).readAsBytes();
+        final originalImage = img.decodeImage(bytes);
+        
+        if (originalImage != null) {
+          print('Original thumbnail resolution: ${originalImage.width}x${originalImage.height}');
+          
+          // 원하는 비율로 크롭
+          img.Image croppedImage;
+          
+          // 비율에 따라 크롭 계산
+          if (originalAspectRatio == '1:1') {
+            // 1:1 비율로 크롭
+            final size = min(originalImage.width, originalImage.height);
+            final x = (originalImage.width - size) ~/ 2;
+            final y = (originalImage.height - size) ~/ 2;
+            croppedImage = img.copyCrop(
+              originalImage,
+              x: x,
+              y: y,
+              width: size,
+              height: size,
+            );
+          } else if (originalAspectRatio == '4:5') {
+            // 4:5 비율로 크롭
+            final width = originalImage.width;
+            final height = (width * 5 / 4).round();
+            if (height <= originalImage.height) {
+              final y = (originalImage.height - height) ~/ 2;
+              croppedImage = img.copyCrop(
+                originalImage,
+                x: 0,
+                y: y,
+                width: width,
+                height: height,
+              );
+            } else {
+              // 높이 기준으로 계산
+              final height = originalImage.height;
+              final width = (height * 4 / 5).round();
+              final x = (originalImage.width - width) ~/ 2;
+              croppedImage = img.copyCrop(
+                originalImage,
+                x: x,
+                y: 0,
+                width: width,
+                height: height,
+              );
+            }
+          } else if (originalAspectRatio == '16:9') {
+            // 16:9 비율은 크롭하지 않고 원본 사용
+            print('16:9 비율 비디오는 크롭하지 않고 원본 썸네일 사용');
+            return thumbnailPath; // 원본 썸네일 경로 반환
+          } else {
+            // 기본값: 원본 사용
+            croppedImage = originalImage;
+          }
+          
+          // 크롭된 이미지 저장
+          final croppedBytes = img.encodeJpg(croppedImage, quality: 90);
+          final croppedPath = path.join(outputDir, 'cropped_$outputFileName');
+          await File(croppedPath).writeAsBytes(croppedBytes);
+          
+          print('Cropped thumbnail resolution: ${croppedImage.width}x${croppedImage.height}');
+          print('Cropped thumbnail saved to: $croppedPath');
+          
+          // 크롭된 이미지 경로 반환
+          return croppedPath;
+        } else {
+          print('Failed to decode thumbnail image');
+          return thumbnailPath; // 원본 반환
+        }
+      } else {
+        print('VideoThumbnail generation failed or returned empty path.');
+        return null;
+      }
+    } catch (e, stacktrace) {
+      print('Error generating thumbnail with VideoThumbnail: $e\n$stacktrace');
+      return null;
+    }
+  }
 }
 
 // AVRational 타입 처리를 위한 임시 구조체 또는 클래스 (실제 FFmpeg 헤더 바인딩 필요)

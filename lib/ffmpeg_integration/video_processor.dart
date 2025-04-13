@@ -34,6 +34,28 @@ abstract class VideoProcessor {
     int? quality,
     String? videoCodec,
     String? audioCodec,
+    int? bitrate,
+  });
+
+  /// 지정된 시간에 비디오 썸네일을 생성합니다.
+  ///
+  /// [videoPath] 비디오 파일 경로
+  /// [outputDir] 썸네일이 저장될 디렉토리 경로
+  /// [timeMs] 썸네일을 추출할 시간 (밀리초)
+  /// [cropX], [cropY], [cropWidth], [cropHeight] 썸네일 크롭 정보
+  /// [originalAspectRatio] 원본 비디오 비율 (크롭 계산 참조용)
+  ///
+  /// 반환값: 생성된 썸네일 파일 경로 또는 실패 시 null/에러
+  Future<String?> generateThumbnail({
+    required String videoPath,
+    required String outputDir,
+    required int timeMs,
+    // 크롭 정보 추가
+    required double cropX,
+    required double cropY,
+    required double cropWidth,
+    required double cropHeight,
+    required String originalAspectRatio,
   });
 
   // TODO: 필요한 다른 비디오 처리 함수 정의 (예: 압축, 형식 변환 등)

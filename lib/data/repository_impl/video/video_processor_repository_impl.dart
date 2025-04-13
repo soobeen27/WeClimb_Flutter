@@ -59,4 +59,30 @@ class VideoProcessorRepositoryImpl implements VideoProcessorRepository {
     print('cropThumbnailToAspectRatio is not implemented in FFmpegVideoProcessor yet.');
     return Future.value(thumbnailPath); // 임시로 원본 경로 반환
   }
+
+  @override
+  Future<String?> generateThumbnail({
+    required String videoPath,
+    required String outputDir,
+    required int timeMs,
+    // 크롭 정보 추가
+    required double cropX,
+    required double cropY,
+    required double cropWidth,
+    required double cropHeight,
+    required String originalAspectRatio,
+  }) async {
+    // 주입받은 VideoProcessor 구현체의 generateThumbnail 호출
+    return await _processor.generateThumbnail(
+      videoPath: videoPath,
+      outputDir: outputDir,
+      timeMs: timeMs,
+      // 크롭 정보 전달
+      cropX: cropX,
+      cropY: cropY,
+      cropWidth: cropWidth,
+      cropHeight: cropHeight,
+      originalAspectRatio: originalAspectRatio,
+    );
+  }
 } 
