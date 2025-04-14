@@ -25,8 +25,9 @@ class _LoginPageState extends State<LoginPage> {
           idToken: auth.idToken,
         );
 
-        final userCredential =
-            await FirebaseAuth.instance.signInWithCredential(credential);
+        final userCredential = await FirebaseAuth.instance.signInWithCredential(
+          credential,
+        );
         print('Firebase 로그인 성공: ${userCredential.user?.displayName}');
 
         if (!mounted) return;
@@ -69,7 +70,9 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () {}, // guest login
+                    onPressed: () {
+                      Navigator.pushReplacementNamed(context, '/homepage');
+                    }, // guest login
                     child: const Text(
                       '비회원으로 둘러보기',
                       style: TextStyle(
@@ -104,9 +107,10 @@ class _LoginPageState extends State<LoginPage> {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          child: assetPath.endsWith('.svg')
-              ? SvgPicture.asset(assetPath, fit: BoxFit.cover)
-              : Image.asset(assetPath, fit: BoxFit.cover),
+          child:
+              assetPath.endsWith('.svg')
+                  ? SvgPicture.asset(assetPath, fit: BoxFit.cover)
+                  : Image.asset(assetPath, fit: BoxFit.cover),
         ),
       ),
     );

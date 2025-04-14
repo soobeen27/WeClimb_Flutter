@@ -43,6 +43,7 @@ dependencies:
   shared_preferences: ^2.5.2
   url_launcher: ^6.3.1
   path: ^1.9.1
+  flutter_holo_date_picker: ^2.0.0
 
 dev_dependencies:
   flutter_test:

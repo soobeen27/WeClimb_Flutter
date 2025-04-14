@@ -10,6 +10,8 @@ import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_pag
 import 'package:weclimb_revive/presentation/pages/user_page/user_page.dart';
 import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart';
+import 'package:weclimb_revive/presentation/pages/user_sum_gym_page/user_sum_gym_page.dart';
+import 'package:weclimb_revive/presentation/pages/daily_record_page/daily_record_page.dart';
 
 List<CameraDescription>? cameras;
 void main() async {
@@ -49,6 +51,8 @@ class MyApp extends StatelessWidget {
         appBarTheme: AppBarTheme(
           backgroundColor: AppColors.systemBackground,
           foregroundColor: Colors.black,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
         ),
       ),
       initialRoute: '/',
@@ -57,9 +61,14 @@ class MyApp extends StatelessWidget {
         // '/': (context) => const GymSearchPage(searchType: GymSearchType.camera),
         '/homepage': (context) => const HomePage(),
         '/search':
-            (context) => const GymSearchPage(searchType: GymSearchType.home),
+            (context) => const GymSearchPage(searchType: GymSearchType.search),
         '/user': (context) => const UserPage(),
         '/camera': (context) => const CameraPage(),
+        '/gym_favourite':
+            (context) =>
+                const GymSearchPage(searchType: GymSearchType.favourite),
+        '/gym_home':
+            (context) => const GymSearchPage(searchType: GymSearchType.homeGym),
       },
     );
   }

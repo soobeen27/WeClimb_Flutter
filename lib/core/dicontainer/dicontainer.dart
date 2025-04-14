@@ -43,6 +43,10 @@ import 'dart:io' show Platform;
 import 'package:weclimb_revive/data/repository_impl/video/video_processor_repository_impl.dart';
 import 'package:weclimb_revive/domain/repository/video/video_processor_repository.dart';
 import 'package:weclimb_revive/domain/usecase/video/video_processor_usecase.dart';
+import 'package:weclimb_revive/data/data_source/banner/banner_datasource.dart';
+import 'package:weclimb_revive/data/repository_impl/banner/banner_repository_impl.dart';
+import 'package:weclimb_revive/domain/repository/banner/banner_repository.dart';
+import 'package:weclimb_revive/domain/usecase/banner/banner_usecase.dart';
 
 // 데이터소스 제공자
 final _gymDataSourceProvider = Provider<GymDataSource>((ref) {
@@ -57,9 +61,10 @@ final _permissionDataSourceProvider = Provider<PermissionDataSource>((ref) {
   return PermissionDataSourceImpl();
 });
 
-final _cameraInitializerDataSourceProvider = Provider<CameraInitializerDataSource>((ref) {
-  return CameraInitializerDataSourceImpl();
-});
+final _cameraInitializerDataSourceProvider =
+    Provider<CameraInitializerDataSource>((ref) {
+      return CameraInitializerDataSourceImpl();
+    });
 
 final _galleryDataSourceProvider = Provider<GalleryDataSource>((ref) {
   return GalleryDataSourceImpl();
@@ -81,6 +86,10 @@ final videoProcessorProvider = Provider<VideoProcessor>((ref) {
   }
 });
 
+final _bannerDataSourceProvider = Provider<BannerDataSource>((ref) {
+  return BannerDataSourceImpl(FirebaseFirestore.instance);
+});
+
 // 레파지토리 제공자
 final _gymRepositoryProvider = Provider<GymRepository>((ref) {
   return GymRepositoryImpl(ref.read(_gymDataSourceProvider));
@@ -94,9 +103,12 @@ final _permissionRepositoryProvider = Provider<PermissionRepository>((ref) {
   return PermissionRepositoryImpl(ref.read(_permissionDataSourceProvider));
 });
 
-final _cameraInitializerRepositoryProvider = Provider<CameraInitializerRepository>((ref) {
-  return CameraInitializerRepositoryImpl(ref.read(_cameraInitializerDataSourceProvider));
-});
+final _cameraInitializerRepositoryProvider =
+    Provider<CameraInitializerRepository>((ref) {
+      return CameraInitializerRepositoryImpl(
+        ref.read(_cameraInitializerDataSourceProvider),
+      );
+    });
 
 final _galleryRepositoryProvider = Provider<GalleryRepository>((ref) {
   return GalleryRepositoryImpl(ref.read(_galleryDataSourceProvider));
@@ -105,6 +117,10 @@ final _galleryRepositoryProvider = Provider<GalleryRepository>((ref) {
 // VideoProcessorRepository Provider: 변경 없음 (videoProcessorProvider를 통해 올바른 구현체 주입받음)
 final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((ref) {
   return VideoProcessorRepositoryImpl(ref.read(videoProcessorProvider)); 
+});
+
+final _bannerRepositoryProvider = Provider<BannerRepository>((ref) {
+  return BannerRepositoryImpl(ref.read(_bannerDataSourceProvider));
 });
 
 // 유스케이스 제공자
@@ -120,8 +136,12 @@ final permissionUsecaseProvider = Provider<PermissionUsecase>((ref) {
   return PermissionUsecaseImpl(ref.read(_permissionRepositoryProvider));
 });
 
-final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((ref) {
-  return CameraInitializerUsecaseImpl(ref.read(_cameraInitializerRepositoryProvider));
+final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((
+  ref,
+) {
+  return CameraInitializerUsecaseImpl(
+    ref.read(_cameraInitializerRepositoryProvider),
+  );
 });
 
 final galleryUsecaseProvider = Provider<GalleryUsecase>((ref) {
@@ -132,3 +152,6 @@ final videoProcessorUsecaseProvider = Provider<VideoProcessorUsecase>((ref) {
   return VideoProcessorUsecaseImpl(ref.read(videoProcessorRepositoryProvider));
 });
 
+final bannerUsecaseProvider = Provider<BannerUsecase>((ref) {
+  return BannerUsecaseImpl(ref.read(_bannerRepositoryProvider));
+});
