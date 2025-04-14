@@ -76,7 +76,7 @@ class AppConstants {
   static const double defaultBorderRadius = 10.0;
   static const double largeBorderRadius = 16.0;
   static const double buttonBorderRadius = 30.0;
-  static const int snackBarDurationSeconds = 2;
+  static const int snackBarDurationSeconds = 3;
   static const int maxSessionsToStore = 50;
 
   // 시간 관련

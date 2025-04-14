@@ -52,249 +52,258 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
     final difficultyChipAsset = ColorConstants.getDifficultyChipAsset(widget.problem.grade);
     final holdChipAsset = ColorConstants.getHoldChipAsset(widget.problem.hold);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 드래그 핸들
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
+    return WillPopScope(
+      onWillPop: () async => false, // 뒤로가기 막기
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 드래그 핸들
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // 완등 텍스트
-                  const Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      '완등',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 완등 텍스트
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '완등',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                  // 문제 정보 컨테이너
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Colors.grey[300]!,
-                        width: 1,
+                    // 문제 정보 컨테이너
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Colors.grey[300]!,
+                          width: 1,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 날짜
-                        Text(
-                          DateFormat('yyyy.MM.dd').format(widget.problem.date),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // 시도, 난이도, 홀드색
-                        ProblemAttemptRow(
-                          attempts: widget.problem.tryTimes,
-                          width: 16,
-                          height: 16,
-                        ),
-                        const SizedBox(height: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // 난이도
-                            ProblemInfoRow(
-                              label: '난이도',
-                              svgAsset: ColorConstants.getDifficultyChipAsset(widget.problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
-                              svgWidth: 16,
-                              svgHeight: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 날짜
+                          Text(
+                            DateFormat('yyyy.MM.dd').format(widget.problem.date),
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
                             ),
-                            const SizedBox(height: 12),
-                            
-                            // 홀드색
-                            ProblemInfoRow(
-                              label: '홀드색',
-                              svgAsset: ColorConstants.getHoldChipAsset(widget.problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
-                              svgWidth: 16,
-                              svgHeight: 16,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // 만족도 컨테이너
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: Colors.grey[300]!,
-                        width: 1,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          '만족도',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
                           ),
+                          const SizedBox(height: 16),
+
+                          // 시도, 난이도, 홀드색
+                          ProblemAttemptRow(
+                            attempts: widget.problem.tryTimes,
+                            width: 16,
+                            height: 16,
+                          ),
+                          const SizedBox(height: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // 난이도
+                              ProblemInfoRow(
+                                label: '난이도',
+                                svgAsset: ColorConstants.getDifficultyChipAsset(widget.problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
+                                svgWidth: 16,
+                                svgHeight: 16,
+                              ),
+                              const SizedBox(height: 12),
+                              
+                              // 홀드색
+                              ProblemInfoRow(
+                                label: '홀드색',
+                                svgAsset: ColorConstants.getHoldChipAsset(widget.problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
+                                svgWidth: 16,
+                                svgHeight: 16,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 만족도 컨테이너
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Colors.grey[300]!,
+                          width: 1,
                         ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(5, (index) {
-                            return GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _selectedSatisfaction = index + 1;
-                                });
-                              },
-                              onHorizontalDragUpdate: (details) {
-                                final RenderBox box = context.findRenderObject() as RenderBox;
-                                final localPosition = box.globalToLocal(details.globalPosition);
-                                final rowWidth = box.size.width;
-                                final starWidth = rowWidth / 5;
-                                final satisfaction = ((localPosition.dx / starWidth) + 0.5).clamp(0, 5).floor();
-                                if (satisfaction != _selectedSatisfaction) {
-                                  setState(() {
-                                    _selectedSatisfaction = satisfaction;
-                                  });
-                                }
-                              },
-                              child: MouseRegion(
-                                onEnter: (_) {
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '만족도',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: List.generate(5, (index) {
+                              return GestureDetector(
+                                onTap: () {
                                   setState(() {
                                     _selectedSatisfaction = index + 1;
                                   });
                                 },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Icon(
-                                    index < _selectedSatisfaction ? Icons.star_rounded : Icons.star_border_rounded,
-                                    size: 36,
-                                    color: index < _selectedSatisfaction ? const Color(0xFF8726E3) : Colors.grey[400],
+                                onHorizontalDragUpdate: (details) {
+                                  final RenderBox box = context.findRenderObject() as RenderBox;
+                                  final localPosition = box.globalToLocal(details.globalPosition);
+                                  final rowWidth = box.size.width;
+                                  final starWidth = rowWidth / 5;
+                                  final satisfaction = ((localPosition.dx / starWidth) + 0.5).clamp(0, 5).floor();
+                                  if (satisfaction != _selectedSatisfaction) {
+                                    setState(() {
+                                      _selectedSatisfaction = satisfaction;
+                                    });
+                                  }
+                                },
+                                child: MouseRegion(
+                                  onEnter: (_) {
+                                    setState(() {
+                                      _selectedSatisfaction = index + 1;
+                                    });
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    child: Icon(
+                                      index < _selectedSatisfaction ? Icons.star_rounded : Icons.star_border_rounded,
+                                      size: 36,
+                                      color: index < _selectedSatisfaction ? const Color(0xFF8726E3) : Colors.grey[400],
+                                    ),
                                   ),
                                 ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 4),
+                          Center(
+                            child: Text(
+                              _getSatisfactionText(),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.black,
+                                fontWeight: FontWeight.w600,
                               ),
-                            );
-                          }),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 20),
+                    
+                    // 버튼 행
+                    Row(
+                      children: [
+                        // 다음 촬영 버튼
+                        Expanded(
+                          flex: 1,
+                          child: GestureDetector(
+                            onTap: _selectedSatisfaction > 0 
+                              ? () {
+                                  // 버튼 클릭 시 모달 닫기 및 콜백 호출
+                                  Navigator.of(context).pop();
+                                  widget.onNextRecord(_selectedSatisfaction);
+                                }
+                              : null,
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: _selectedSatisfaction > 0 ? Colors.grey[300]! : Colors.grey[200]!,
+                                  width: 1,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                color: _selectedSatisfaction > 0 ? Colors.white : Colors.grey[100],
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                '다음 촬영',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: _selectedSatisfaction > 0 ? Colors.black : Colors.grey[400],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                        const SizedBox(height: 4),
-                        Center(
-                          child: Text(
-                            _getSatisfactionText(),
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Colors.black,
-                              fontWeight: FontWeight.w600,
+                        const SizedBox(width: 12),
+                        
+                        // 등반 완료 버튼
+                        Expanded(
+                          flex: 1,
+                          child: GestureDetector(
+                            onTap: _selectedSatisfaction > 0 
+                              ? () {
+                                  // 버튼 클릭 시 모달 닫기 및 콜백 호출
+                                  Navigator.of(context).pop();
+                                  widget.onFinishWorkout(_selectedSatisfaction);
+                                }
+                              : null,
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: _selectedSatisfaction > 0 ? const Color(0xFF8726E3) : Colors.grey[400],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Text(
+                                '등반 완료',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  
-                  const SizedBox(height: 20),
-                  
-                  // 버튼 행
-                  Row(
-                    children: [
-                      // 다음 촬영 버튼
-                      Expanded(
-                        flex: 1,
-                        child: GestureDetector(
-                          onTap: () {
-                            // 버튼 클릭 시 모달 닫기 및 콜백 호출
-                            Navigator.of(context).pop();
-                            widget.onNextRecord(_selectedSatisfaction);
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Colors.grey[300]!,
-                                width: 1,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              '다음 촬영',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      
-                      // 등반 완료 버튼
-                      Expanded(
-                        flex: 1,
-                        child: GestureDetector(
-                          onTap: () {
-                            // 버튼 클릭 시 모달 닫기 및 콜백 호출
-                            Navigator.of(context).pop();
-                            widget.onFinishWorkout(_selectedSatisfaction);
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF8726E3),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              '등반 완료',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
