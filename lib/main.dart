@@ -69,6 +69,8 @@ class MyApp extends StatelessWidget {
                 const GymSearchPage(searchType: GymSearchType.favourite),
         '/gym_home':
             (context) => const GymSearchPage(searchType: GymSearchType.homeGym),
+        '/gym_record':
+            (context) => const GymSearchPage(searchType: GymSearchType.record),
       },
     );
   }

@@ -9,7 +9,7 @@ import 'package:weclimb_revive/presentation/pages/gym_search_page/widgets/gym_fa
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_view_model.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
-enum GymSearchType { search, camera, favourite, homeGym }
+enum GymSearchType { search, camera, favourite, homeGym, record }
 
 class GymSearchPage extends ConsumerStatefulWidget {
   final GymSearchType searchType;

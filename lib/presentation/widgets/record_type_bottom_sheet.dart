@@ -19,7 +19,7 @@ class RecordTypeBottomSheet extends StatelessWidget {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        
+
         // 기록 타입 옵션들
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -36,13 +36,16 @@ class RecordTypeBottomSheet extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const GymSearchPage(searchType: GymSearchType.camera),
+                      builder:
+                          (context) => const GymSearchPage(
+                            searchType: GymSearchType.camera,
+                          ),
                     ),
                   );
                 },
               ),
               const SizedBox(height: 12),
-              
+
               // 일반 기록 옵션
               _buildRecordOption(
                 context: context,
@@ -51,7 +54,7 @@ class RecordTypeBottomSheet extends StatelessWidget {
                 subtitle: '등반 기록만 간단하게 남겨요!',
                 onTap: () {
                   Navigator.pop(context);
-                  // TODO: 일반 기록 페이지로 이동
+                  Navigator.pushNamed(context, '/gym_record');
                 },
               ),
             ],
@@ -85,11 +88,7 @@ class RecordTypeBottomSheet extends StatelessWidget {
                 color: const Color(0xFF8726E3).withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                color: const Color(0xFF8726E3),
-                size: 28,
-              ),
+              child: Icon(icon, color: const Color(0xFF8726E3), size: 28),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -120,4 +119,4 @@ class RecordTypeBottomSheet extends StatelessWidget {
       ),
     );
   }
-} 
+}
