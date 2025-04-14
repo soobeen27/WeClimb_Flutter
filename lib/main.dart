@@ -53,7 +53,7 @@ class MyApp extends StatelessWidget {
       ),
       initialRoute: '/',
       routes: {
-        '/': (context) => const HomePage(),
+        '/': (context) => const LoginPage(),
         // '/': (context) => const GymSearchPage(searchType: GymSearchType.camera),
         '/homepage': (context) => const HomePage(),
         '/search':
