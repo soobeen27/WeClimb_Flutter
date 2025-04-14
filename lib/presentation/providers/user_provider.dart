@@ -3,9 +3,52 @@ import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class _UserNotifier extends AutoDisposeAsyncNotifier<User> {
+class _UserNotifier extends AsyncNotifier<User> {
   @override
   Future<User> build() async {
+    return _fetchUser();
+  }
+
+  Future<void> setHomeGym(String gymName) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedUser = currentUser.copyWith(homeGym: gymName);
+
+    // 파이어베이스에 업데이트
+    state = AsyncData(updatedUser);
+  }
+
+  Future<void> addFavoriteGym(String gymName) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedFavoriteGyms = currentUser.favoriteGyms ?? [];
+
+    updatedFavoriteGyms.add(gymName);
+
+    final updatedUser = currentUser.copyWith(favoriteGyms: updatedFavoriteGyms);
+    // 파이어베이스에 업데이트
+
+    state = AsyncData(updatedUser);
+  }
+
+  Future<void> removeFavoriteGym(String gymName) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedFavoriteGyms = currentUser.favoriteGyms ?? [];
+
+    updatedFavoriteGyms.remove(gymName);
+
+    final updatedUser = currentUser.copyWith(favoriteGyms: updatedFavoriteGyms);
+
+    // 파이어베이스에 업데이트
+
+    state = AsyncData(updatedUser);
+  }
+
+  Future<User> _fetchUser() async {
     return User(
       marketingAggrement: false,
       name: '수빈',
@@ -15,6 +58,7 @@ class _UserNotifier extends AutoDisposeAsyncNotifier<User> {
       creationDate: DateTime.now(),
       height: 180,
       armReach: 180,
+      favoriteGyms: ['락스타클라이밍', '더클라임 B 홍대점', '서울볼더스 목동', '서울숲클라이밍 종로점'],
       profileImageUrl:
           'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fstudioboulder.jpeg?alt=media&token=7efbb88c-af1e-4e66-beb5-591d973f06b1',
       homeGym: '웨이브락 남천',
@@ -124,6 +168,6 @@ class _UserNotifier extends AutoDisposeAsyncNotifier<User> {
   }
 }
 
-final userProvider = AutoDisposeAsyncNotifierProvider<_UserNotifier, User>(
+final userProvider = AsyncNotifierProvider<_UserNotifier, User>(
   _UserNotifier.new,
 );

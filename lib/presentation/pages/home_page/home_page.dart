@@ -9,6 +9,11 @@ import 'package:weclimb_revive/presentation/pages/home_page/widgets/favourite_gy
 import 'package:weclimb_revive/domain/entity/banner.dart' as banner;
 import 'package:weclimb_revive/presentation/widgets/floating_action_button.dart';
 import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dart';
+import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
+import 'package:weclimb_revive/presentation/providers/banner_provider.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -52,46 +57,24 @@ class _HomePageState extends ConsumerState<HomePage> {
         order: 1,
       ),
     ];
-    final List<GymItem> dummyGyms = [
-      GymItem(
-        '볼더프렌즈',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fnewbeeclimbing.jpg?alt=media&token=27a74aac-f0d3-436b-9abc-a1b926e7c430',
-      ),
-      GymItem(
-        '웨이브락 남천',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '클라임존',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '더클라임',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '더클라임',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '더클라임',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '더클라임',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '더클라임',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fdaeguclimb.jpg?alt=media&token=af5b3aaa-713f-4a21-9d4e-3e7007647538',
-      ),
-      GymItem(
-        '볼더프렌즈',
-        'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2Fnewbeeclimbing.jpg?alt=media&token=27a74aac-f0d3-436b-9abc-a1b926e7c430',
-      ),
 
-      GymItem('암장 추가', null),
-    ];
+    List<GymItem> getFavouriteGyms() {
+      final user = ref.watch(userProvider);
+      final gyms = ref.watch(gymsProvider);
+      final favouriteGyms =
+          gyms.value
+              ?.where(
+                (gym) => user.value?.favoriteGyms?.contains(gym.name) ?? false,
+              )
+              .toList() ??
+          [];
+      final gymItems =
+          favouriteGyms
+              .map((gym) => GymItem(gym.name, gym.profileImageUrl))
+              .toList();
+      gymItems.add(GymItem('추가하기', null));
+      return gymItems;
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -145,7 +128,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                 ),
-                HomeBanner(banners: dummyBanners),
+                ref
+                    .watch(bannerProvider)
+                    .when(
+                      data: (banners) => HomeBanner(banners: banners),
+                      loading:
+                          () =>
+                              const Center(child: CircularProgressIndicator()),
+                      error:
+                          (error, stack) =>
+                              Center(child: Text('오류가 발생했습니다: $error')),
+                    ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -157,15 +150,20 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     ),
                     Spacer(),
-                    Text(
-                      '관리',
-                      style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(context, '/gym_favourite');
+                      },
+                      child: Text(
+                        '관리',
+                        style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+                      ),
                     ),
                   ],
                 ),
                 Text('최대 10개까지 등록할 수 있어요', style: TextStyle(fontSize: 10)),
                 const SizedBox(height: 8),
-                FavouriteGymsGrid(gyms: dummyGyms),
+                FavouriteGymsGrid(gyms: getFavouriteGyms()),
               ],
             ),
           ),
@@ -184,18 +182,23 @@ class _HomePageState extends ConsumerState<HomePage> {
             constraints: BoxConstraints(
               maxHeight: MediaQuery.of(context).size.height * 0.95,
             ),
-            builder: (context) => Container(
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom + MediaQuery.of(context).padding.bottom,
+            builder:
+                (context) => Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom:
+                          MediaQuery.of(context).viewInsets.bottom +
+                          MediaQuery.of(context).padding.bottom,
+                    ),
+                    child: const RecordTypeBottomSheet(),
+                  ),
                 ),
-                child: const RecordTypeBottomSheet(),
-              ),
-            ),
           );
         },
         backgroundColor: const Color(0xFF8726E3),

@@ -31,6 +31,11 @@ import 'package:weclimb_revive/data/repository_impl/gallery/gallery_repository_i
 import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart';
 import 'package:weclimb_revive/domain/usecase/gallery/gallery_usecase.dart';
 
+import 'package:weclimb_revive/data/data_source/banner/banner_datasource.dart';
+import 'package:weclimb_revive/data/repository_impl/banner/banner_repository_impl.dart';
+import 'package:weclimb_revive/domain/repository/banner/banner_repository.dart';
+import 'package:weclimb_revive/domain/usecase/banner/banner_usecase.dart';
+
 // 데이터소스 제공자
 final _gymDataSourceProvider = Provider<GymDataSource>((ref) {
   return GymDataSourceImpl(FirebaseFirestore.instance);
@@ -44,12 +49,17 @@ final _permissionDataSourceProvider = Provider<PermissionDataSource>((ref) {
   return PermissionDataSourceImpl();
 });
 
-final _cameraInitializerDataSourceProvider = Provider<CameraInitializerDataSource>((ref) {
-  return CameraInitializerDataSourceImpl();
-});
+final _cameraInitializerDataSourceProvider =
+    Provider<CameraInitializerDataSource>((ref) {
+      return CameraInitializerDataSourceImpl();
+    });
 
 final _galleryDataSourceProvider = Provider<GalleryDataSource>((ref) {
   return GalleryDataSourceImpl();
+});
+
+final _bannerDataSourceProvider = Provider<BannerDataSource>((ref) {
+  return BannerDataSourceImpl(FirebaseFirestore.instance);
 });
 
 // 레파지토리 제공자
@@ -65,12 +75,19 @@ final _permissionRepositoryProvider = Provider<PermissionRepository>((ref) {
   return PermissionRepositoryImpl(ref.read(_permissionDataSourceProvider));
 });
 
-final _cameraInitializerRepositoryProvider = Provider<CameraInitializerRepository>((ref) {
-  return CameraInitializerRepositoryImpl(ref.read(_cameraInitializerDataSourceProvider));
-});
+final _cameraInitializerRepositoryProvider =
+    Provider<CameraInitializerRepository>((ref) {
+      return CameraInitializerRepositoryImpl(
+        ref.read(_cameraInitializerDataSourceProvider),
+      );
+    });
 
 final _galleryRepositoryProvider = Provider<GalleryRepository>((ref) {
   return GalleryRepositoryImpl(ref.read(_galleryDataSourceProvider));
+});
+
+final _bannerRepositoryProvider = Provider<BannerRepository>((ref) {
+  return BannerRepositoryImpl(ref.read(_bannerDataSourceProvider));
 });
 
 // 유스케이스 제공자
@@ -86,10 +103,18 @@ final permissionUsecaseProvider = Provider<PermissionUsecase>((ref) {
   return PermissionUsecaseImpl(ref.read(_permissionRepositoryProvider));
 });
 
-final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((ref) {
-  return CameraInitializerUsecaseImpl(ref.read(_cameraInitializerRepositoryProvider));
+final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((
+  ref,
+) {
+  return CameraInitializerUsecaseImpl(
+    ref.read(_cameraInitializerRepositoryProvider),
+  );
 });
 
 final galleryUsecaseProvider = Provider<GalleryUsecase>((ref) {
   return GalleryUsecaseImpl(ref.read(_galleryRepositoryProvider));
+});
+
+final bannerUsecaseProvider = Provider<BannerUsecase>((ref) {
+  return BannerUsecaseImpl(ref.read(_bannerRepositoryProvider));
 });

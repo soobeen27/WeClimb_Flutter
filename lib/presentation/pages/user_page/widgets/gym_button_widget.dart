@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 
 class GymButtonWidget extends StatelessWidget {
   final String gymName;
+  final VoidCallback? onTap;
 
-  const GymButtonWidget({super.key, required this.gymName});
+  const GymButtonWidget({super.key, required this.gymName, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        // TODO: Navigate to home gym page
-      },
+      onTap: onTap,
       child: IntrinsicWidth(
         child: Container(
           height: 26,
