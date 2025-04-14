@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
 import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_platform_interface.dart';
+import 'dart:math' as Math;
 
 class VideoPreviewAndroid implements VideoPreviewPlatformInterface {
   @override
@@ -49,7 +50,6 @@ class VideoPreviewAndroid implements VideoPreviewPlatformInterface {
     void Function(Duration) onSeek,
   ) {
     return Container(
-      height: 81,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -62,55 +62,59 @@ class VideoPreviewAndroid implements VideoPreviewPlatformInterface {
           ],
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ValueListenableBuilder(
-            valueListenable: controller,
-            builder: (context, VideoPlayerValue value, child) {
-              final position = value.position;
-              final duration = value.duration;
-              
-              return Column(
-                children: [
-                  SliderTheme(
-                    data: SliderThemeData(
-                      thumbColor: Colors.white,
-                      activeTrackColor: Colors.white,
-                      inactiveTrackColor: Colors.white.withOpacity(0.3),
-                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                      trackHeight: 3,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, VideoPlayerValue value, child) {
+                final position = value.position;
+                final duration = value.duration;
+                
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SliderTheme(
+                      data: SliderThemeData(
+                        thumbColor: Colors.white,
+                        activeTrackColor: Colors.white,
+                        inactiveTrackColor: Colors.white.withOpacity(0.3),
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                        trackHeight: 3,
+                      ),
+                      child: Slider(
+                        value: position.inMilliseconds.toDouble().clamp(0, duration.inMilliseconds.toDouble()),
+                        min: 0,
+                        max: duration.inMilliseconds.toDouble(),
+                        onChanged: (value) {
+                          onSeek(Duration(milliseconds: value.toInt()));
+                        },
+                      ),
                     ),
-                    child: Slider(
-                      value: position.inMilliseconds.toDouble().clamp(0, duration.inMilliseconds.toDouble()),
-                      min: 0,
-                      max: duration.inMilliseconds.toDouble(),
-                      onChanged: (value) {
-                        onSeek(Duration(milliseconds: value.toInt()));
-                      },
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _formatDuration(position),
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                          ),
+                          Text(
+                            _formatDuration(duration),
+                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _formatDuration(position),
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                        Text(
-                          _formatDuration(duration),
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -126,53 +130,128 @@ class VideoPreviewAndroid implements VideoPreviewPlatformInterface {
   ) {
     final List<Widget> stackChildren = [];
     
-    // 비디오 경로 확인하여 갤러리에서 가져온 비디오인지 확인
-    bool isGalleryVideo = false;
-    if (attempt.videoPath.isNotEmpty) {
-      isGalleryVideo = attempt.videoPath.contains('/tmp/.video/') || 
-                       attempt.videoPath.contains('IMG_') ||
-                       attempt.videoPath.contains('PHAsset');
-      print('Android - 비디오 경로: ${attempt.videoPath}, 갤러리 비디오: $isGalleryVideo');
-    }
+    // 비디오 메타데이터 확인 (디버깅용)
+    final videoData = controller.value;
+    final actualVideoWidth = videoData.size.width;
+    final actualVideoHeight = videoData.size.height;
+    final hasRotation = videoData.rotationCorrection == 90 || videoData.rotationCorrection == 270;
     
-    // 갤러리 비디오의 경우 FittedBox 사용 (iOS와 유사한 방식)
-    if (isGalleryVideo) {
-      print('Android - 갤러리 비디오를 FittedBox로 표시합니다');
-      final actualVideoWidth = controller.value.size.width;
-      final actualVideoHeight = controller.value.size.height;
+    print('비디오 정보 - 크기: ${actualVideoWidth}x${actualVideoHeight}, 회전: ${videoData.rotationCorrection}');
+    
+    // 케이스 1: 크롭된 영상인지 확인
+    final bool isCroppedVideo = attempt.originalAspectRatio != '16:9' && (
+        attempt.isCropped || attempt.videoPath.contains('cropped')
+    );
+    
+    // 케이스 2: 세로 영상인지 확인 (1080x1920)
+    // - 회전 메타데이터가 90도/270도이거나 
+    // - 높이가 너비보다 큰 경우
+    final bool isPortraitVideo = hasRotation || actualVideoHeight > actualVideoWidth;
+    
+    print('영상 분류: 크롭됨=${isCroppedVideo}, 세로형=${isPortraitVideo}');
+    
+    // 모든 비디오 플레이어에 적용할 확대 비율
+    const double videoScale = 1.014; // 5% 확대
+    
+    if (isCroppedVideo) {
+      // 크롭된 영상은 정확한 비율로 처리
+      double exactAspectRatio;
+      
+      if (attempt.originalAspectRatio == '4:5') {
+        exactAspectRatio = 4.0 / 5.0;
+      } else if (attempt.originalAspectRatio == '1:1') {
+        exactAspectRatio = 1.0;
+      } else {
+        exactAspectRatio = 16.0 / 9.0;
+      }
+      
+      // 하드웨어 코덱의 패딩 계산 (일반적으로 16의 배수로 맞춰짐)
+      // 1080x1350 → 1088x1360 (패딩 영역)
+      // 1080x1080 → 1088x1088 (패딩 영역)
+      final double paddingRatioX = 1080.0 / actualVideoWidth;
+      final double paddingRatioY;
+      
+      if (attempt.originalAspectRatio == '4:5') {
+        paddingRatioY = 1350.0 / actualVideoHeight;
+      } else if (attempt.originalAspectRatio == '1:1') {
+        paddingRatioY = 1080.0 / actualVideoHeight;
+      } else {
+        paddingRatioY = 1.0;
+      }
       
       stackChildren.add(
         Positioned.fill(
           child: Container(
             color: Colors.black,
-            child: FittedBox(
-              fit: BoxFit.contain,
-              child: SizedBox(
-                width: actualVideoWidth,
-                height: actualVideoHeight,
-                child: VideoPlayer(controller),
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: exactAspectRatio,
+                child: ClipRect(
+                  child: Transform.scale(
+                    scale: videoScale / Math.max(paddingRatioX, paddingRatioY),
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: actualVideoWidth,
+                      height: actualVideoHeight,
+                      child: Transform.scale(
+                        scale: Math.max(paddingRatioX, paddingRatioY),
+                        alignment: Alignment.center,
+                        child: VideoPlayer(controller),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    } else if (isPortraitVideo) {
+      // 케이스 2: 세로 영상 (1080x1920)
+      stackChildren.add(
+        Positioned.fill(
+          child: Container(
+            color: Colors.black,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 9.0 / 16.0, // 세로 영상 비율 (9:16)
+                child: ClipRect(
+                  child: Transform.scale(
+                    scale: videoScale,
+                    alignment: Alignment.center,
+                    child: VideoPlayer(controller),
+                  ),
+                ),
               ),
             ),
           ),
         ),
       );
     } else {
-      // 앱에서 녹화한 비디오는 기존 방식 사용
+      // 케이스 3: 가로 영상 (1920x1080)
       stackChildren.add(
         Positioned.fill(
-          child: Transform.scale(
-            scale: attempt.isCropped && attempt.croppedVideoPath != null ? 1.014 : 1.0,
-            child: VideoPlayer(controller),
+          child: Container(
+            color: Colors.black,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 16.0 / 9.0, // 가로 영상 비율 (16:9)
+                child: ClipRect(
+                  child: Transform.scale(
+                    scale: videoScale,
+                    alignment: Alignment.center,
+                    child: VideoPlayer(controller),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );
     }
 
-    // 16:9 비디오이거나 이미 크롭된 비디오는 오버레이 표시하지 않음
-    if (attempt.originalAspectRatio == '16:9' || 
-        ((attempt.originalAspectRatio == '1:1' || attempt.originalAspectRatio == '4:5') && 
-         attempt.isCropped) ||
-         isGalleryVideo) {  // 갤러리 비디오도 오버레이 표시하지 않음
+    // 크롭된 영상 또는 이미 16:9인 영상은 오버레이 표시하지 않음
+    if (isCroppedVideo || attempt.originalAspectRatio == '16:9') {
       return stackChildren;
     }
     

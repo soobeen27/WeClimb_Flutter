@@ -74,4 +74,23 @@ class VideoProcessorUsecaseImpl implements VideoProcessorUsecase {
       originalAspectRatio: originalAspectRatio,
     );
   }
+
+  // 썸네일 비율 변환 메서드 (추가)
+  Future<String?> convertThumbnailToAspectRatio(String thumbnailPath, String aspectRatio, Alignment alignment) async {
+    // 1:1 비율인 경우 1.0, 16:9 비율인 경우 9/16 등으로 변환
+    double ratioValue = 1.0;
+    if (aspectRatio == '16:9') {
+      ratioValue = 9 / 16;
+    } else if (aspectRatio == '4:5') {
+      ratioValue = 4 / 5;
+    } else if (aspectRatio == '4:3') {
+      ratioValue = 3 / 4;
+    }
+    
+    return _videoProcessorRepository.cropThumbnailToAspectRatio(
+      thumbnailPath, 
+      ratioValue, 
+      alignment
+    );
+  }
 } 

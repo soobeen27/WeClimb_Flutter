@@ -236,7 +236,7 @@ class FFmpegVideoProcessor implements VideoProcessor {
 
 
     // --- 4. 코덱 및 옵션 결정 ---
-    final effectiveVideoCodec = videoCodec ?? (Platform.isIOS ? 'h264_videotoolbox' : 'mpeg4');
+    final effectiveVideoCodec = videoCodec ?? (Platform.isIOS ? 'h264_videotoolbox' : 'h264_mediacodec');
     final effectiveAudioCodec = audioCodec ?? 'copy';
     // TODO: quality 파라미터를 네이티브 코드나 FFmpeg 옵션으로 전달하는 로직 추가 필요
     // 예: -qscale:v $quality (mpeg4) 또는 -crf $quality (h264) 등

@@ -421,14 +421,127 @@ int ffmpeg_execute(
                     ret = AVERROR(EINVAL);
                     goto end;
                 }
+            } else if (video_codec_name && strcmp(video_codec_name, "h264_mediacodec") == 0) {
+                // H264 하드웨어 인코더 설정
+                LOGI("Using h264_mediacodec hardware encoder");
+                
+                // 기본 품질 설정
+                enc_ctx->profile = FF_PROFILE_H264_HIGH;
+                enc_ctx->level = 41; // Level 4.1
+                enc_ctx->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+                enc_ctx->bit_rate = 8000000; // 8Mbps
+                enc_ctx->time_base = (AVRational){1, 30};
+                enc_ctx->framerate = (AVRational){30, 1};
+                enc_ctx->gop_size = 30;
+                enc_ctx->max_b_frames = 0; // B 프레임 없음 (하드웨어 인코더 호환성)
+                enc_ctx->pix_fmt = AV_PIX_FMT_YUV420P;
+                
+                // 코덱 프라이빗 데이터 설정 (옵션)
+                AVDictionary *codec_options = NULL;
+                av_dict_set(&codec_options, "preset", "medium", 0);
+                av_dict_set(&codec_options, "tune", "zerolatency", 0);
+                
+                // 입력된 필터 문자열에서 크기 파싱
+                int crop_width, crop_height, crop_x, crop_y;
+                if (vf_filter_desc && sscanf(vf_filter_desc, "crop=%d:%d:%d:%d", 
+                    &crop_width, &crop_height, &crop_x, &crop_y) == 4) {
+                    
+                    int rotated = should_apply_transpose(in_video_stream, dec_ctx);
+                    // 회전 후의 실제 크기 계산
+                    int effective_width = rotated ? dec_ctx->height : dec_ctx->width;
+                    int effective_height = rotated ? dec_ctx->width : dec_ctx->height;
+
+                    LOGI("Input dimensions: %dx%d, Rotated: %s, Effective: %dx%d",
+                         dec_ctx->width, dec_ctx->height,
+                         rotated ? "yes" : "no", effective_width, effective_height);
+
+                    // 크롭 크기 계산
+                    if (rotated) {
+                        if (effective_height >= effective_width) {
+                            // 세로 영상
+                            if (crop_width == 864) {  // 4:5 비율
+                                crop_width = 1080;
+                                crop_height = 1350;
+                                crop_x = 0;
+                                crop_y = (effective_height - crop_height) / 2;
+                            } else {  // 1:1 비율
+                                crop_width = 1080;
+                                crop_height = 1080;
+                                crop_x = 0;
+                                crop_y = (effective_height - crop_height) / 2;
+                            }
+                        } else {
+                            // 가로 영상
+                            if (crop_width == 864) {  // 4:5 비율
+                                crop_height = effective_height;
+                                crop_width = (effective_height * 4.0 / 5.0);
+                                crop_x = (effective_width - crop_width) / 2;
+                                crop_y = 0;
+                            } else {  // 1:1 비율
+                                crop_width = effective_height;
+                                crop_height = effective_height;
+                                crop_x = (effective_width - crop_width) / 2;
+                                crop_y = 0;
+                            }
+                        }
+                    }
+
+                    // 크롭 크기와 위치가 회전 후 해상도 내에 있는지 확인
+                    if (crop_width > 0 && crop_height > 0 &&
+                        crop_x >= 0 && crop_y >= 0 &&
+                        crop_width <= effective_width && crop_height <= effective_height) {
+
+                        enc_ctx->width = crop_width;
+                        enc_ctx->height = crop_height;
+
+                        char filter_str[256];
+                        if (rotated) {
+                            snprintf(filter_str, sizeof(filter_str), 
+                                    "transpose=1,crop=%d:%d:%d:%d",
+                                    crop_width, crop_height, crop_x, crop_y);
+                        } else {
+                            snprintf(filter_str, sizeof(filter_str),
+                                    "crop=%d:%d:%d:%d",
+                                    crop_width, crop_height, crop_x, crop_y);
+                        }
+                        vf_filter_desc = filter_str;
+                        
+                        LOGI("Applied filter: %s", vf_filter_desc);
+                        LOGI("Output dimensions: %dx%d", enc_ctx->width, enc_ctx->height);
+                    } else {
+                        LOGE("Invalid crop area: crop %dx%d at (%d,%d), input %dx%d",
+                             crop_width, crop_height, crop_x, crop_y, effective_width, effective_height);
+                        ret = AVERROR(EINVAL);
+                        goto end;
+                    }
+                } else {
+                    LOGE("Failed to parse crop dimensions from filter: %s", vf_filter_desc);
+                    ret = AVERROR(EINVAL);
+                    goto end;
+                }
+                
+                // 인코더와 옵션 연결
+                if ((ret = avcodec_open2(enc_ctx, encoder, &codec_options)) < 0) { 
+                    char errbuf[256];
+                    av_strerror(ret, errbuf, sizeof(errbuf));
+                    LOGE("Failed to open encoder '%s': %s", 
+                        video_codec_name ? video_codec_name : "(null)", errbuf); 
+                    av_dict_free(&codec_options);
+                    goto end; 
+                }
+                
+                av_dict_free(&codec_options);
+                
+                // 인코더가 이미 열렸으므로 아래의 avcodec_open2 호출을 건너뛰기 위해 플래그 설정
+                encoder = NULL;
             } else {
                 // 다른 코덱의 경우 비트레이트 설정
                 enc_ctx->bit_rate = 6000000;
                 LOGI("Setting fixed encoder bitrate: %" PRId64, enc_ctx->bit_rate);
             }
 
-            // 인코더를 필터 설정 전에 미리 열기
-            if ((ret = avcodec_open2(enc_ctx, encoder, NULL)) < 0) { 
+            // 인코더를 필터 설정 전에 미리 열기 (h264_mediacodec은 이미 열려있으므로 건너뜀)
+            if (encoder && (ret = avcodec_open2(enc_ctx, encoder, NULL)) < 0) { 
                 char errbuf[256];
                 av_strerror(ret, errbuf, sizeof(errbuf));
                 LOGE("Failed to open encoder '%s' (profile: %d, flags: %d, global_quality: %d): %s", 
@@ -810,4 +923,4 @@ int ffmpeg_execute_command_string(const char* command) {
 
 #ifdef __cplusplus
 } // extern "C"
-#endif 
+#endif
