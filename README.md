@@ -1,3 +1,45 @@
-# camera_practice
+# 카메라 연습 프로젝트 문서
 
-A new Flutter project.
+이 저장소에는 클라이밍 비디오 촬영 및 처리 애플리케이션에 대한 문서가 포함되어 있습니다.
+
+## 문서 목록
+
+- [프로젝트 구조](docs/PROJECT_STRUCTURE.md) - 프로젝트의 전체 구조와 주요 구성 요소 설명
+- [코드 참조 및 예시](docs/CODE_REFERENCES.md) - 주요 코드 구현 예시 및 참조 코드
+- [작업 목록 및 기능 제안](docs/TODO_AND_FEATURES.md) - 현재 작업 목록과 향후 기능 제안
+- [프로젝트 가이드](docs/PROJECT_GUIDE.md) - 개발자를 위한 프로젝트 참여 가이드
+- [라이선스 분석](docs/LICENSE_ANALYSIS.md) - 프로젝트에서 사용하는 라이브러리 및 패키지의 라이선스 분석
+
+## 빠른 시작
+
+### 프로젝트 이해하기
+1. [프로젝트 구조](docs/PROJECT_STRUCTURE.md) 문서를 통해 전체 구조 파악
+2. [코드 참조 및 예시](docs/CODE_REFERENCES.md)를 통해 주요 코드 구현 방식 이해
+3. [프로젝트 가이드](docs/PROJECT_GUIDE.md)를 참조하여 개발 환경 설정
+
+### 기여하기
+1. [작업 목록 및 기능 제안](docs/TODO_AND_FEATURES.md)에서 현재 진행 중인 작업 확인
+2. 새로운 기능이나 버그 수정에 기여하려면 [프로젝트 가이드](docs/PROJECT_GUIDE.md)의 기여 절차 참조
+
+## 주요 기능
+
+- 클라이밍 비디오 촬영 및 녹화
+- 다양한 비율로 비디오 크롭 및 처리
+- FFmpeg를 이용한 비디오 편집 및 처리
+- 클라이밍 문제 관리 및 기록
+
+## 기술 스택
+
+- Flutter SDK (^3.7.0)
+- Firebase (인증, 저장소, 데이터베이스)
+- Camera 플러그인
+- FFmpeg 네이티브 통합
+- Riverpod 상태 관리
+
+## 라이선스 정보
+
+이 프로젝트는 상업적 용도로 사용될 수 있습니다. 단, 사용된 오픈소스 라이브러리의 라이선스 조건을 준수해야 합니다. 자세한 내용은 [라이선스 분석](docs/LICENSE_ANALYSIS.md) 문서를 참조하세요.
+
+## 연락처
+
+프로젝트 관련 문의는 [연락처 정보]로 해주세요.

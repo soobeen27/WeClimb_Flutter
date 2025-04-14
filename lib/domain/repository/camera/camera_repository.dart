@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
+import 'package:flutter/material.dart';
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 abstract class CameraRepository {
@@ -38,4 +39,10 @@ abstract class CameraRepository {
   
   /// 사용 가능한 카메라 목록 반환
   Future<List<CameraDescription>> getAvailableCameras();
+  
+  /// 포커스 지점 설정
+  Future<void> setFocusPoint(Offset point);
+  
+  /// 오토포커스 모드 설정
+  Future<void> setFocusMode(FocusMode mode);
 } 
