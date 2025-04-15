@@ -40,7 +40,11 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
   }
 
   void _navigateToGymPage(ClimbingGym gym) {
-    //암장 상세 페이지 이동 로직
+    Navigator.pushNamed(
+      context,
+      '/gym_detail',
+      arguments: gym,
+    );
   }
 
   void _cellTap(ClimbingGym gym) {
@@ -52,6 +56,7 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
         _navigateToGymPage(gym);
         break;
       case GymSearchType.search:
+        _navigateToGymPage(gym);
         break;
       case GymSearchType.homeGym:
         break;
