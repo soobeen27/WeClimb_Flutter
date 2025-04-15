@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class UserInfoInput extends StatefulWidget {
-  const UserInfoInput({super.key});
+class UserInfoInputPage extends StatefulWidget {
+  const UserInfoInputPage({super.key});
 
   @override
-  State<UserInfoInput> createState() => _UserInfoInputState();
+  State<UserInfoInputPage> createState() => _UserInfoInputStatePageUserInfoInputPage();
 }
 
-class _UserInfoInputState extends State<UserInfoInput> {
+class _UserInfoInputStatePageUserInfoInputPage extends State<UserInfoInputPage> {
   final nicknameController = TextEditingController();
   final heightController = TextEditingController();
   final reachController = TextEditingController();

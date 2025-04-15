@@ -46,6 +46,7 @@ android {
         cmake {
             path = file("CMakeLists.txt")
         }
+        manifestPlaceholders = [kakaoScheme: "kakao3c576737292e95cb51b68fa1fa19c267"]
     }
 
     buildTypes {

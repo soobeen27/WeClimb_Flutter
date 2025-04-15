@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'package:weclimb_revive/presentation/pages/onboarding_page/login_page/login_page.dart';
+import 'package:weclimb_revive/presentation/pages/onboarding_page/privacy_policy_page/privacy_policy_page.dart';
+import 'package:weclimb_revive/presentation/pages/onboarding_page/user_info_input_page/user_info_input_page.dart';
 import 'firebase_options.dart';
 import 'package:weclimb_revive/core/core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +22,18 @@ List<CameraDescription>? cameras;
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Load environment variables
+  await dotenv.load();
+
   // Firebase 초기화
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Kakao SDK 초기화
+  final kakaoNativeAppKey = dotenv.env['KAKAO_NATIVE_APP_KEY'];
+  if (kakaoNativeAppKey == null) {
+    throw Exception('Kakao native app key is not set');
+  }
+  KakaoSdk.init(nativeAppKey: kakaoNativeAppKey);
 
   // ProviderContainer 생성
   final container = ProviderContainer();
@@ -30,14 +44,17 @@ void main() async {
           .read(cameraInitializerUsecaseProvider)
           .initializeCameras();
 
-  runApp(ProviderScope(child: MyApp(cameras: cameras!)));
+  final initialRoute =
+      FirebaseAuth.instance.currentUser == null ? '/' : '/';
+
+  runApp(ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)));
 }
 
 class MyApp extends StatelessWidget {
   final List<CameraDescription> cameras;
+  final String initialRoute;
 
-  // const MyApp({super.key, required this.cameras});
-  const MyApp({super.key, this.cameras = const []});
+  const MyApp({super.key, this.cameras = const [], required this.initialRoute});
 
   @override
   Widget build(BuildContext context) {
@@ -52,11 +69,9 @@ class MyApp extends StatelessWidget {
         appBarTheme: AppBarTheme(
           backgroundColor: AppColors.systemBackground,
           foregroundColor: Colors.black,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
         ),
       ),
-      initialRoute: '/',
+      initialRoute: initialRoute,
       routes: {
         '/': (context) => const LoginPage(),
         '/homepage': (context) => const HomePage(),

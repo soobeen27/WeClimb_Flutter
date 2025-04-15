@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -41,6 +42,31 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _handleKakaoLogin() async {
+    try {
+      print('카카오 로그인 버튼 클릭됨');
+      bool isInstalled = await isKakaoTalkInstalled();
+      print('카카오톡 설치 여부: $isInstalled');
+      
+      OAuthToken token = isInstalled
+          ? await UserApi.instance.loginWithKakaoTalk()
+          : await UserApi.instance.loginWithKakaoAccount();
+
+      print('카카오 로그인 성공: ${token.accessToken}');
+
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, '/homepage');
+    } catch (e, stack) {
+      print('카카오 로그인 실패: $e');
+      print('스택 트레이스: $stack');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('카카오 로그인 실패: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,7 +86,10 @@ class _LoginPageState extends State<LoginPage> {
               const Spacer(),
               Column(
                 children: [
-                  _loginButton('assets/onboarding/login/kakaoLoginButton.svg'),
+                  _loginButton(
+                    'assets/onboarding/login/kakaoLoginButton.svg',
+                    onPressed: _handleKakaoLogin,
+                  ),
                   const SizedBox(height: 12),
                   _loginButton('assets/onboarding/login/appleLoginButton.svg'),
                   const SizedBox(height: 12),
