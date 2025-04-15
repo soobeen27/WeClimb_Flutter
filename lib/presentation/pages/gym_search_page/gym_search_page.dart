@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
-import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart'; 
+import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart';
 import 'package:weclimb_revive/presentation/providers/providers.dart';
-
+import 'package:weclimb_revive/presentation/pages/gym_search_page/widgets/gym_favourite_button.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_view_model.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
-enum GymSearchType { home, camera, favourite }
+enum GymSearchType { search, camera, favourite, homeGym }
 
 class GymSearchPage extends ConsumerStatefulWidget {
   final GymSearchType searchType;
@@ -54,9 +55,52 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
       case GymSearchType.favourite:
         _navigateToGymPage(gym);
         break;
+      case GymSearchType.search:
+        _navigateToGymPage(gym);
+        break;
+      case GymSearchType.homeGym:
+        break;
       default:
         break;
     }
+  }
+
+  void setHomeGymDialog(String gymName, {void Function()? completionHandler}) {
+    final currentHomeGym = ref.watch(userProvider).value?.homeGym;
+    if (currentHomeGym == gymName) {
+      return;
+    }
+    showDialog(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text('홈짐 설정'),
+            content:
+                currentHomeGym == null
+                    ? Text('$gymName을 홈짐으로 설정하시겠습니까?.')
+                    : Text('$gymName으로 홈짐을 변경하시겠습니까?'),
+            backgroundColor: Colors.white,
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  ref.read(userProvider.notifier).setHomeGym(gymName);
+                  completionHandler?.call();
+                },
+                child: Text(
+                  '확인',
+                  style: TextStyle(color: Colors.deepPurpleAccent),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                child: Text('취소', style: TextStyle(color: Colors.black)),
+              ),
+            ],
+          ),
+    );
   }
 
   @override
@@ -124,7 +168,25 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
                                       leading: GymProfileImage(gym: gym),
                                       title: Text(gym.name),
                                       subtitle: Text(gym.formattedLocation),
-                                      onTap: () => _cellTap(gym),
+                                      onTap: switch (widget.searchType) {
+                                        GymSearchType.favourite => null,
+                                        GymSearchType.homeGym => () {
+                                          setHomeGymDialog(
+                                            gym.name,
+                                            completionHandler: () {
+                                              Navigator.pop(context);
+                                            },
+                                          );
+                                        },
+                                        _ => () => _cellTap(gym),
+                                      },
+                                      trailing:
+                                          widget.searchType ==
+                                                  GymSearchType.favourite
+                                              ? GymFavouriteButton(
+                                                gymName: gym.name,
+                                              )
+                                              : null,
                                     );
                                   },
                                 ),
