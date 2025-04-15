@@ -7,6 +7,7 @@ import 'package:weclimb_revive/presentation/widgets/record_type_bottom_sheet.dar
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:weclimb_revive/core/constants/color_constants.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'dart:io' show Platform;
 
 class GymDetailPage extends ConsumerWidget {
   const GymDetailPage({super.key});
@@ -478,23 +479,26 @@ class GymDetailPage extends ConsumerWidget {
           Positioned(
             left: 20,
             right: 20,
-            bottom: 24,
-            child: ElevatedButton(
-              onPressed: showRecordBottomSheet,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8726E3),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+            bottom: Platform.isIOS ? 24 : 10,
+            child: Container(
+              padding: EdgeInsets.only(bottom: Platform.isIOS ? 0 : 5),
+              child: ElevatedButton(
+                onPressed: showRecordBottomSheet,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF8726E3),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  elevation: 0,
                 ),
-                elevation: 0,
-              ),
-              child: const Text(
-                '해당 암장에서 기록하기',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+                child: const Text(
+                  '해당 암장에서 기록하기',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
