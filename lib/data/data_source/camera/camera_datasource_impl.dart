@@ -6,7 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:video_thumbnail/video_thumbnail.dart' as vt;
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart';
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 
 class CameraDataSourceImpl implements CameraDataSource {
@@ -14,9 +13,11 @@ class CameraDataSourceImpl implements CameraDataSource {
   List<CameraDescription>? cameras;
   final ResolutionPreset _currentResolution = ResolutionPreset.veryHigh;
 
-  // 비율 관련 설정 - UI 표시 목적으로만 사용
-  double _targetAspectRatio = 9 / 16; // 기본값 9:16
-  bool _isChangingAspectRatio = false;
+  // 비율 관련 설정 - 고정된 9:16 비율 사용
+  final double _targetAspectRatio = 9 / 16; // 16:9 세로모드
+
+  // 상태 추적 변수
+  final bool _isChangingAspectRatio = false;
 
   @override
   Future<void> initialize() async {
@@ -48,8 +49,8 @@ class CameraDataSourceImpl implements CameraDataSource {
             );
           }
 
-          // 모든 기기에서 1080p 해상도 사용
-          final resolution = ResolutionPreset.veryHigh;
+          // 아이폰 12에서 더 안정적인 결과를 얻기 위해 해상도 조정
+          final resolution = Platform.isIOS ? ResolutionPreset.high : _currentResolution;
 
           _controller = CameraController(
             cameras![0],
@@ -69,10 +70,6 @@ class CameraDataSourceImpl implements CameraDataSource {
 
           // 카메라 방향을 세로 모드로 고정
           await _controller!.lockCaptureOrientation(DeviceOrientation.portraitUp);
-          
-          // 초기 포커스 모드를 자동으로 설정
-          await setFocusMode(FocusMode.auto);
-          
           break;
         } catch (e) {
           retryCount++;
@@ -99,7 +96,12 @@ class CameraDataSourceImpl implements CameraDataSource {
   }
 
   @override
-  CameraController get controller => _controller!;
+  CameraController get controller {
+    if (_controller == null) {
+      throw StateError('카메라 컨트롤러가 초기화되지 않았습니다.');
+    }
+    return _controller!;
+  }
 
   @override
   bool get isChangingAspectRatio => _isChangingAspectRatio;
@@ -117,13 +119,7 @@ class CameraDataSourceImpl implements CameraDataSource {
 
   @override
   Future<void> setAspectRatio(double aspectRatio) async {
-    // UI 레벨에서만 비율을 변경하므로 컨트롤러를 재초기화할 필요 없음
-    if (_targetAspectRatio == aspectRatio) {
-      return;
-    }
-    
-    _targetAspectRatio = aspectRatio;
-    // 실제 카메라 재초기화 없이 비율 변경
+    // 비율 변경 기능 비활성화 (항상 9:16 비율 사용)
     return;
   }
 
@@ -247,42 +243,6 @@ class CameraDataSourceImpl implements CameraDataSource {
       return await availableCameras();
     } catch (e) {
       return [];
-    }
-  }
-  
-  @override
-  Future<void> setFocusPoint(Offset point) async {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) {
-      return;
-    }
-    
-    try {
-      // 포커스 및 노출 지점 설정
-      await controller.setFocusPoint(point);
-      await controller.setExposurePoint(point);
-      
-      // 현재 포커스 모드를 가져와서 lock 모드가 아니면 자동으로 설정
-      if (controller.value.focusMode != FocusMode.locked) {
-        await setFocusMode(FocusMode.auto);
-      }
-    } catch (e) {
-      print('포커스 지점 설정 오류: $e');
-    }
-  }
-  
-  @override
-  Future<void> setFocusMode(FocusMode mode) async {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) {
-      return;
-    }
-    
-    try {
-      // supportedFocusModes 체크 없이 직접 설정 시도
-      await controller.setFocusMode(mode);
-    } catch (e) {
-      print('포커스 모드 설정 오류: $e');
     }
   }
 } 

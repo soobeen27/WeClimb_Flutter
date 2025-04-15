@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:io';
 import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
 import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart';
@@ -15,7 +14,7 @@ class GalleryRepositoryImpl implements GalleryRepository {
   }
 
   @override
-  Future<Map<String, String?>> saveVideoToGallery(String videoPath) {
+  Future<String?> saveVideoToGallery(String videoPath) {
     return _galleryDataSource.saveVideoToGallery(videoPath);
   }
 
@@ -33,11 +32,6 @@ class GalleryRepositoryImpl implements GalleryRepository {
   }
 
   @override
-  Future<File?> getVideoFileById(String assetId) {
-    return _galleryDataSource.getVideoFileById(assetId);
-  }
-
-  @override
   void clearCache() {
     _galleryDataSource.clearCache();
   }
@@ -50,10 +44,5 @@ class GalleryRepositoryImpl implements GalleryRepository {
   @override
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete) {
     return _galleryDataSource.deleteVideosFromGallery(attemptsToDelete);
-  }
-
-  @override
-  Future<Map<String, String?>?> getLatestVideoFromGallery() {
-    return _galleryDataSource.getLatestVideoFromGallery();
   }
 } 

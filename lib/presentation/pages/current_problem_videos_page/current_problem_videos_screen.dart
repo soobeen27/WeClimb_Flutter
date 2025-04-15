@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/presentation/pages/video_preview_page/video_preview_screen.dart';
 import 'dart:io';
 
-class CurrentProblemVideosScreen extends ConsumerWidget {
+class CurrentProblemVideosScreen extends StatelessWidget {
   final BoulderProblem problem;
 
   const CurrentProblemVideosScreen({
@@ -13,10 +12,10 @@ class CurrentProblemVideosScreen extends ConsumerWidget {
   }) : super(key: key);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final itemWidth = (screenWidth - 48) / 3; // 전체 너비에서 패딩과 간격을 뺀 후 3등분
-    final itemHeight = itemWidth * (16.0 / 9.0);
+    final itemHeight = itemWidth * 16 / 9;
 
     return Scaffold(
       appBar: AppBar(
@@ -34,14 +33,15 @@ class CurrentProblemVideosScreen extends ConsumerWidget {
             children: List.generate(
               problem.attempts.length,
               (index) {
-                final attempt = problem.attempts[index];
+                final reversedIndex = problem.attempts.length - 1 - index;
+                final attempt = problem.attempts[reversedIndex];
                 return GestureDetector(
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => VideoPreviewScreen(
-                          attempt: attempt,
+                          videoPath: attempt.videoPath,
                         ),
                       ),
                     );
@@ -51,72 +51,48 @@ class CurrentProblemVideosScreen extends ConsumerWidget {
                     height: itemHeight,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.black, // 1:1 비율용 배경색
                         borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // 썸네일 이미지 (Center + Container + DecorationImage 방식)
-                            if (attempt.thumbnailPath != null)
-                              Center( // 명시적 중앙 정렬
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                     // borderRadius 제거 (상위 ClipRRect에서 처리)
-                                    image: DecorationImage(
-                                      image: FileImage(File(attempt.thumbnailPath!)),
-                                      fit: BoxFit.contain, // 비율 유지
-                                    ),
-                                  ),
-                                  // 명시적인 크기 제거 (Center가 공간 차지)
-                                ),
-                              )
-                            else 
-                              // 썸네일 없을 때 아이콘 (기존 유지)
-                              Icon(
-                                Icons.videocam_off, 
-                                color: Colors.white70,
-                                size: 32,
-                              ),
-                            
-                            // 반투명 오버레이 (기존 유지)
-                            Container(
-                              decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.3),
-                              ),
-                            ),
-                            
-                            // 재생 아이콘 (기존 유지)
-                             Icon(
-                                Icons.play_circle_outline,
-                                color: Colors.white,
-                                size: 32,
-                             ),
-                             
-                            // 시도 횟수 표시 (기존 유지)
-                            Positioned(
-                              top: 8,
-                              right: 8,
-                              child: Container(
-                                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.6),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  '${problem.tryTimes - index}',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        image: DecorationImage(
+                          image: attempt.thumbnailPath != null
+                              ? FileImage(File(attempt.thumbnailPath!))
+                              : FileImage(File(attempt.videoPath)),
+                          fit: BoxFit.cover,
                         ),
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withOpacity(0.3),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          Icon(
+                            Icons.play_circle_outline,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.6),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${problem.attempts.length - index}',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

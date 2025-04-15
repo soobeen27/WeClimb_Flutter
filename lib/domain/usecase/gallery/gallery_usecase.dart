@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:weclimb_revive/domain/entity/attempt.dart';
 import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart';
@@ -8,16 +7,13 @@ abstract class GalleryUsecase {
   Future<bool> requestGalleryPermission();
   
   /// 비디오를 갤러리에 저장
-  Future<Map<String, String?>> saveVideoToGallery(String videoPath);
+  Future<String?> saveVideoToGallery(String videoPath);
   
   /// 비디오에서 썸네일 생성
   Future<String?> generateThumbnail(String videoPath);
   
   /// 비디오 썸네일 데이터 가져오기 (캐싱 포함)
   Future<Uint8List?> getVideoThumbnail(String videoPath, {int quality});
-  
-  /// ID로 비디오 파일 가져오기
-  Future<File?> getVideoFileById(String assetId);
   
   /// 캐시 정리
   void clearCache();
@@ -27,9 +23,6 @@ abstract class GalleryUsecase {
   
   /// 갤러리에서 비디오 삭제
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete);
-  
-  /// 갤러리에서 최신 비디오 파일 가져오기
-  Future<Map<String, String?>?> getLatestVideoFromGallery();
 }
 
 class GalleryUsecaseImpl implements GalleryUsecase {
@@ -43,7 +36,7 @@ class GalleryUsecaseImpl implements GalleryUsecase {
   }
 
   @override
-  Future<Map<String, String?>> saveVideoToGallery(String videoPath) {
+  Future<String?> saveVideoToGallery(String videoPath) {
     return _galleryRepository.saveVideoToGallery(videoPath);
   }
 
@@ -59,11 +52,6 @@ class GalleryUsecaseImpl implements GalleryUsecase {
   }) {
     return _galleryRepository.getVideoThumbnail(videoPath, quality: quality);
   }
-  
-  @override
-  Future<File?> getVideoFileById(String assetId) {
-    return _galleryRepository.getVideoFileById(assetId);
-  }
 
   @override
   void clearCache() {
@@ -78,10 +66,5 @@ class GalleryUsecaseImpl implements GalleryUsecase {
   @override
   Future<bool> deleteVideosFromGallery(List<Attempt> attemptsToDelete) {
     return _galleryRepository.deleteVideosFromGallery(attemptsToDelete);
-  }
-  
-  @override
-  Future<Map<String, String?>?> getLatestVideoFromGallery() {
-    return _galleryRepository.getLatestVideoFromGallery();
   }
 } 

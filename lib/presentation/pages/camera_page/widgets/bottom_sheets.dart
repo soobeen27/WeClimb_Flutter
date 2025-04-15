@@ -52,266 +52,243 @@ class _CompletionBottomSheetState extends State<CompletionBottomSheet> {
     final difficultyChipAsset = ColorConstants.getDifficultyChipAsset(widget.problem.grade);
     final holdChipAsset = ColorConstants.getHoldChipAsset(widget.problem.hold);
 
-    return WillPopScope(
-      onWillPop: () async => false, // 뒤로가기 막기
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.85,
-        ),
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // 드래그 핸들
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 드래그 핸들
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
               ),
+            ),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 완등 텍스트
-                    const Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        '완등',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey,
-                        ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 완등 텍스트
+                  const Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '완등',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey,
                       ),
                     ),
-                    const SizedBox(height: 12),
+                  ),
+                  const SizedBox(height: 12),
 
-                    // 문제 정보 컨테이너
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Colors.grey[300]!,
-                          width: 1,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
+                  // 문제 정보 컨테이너
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Colors.grey[300]!,
+                        width: 1,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 날짜
-                          Text(
-                            DateFormat('yyyy.MM.dd').format(widget.problem.date),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // 시도, 난이도, 홀드색
-                          ProblemAttemptRow(
-                            attempts: widget.problem.tryTimes,
-                            width: 16,
-                            height: 16,
-                          ),
-                          const SizedBox(height: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 난이도
-                              ProblemInfoRow(
-                                label: '난이도',
-                                svgAsset: ColorConstants.getDifficultyChipAsset(widget.problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
-                                svgWidth: 16,
-                                svgHeight: 16,
-                              ),
-                              const SizedBox(height: 12),
-                              
-                              // 홀드색
-                              ProblemInfoRow(
-                                label: '홀드색',
-                                svgAsset: ColorConstants.getHoldChipAsset(widget.problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
-                                svgWidth: 16,
-                                svgHeight: 16,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 20),
-
-                    // 만족도 컨테이너
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Colors.grey[300]!,
-                          width: 1,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            '만족도',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 날짜
+                        Text(
+                          DateFormat('yyyy.MM.dd').format(widget.problem.date),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
                           ),
-                          const SizedBox(height: 12),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: List.generate(5, (index) {
-                              return GestureDetector(
-                                onTap: () {
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 시도, 난이도, 홀드색
+                        ProblemAttemptRow(
+                          attempts: widget.problem.tryTimes,
+                          width: 48,
+                          height: 24,
+                        ),
+                        const SizedBox(height: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 난이도
+                            ProblemInfoRow(
+                              label: '난이도',
+                              svgAsset: ColorConstants.getDifficultyChipAsset(widget.problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
+                              svgWidth: 48,
+                              svgHeight: 24,
+                            ),
+                            const SizedBox(height: 12),
+                            
+                            // 홀드색
+                            ProblemInfoRow(
+                              label: '홀드색',
+                              svgAsset: ColorConstants.getHoldChipAsset(widget.problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
+                              svgWidth: 48,
+                              svgHeight: 24,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // 만족도 컨테이너
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Colors.grey[300]!,
+                        width: 1,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '만족도',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(5, (index) {
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedSatisfaction = index + 1;
+                                });
+                              },
+                              onHorizontalDragUpdate: (details) {
+                                final RenderBox box = context.findRenderObject() as RenderBox;
+                                final localPosition = box.globalToLocal(details.globalPosition);
+                                final rowWidth = box.size.width;
+                                final starWidth = rowWidth / 5;
+                                final satisfaction = ((localPosition.dx / starWidth) + 0.5).clamp(0, 5).floor();
+                                if (satisfaction != _selectedSatisfaction) {
+                                  setState(() {
+                                    _selectedSatisfaction = satisfaction;
+                                  });
+                                }
+                              },
+                              child: MouseRegion(
+                                onEnter: (_) {
                                   setState(() {
                                     _selectedSatisfaction = index + 1;
                                   });
                                 },
-                                onHorizontalDragUpdate: (details) {
-                                  final RenderBox box = context.findRenderObject() as RenderBox;
-                                  final localPosition = box.globalToLocal(details.globalPosition);
-                                  final rowWidth = box.size.width;
-                                  final starWidth = rowWidth / 5;
-                                  final satisfaction = ((localPosition.dx / starWidth) + 0.5).clamp(0, 5).floor();
-                                  if (satisfaction != _selectedSatisfaction) {
-                                    setState(() {
-                                      _selectedSatisfaction = satisfaction;
-                                    });
-                                  }
-                                },
-                                child: MouseRegion(
-                                  onEnter: (_) {
-                                    setState(() {
-                                      _selectedSatisfaction = index + 1;
-                                    });
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                                    child: Icon(
-                                      index < _selectedSatisfaction ? Icons.star_rounded : Icons.star_border_rounded,
-                                      size: 36,
-                                      color: index < _selectedSatisfaction ? const Color(0xFF8726E3) : Colors.grey[400],
-                                    ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  child: Icon(
+                                    index < _selectedSatisfaction ? Icons.star_rounded : Icons.star_border_rounded,
+                                    size: 36,
+                                    color: index < _selectedSatisfaction ? const Color(0xFF8726E3) : Colors.grey[400],
                                   ),
                                 ),
-                              );
-                            }),
-                          ),
-                          const SizedBox(height: 4),
-                          Center(
-                            child: Text(
-                              _getSatisfactionText(),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: Colors.black,
-                                fontWeight: FontWeight.w600,
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    
-                    const SizedBox(height: 20),
-                    
-                    // 버튼 행
-                    Row(
-                      children: [
-                        // 다음 촬영 버튼
-                        Expanded(
-                          flex: 1,
-                          child: GestureDetector(
-                            onTap: _selectedSatisfaction > 0 
-                              ? () {
-                                  // 버튼 클릭 시 모달 닫기 및 콜백 호출
-                                  Navigator.of(context).pop();
-                                  widget.onNextRecord(_selectedSatisfaction);
-                                }
-                              : null,
-                            child: Container(
-                              height: 48,
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: _selectedSatisfaction > 0 ? Colors.grey[300]! : Colors.grey[200]!,
-                                  width: 1,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                                color: _selectedSatisfaction > 0 ? Colors.white : Colors.grey[100],
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '다음 촬영',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: _selectedSatisfaction > 0 ? Colors.black : Colors.grey[400],
-                                ),
-                              ),
-                            ),
-                          ),
+                            );
+                          }),
                         ),
-                        const SizedBox(width: 12),
-                        
-                        // 등반 완료 버튼
-                        Expanded(
-                          flex: 1,
-                          child: GestureDetector(
-                            onTap: _selectedSatisfaction > 0 
-                              ? () {
-                                  // 버튼 클릭 시 모달 닫기 및 콜백 호출
-                                  Navigator.of(context).pop();
-                                  widget.onFinishWorkout(_selectedSatisfaction);
-                                }
-                              : null,
-                            child: Container(
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: _selectedSatisfaction > 0 ? const Color(0xFF8726E3) : Colors.grey[400],
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Text(
-                                '등반 완료',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
+                        const SizedBox(height: 4),
+                        Center(
+                          child: Text(
+                            _getSatisfactionText(),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Colors.black,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 버튼들
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _selectedSatisfaction > 0 ? () {
+                            widget.onNextRecord(_selectedSatisfaction);
+                            Navigator.pop(context);
+                          } : null,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            side: const BorderSide(color: Colors.grey),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(
+                            '다음 기록 추가',
+                            style: TextStyle(
+                              color: _selectedSatisfaction > 0 ? Colors.black : Colors.grey,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _selectedSatisfaction > 0 ? () {
+                            Navigator.pop(context);
+                            widget.onFinishWorkout(_selectedSatisfaction);
+                          } : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _selectedSatisfaction > 0 ? const Color(0xFF8726E3) : Colors.grey,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(
+                            '오늘 운동 종료',
+                            style: TextStyle(
+                              color: _selectedSatisfaction > 0 ? Colors.white : Colors.grey[300],
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// WorkoutTimer 클래스 주석 처리
-/*
 class WorkoutTimer extends StatefulWidget {
   final DateTime startTime;
 
@@ -376,28 +353,18 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
     );
   }
 }
-*/
 
-class ProblemListBottomSheet extends ConsumerStatefulWidget {
+class ProblemListBottomSheet extends StatelessWidget {
   final List<BoulderProblem> problems;
   final VoidCallback onClose;
   final ClimbingGym selectedGym;
-  final Function(BoulderProblem) onRetryProblem;
 
   const ProblemListBottomSheet({
     Key? key,
     required this.problems,
     required this.onClose,
     required this.selectedGym,
-    required this.onRetryProblem,
   }) : super(key: key);
-
-  @override
-  ConsumerState<ProblemListBottomSheet> createState() => _ProblemListBottomSheetState();
-}
-
-class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet> {
-  BoulderProblem? selectedProblem;
 
   @override
   Widget build(BuildContext context) {
@@ -409,247 +376,206 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
         return false;
       },
       child: DraggableScrollableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.6,
+        initialChildSize: 0.5,
+        minChildSize: 0.5,
         maxChildSize: 0.9,
         expand: false,
         snap: true,
-        snapSizes: const [0.6, 0.9],
+        snapSizes: const [0.5, 0.9],
         shouldCloseOnMinExtent: true,
         builder: (context, scrollController) => Container(
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
-          child: Stack(
-            children: [
-              NotificationListener<ScrollNotification>(
-                onNotification: (notification) {
-                  if (notification is ScrollEndNotification) {
-                    final extent = notification.metrics.pixels / notification.metrics.maxScrollExtent;
-                    if (isFullyExpanded && extent < 0.7) {
-                      scrollController.animateTo(
-                        scrollController.position.maxScrollExtent * 0.5,
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOut,
-                      );
-                    } else if (!isFullyExpanded && notification.metrics.pixels > 0) {
-                      scrollController.animateTo(
-                        scrollController.position.maxScrollExtent,
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeOut,
-                      );
-                    }
-                  } else if (notification is ScrollUpdateNotification) {
-                    if (notification.metrics.pixels < 0 && notification.metrics.extentBefore == 0) {
-                      if (notification.dragDetails != null) {
-                        Navigator.pop(context);
-                      }
-                      return true;
-                    }
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is ScrollEndNotification) {
+                // 스크롤이 끝났을 때 위치 확인
+                final extent = notification.metrics.pixels / notification.metrics.maxScrollExtent;
+                if (isFullyExpanded && extent < 0.7) {
+                  // 0.9에서 내려올 때 0.5에서 스냅
+                  scrollController.animateTo(
+                    scrollController.position.maxScrollExtent * 0.5,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                  );
+                } else if (!isFullyExpanded && notification.metrics.pixels > 0) {
+                  // 올라갈 때 0.9로 확장
+                  scrollController.animateTo(
+                    scrollController.position.maxScrollExtent,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                  );
+                }
+              } else if (notification is ScrollUpdateNotification) {
+                if (notification.metrics.pixels < 0 && notification.metrics.extentBefore == 0) {
+                  // 0.5에서 아래로 스크롤할 때 바텀시트 닫기
+                  if (notification.dragDetails != null) {
+                    Navigator.pop(context);
                   }
-                  return false;
-                },
-                child: CustomScrollView(
-                  controller: scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: GestureDetector(
-                              onVerticalDragUpdate: (details) {
-                                if (details.primaryDelta! < 0 && !isFullyExpanded) {
-                                  scrollController.animateTo(
-                                    scrollController.position.maxScrollExtent,
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeOut,
-                                  );
-                                } else if (details.primaryDelta! > 0 && isFullyExpanded) {
-                                  scrollController.animateTo(
-                                    scrollController.position.maxScrollExtent * 0.5,
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeOut,
-                                  );
-                                }
-                              },
-                              child: Container(
-                                width: 40,
-                                height: 4,
-                                margin: const EdgeInsets.symmetric(vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[300],
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
+                  return true;
+                }
+              }
+              return false;
+            },
+            child: CustomScrollView(
+              controller: scrollController,
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                // 드래그 핸들 영역
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 드래그 핸들
+                      Center(
+                        child: GestureDetector(
+                          onVerticalDragUpdate: (details) {
+                            if (details.primaryDelta! < 0 && !isFullyExpanded) {
+                              // 위로 드래그할 때 0.9로 확장
+                              scrollController.animateTo(
+                                scrollController.position.maxScrollExtent,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut,
+                              );
+                            } else if (details.primaryDelta! > 0 && isFullyExpanded) {
+                              // 아래로 드래그할 때 0.5로 축소
+                              scrollController.animateTo(
+                                scrollController.position.maxScrollExtent * 0.5,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut,
+                              );
+                            }
+                          },
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            margin: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        ),
+                      ),
+                      // 텍스트 영역
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    const Text(
-                                      "기록 중",
-                                      style: TextStyle(
-                                        fontSize: 24,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    // WorkoutTimer 위젯 주석 처리
-                                    // WorkoutTimer(startTime: selectedGym.selectedTime),
-                                    const Spacer(),
-                                    Container(
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF8726E3),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: TextButton(
-                                        onPressed: () {
-                                          Navigator.pushReplacement(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) => ProblemListScreen(
-                                                problems: widget.problems,
-                                                navigateToHomeAfterComplete: true,
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                        style: TextButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                                          foregroundColor: Colors.white,
-                                        ),
-                                        child: const Text(
-                                          "운동 종료",
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  "오늘 등반한 문제 기록이에요!",
+                                const Text(
+                                  "기록 중",
                                   style: TextStyle(
-                                    fontSize: 16,
-                                    color: const Color.fromARGB(255, 0, 0, 0),
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  "패스 문제를 선택하면 다시 시도할 수 있어요",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.grey[600],
+                                const SizedBox(width: 12),
+                                WorkoutTimer(startTime: selectedGym.selectedTime),
+                                const Spacer(),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF8726E3),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: TextButton(
+                                    onPressed: () {
+                                      Navigator.pushReplacement(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) => ProblemListScreen(
+                                            problems: problems,
+                                            navigateToHomeAfterComplete: true,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    child: const Text(
+                                      "운동 종료",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              "오늘 등반한 문제 기록이에요!",
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: const Color.fromARGB(255, 0, 0, 0),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              "패스 문제를 선택하면 다시 시도할 수 있어요",
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 문제 목록
+                if (problems.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            'assets/images/no_Post.png',
+                            width: 200,
+                            height: 200,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            '문제 목록이 비어있습니다!\n영상을 촬영해 목록을 채워주세요!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey,
                             ),
                           ),
                         ],
                       ),
                     ),
-
-                    // 문제 목록
-                    if (widget.problems.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset(
-                                'assets/images/no_Post.png',
-                                width: 200,
-                                height: 200,
-                              ),
-                              const SizedBox(height: 12),
-                              const Text(
-                                '문제 목록이 비어있습니다!\n영상을 촬영해 목록을 채워주세요!',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _buildProblemItem(context, problems[index]),
                         ),
-                      )
-                    else
-                      SliverPadding(
-                        // 하단 버튼 높이(48) + 버튼 패딩(16*2) + 추가 여백(16) + 안전 영역
-                        padding: EdgeInsets.fromLTRB(16, 0, 16, MediaQuery.of(context).padding.bottom + 96),
-                        sliver: SliverList(
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _buildProblemItem(context, widget.problems[index]),
-                            ),
-                            childCount: widget.problems.length,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              // 하단 다시 시도하기 버튼 - 문제가 있을 때만 표시
-              if (widget.problems.isNotEmpty)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 4,
-                          offset: const Offset(0, -2),
-                        ),
-                      ],
-                    ),
-                    child: SafeArea(
-                      child: ElevatedButton(
-                        onPressed: selectedProblem != null ? () {
-                          widget.onRetryProblem(selectedProblem!);
-                          Navigator.pop(context);
-                        } : null,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF8726E3),
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          disabledBackgroundColor: Colors.grey,
-                        ),
-                        child: const Text(
-                          '다시 시도하기',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
-                        ),
+                        childCount: problems.length,
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -657,162 +583,138 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
   }
 
   Widget _buildProblemItem(BuildContext context, BoulderProblem problem) {
-    final bool isSelected = selectedProblem?.uid == problem.uid;
-    // 패스 처리된 문제만 선택 가능 (finish가 true이고 satisfaction이 null인 경우)
-    final bool canBeSelected = problem.finish && problem.satisfaction == null;
-
-    return GestureDetector(
-      onTap: canBeSelected ? () {
-        setState(() {
-          selectedProblem = isSelected ? null : problem;
-        });
-      } : null,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: isSelected ? const Color(0xFF8726E3) : Colors.grey[300]!,
-            width: isSelected ? 2 : 1,
-          ),
-          borderRadius: BorderRadius.circular(12),
-          color: Colors.white,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border.all(
+          color: Colors.grey[300]!,
+          width: 1,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 날짜
-            Text(
-              DateFormat('yyyy.MM.dd').format(problem.date),
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 날짜
+          Text(
+            DateFormat('yyyy.MM.dd').format(problem.date),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 시도, 난이도, 홀드색
+          ProblemAttemptRow(
+            attempts: problem.tryTimes,
+            width: 48,
+            height: 24,
+          ),
+          const SizedBox(height: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 난이도
+              ProblemInfoRow(
+                label: '난이도',
+                svgAsset: ColorConstants.getDifficultyChipAsset(problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
+                svgWidth: 16,
+                svgHeight: 16,
               ),
-            ),
-            const SizedBox(height: 12),
-
-            // 시도, 난이도, 홀드색
-            ProblemAttemptRow(
-              attempts: problem.tryTimes,
-              width: 16,
-              height: 16,
-            ),
-            const SizedBox(height: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 난이도
-                ProblemInfoRow(
-                  label: '난이도',
-                  svgAsset: ColorConstants.getDifficultyChipAsset(problem.grade) ?? 'assets/chips/GradesImage/gradeB1.svg',
-                  svgWidth: 16,
-                  svgHeight: 16,
-                ),
-                const SizedBox(height: 12),
-                
-                // 홀드색
-                ProblemInfoRow(
-                  label: '홀드색',
-                  svgAsset: ColorConstants.getHoldChipAsset(problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
-                  svgWidth: 16,
-                  svgHeight: 16,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // 만족도
-            ProblemSatisfactionRow(
-              isCompleted: problem.finish,
-              satisfaction: problem.satisfaction,
-            ),
-
-            // 썸네일 목록
-            if (problem.attempts.isNotEmpty) ...[
               const SizedBox(height: 12),
-              SizedBox(
-                height: 48,
-                child: NotificationListener<ScrollNotification>(
-                  onNotification: (notification) {
-                    return true;
-                  },
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: List.generate(
-                        problem.attempts.length,
-                        (index) {
-                          final attempt = problem.attempts[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(left: 8),
-                            child: GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => VideoPreviewScreen(
-                                      attempt: attempt,
-                                    ),
+              
+              // 홀드색
+              ProblemInfoRow(
+                label: '홀드색',
+                svgAsset: ColorConstants.getHoldChipAsset(problem.hold) ?? 'assets/chips/ColorsImage/colorWhite.svg',
+                svgWidth: 16,
+                svgHeight: 16,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          // 만족도
+          ProblemSatisfactionRow(
+            isCompleted: problem.finish,
+            satisfaction: problem.satisfaction,
+          ),
+          const SizedBox(height: 12),
+
+          // 썸네일 목록
+          if (problem.attempts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  // 가로 스크롤 중에는 상위 스크롤 이벤트를 무시
+                  return true;
+                },
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: List.generate(
+                      problem.attempts.length,
+                      (index) {
+                        final reversedIndex = problem.attempts.length - 1 - index;
+                        final attempt = problem.attempts[reversedIndex];
+                        return Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => VideoPreviewScreen(
+                                    videoPath: attempt.videoPath,
                                   ),
-                                );
-                              },
-                              child: Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(8),
-                                  color: Colors.grey[300], // 기본 배경색
-                                  // 썸네일 있을 때만 이미지 로드
-                                  image: attempt.thumbnailPath != null
-                                      ? DecorationImage(
-                                          image: FileImage(File(attempt.thumbnailPath!)),
-                                          fit: BoxFit.cover,
-                                        )
-                                      : null,
                                 ),
-                                child: Stack( // Stack 추가하여 아이콘/텍스트 오버레이
-                                  alignment: Alignment.center,
-                                  children: [
-                                     // 썸네일 없을 때 아이콘 표시
-                                     if (attempt.thumbnailPath == null)
-                                        Icon(
-                                          Icons.videocam_off,
-                                          color: Colors.white70,
-                                          size: 24,
-                                        ),
-                                     // 시도 번호 텍스트 (항상 표시)
-                                      Center(
-                                        child: Text(
-                                          '${problem.tryTimes - index}',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            shadows: [
-                                              Shadow(
-                                                offset: Offset(0, 1),
-                                                blurRadius: 3.0,
-                                                color: Color.fromARGB(255, 0, 0, 0),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
+                              );
+                            },
+                            child: Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                image: DecorationImage(
+                                  image: attempt.thumbnailPath != null
+                                      ? FileImage(File(attempt.thumbnailPath!))
+                                      : FileImage(File(attempt.videoPath)),
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${problem.attempts.length - index}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    shadows: [
+                                      Shadow(
+                                        offset: Offset(0, 1),
+                                        blurRadius: 3.0,
+                                        color: Color.fromARGB(255, 0, 0, 0),
                                       ),
-                                  ]
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

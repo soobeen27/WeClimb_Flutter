@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:camera/camera.dart';
-import 'package:flutter/material.dart';
 
 abstract class CameraDataSource {
   /// 카메라 초기화
@@ -38,12 +37,6 @@ abstract class CameraDataSource {
   
   /// 사용 가능한 카메라 목록 반환
   Future<List<CameraDescription>> getAvailableCameras();
-  
-  /// 포커스 지점 설정
-  Future<void> setFocusPoint(Offset point);
-  
-  /// 오토포커스 모드 설정
-  Future<void> setFocusMode(FocusMode mode);
 }
 
 /// 녹화 결과 데이터 클래스

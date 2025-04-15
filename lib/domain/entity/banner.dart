@@ -22,18 +22,4 @@ class Banner {
     this.description,
     this.order,
   });
-
-  factory Banner.fromJson(Map<String, dynamic> json) {
-    return Banner(
-      id: json['id'],
-      imageUrl: json['imageUrl'],
-      isHidden: json['isHidden'],
-      linkUrl: json['linkUrl'],
-      startDate: json['startDate'],
-      endDate: json['endDate'],
-      company: json['company'],
-      description: json['description'],
-      order: json['order'],
-    );
-  }
 }
