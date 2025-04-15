@@ -41,7 +41,9 @@ class LoginPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () {}, // guest login
+                    onPressed: () {
+                      Navigator.of(context).pushReplacementNamed('/homepage');
+                    },
                     child: const Text(
                       '비회원으로 둘러보기',
                       style: TextStyle(
