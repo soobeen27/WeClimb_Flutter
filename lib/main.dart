@@ -14,13 +14,8 @@ import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_pag
 import 'package:weclimb_revive/presentation/pages/user_page/user_page.dart';
 import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/camera_screen.dart';
-<<<<<<< HEAD
-import 'package:weclimb_revive/presentation/pages/user_sum_gym_page/user_sum_gym_page.dart';
-import 'package:weclimb_revive/presentation/pages/daily_record_page/daily_record_page.dart';
 import 'package:weclimb_revive/presentation/pages/gym_detail_page/gym_detail_page.dart';
-=======
 import 'package:weclimb_revive/presentation/pages/onboarding_page/signup_complete_page/signup_complete_page.dart';
->>>>>>> 3393b95 (컴플릭잡기)
 import 'package:firebase_auth/firebase_auth.dart';
 
 List<CameraDescription>? cameras;
@@ -80,23 +75,15 @@ class MyApp extends StatelessWidget {
       routes: {
         '/': (context) => const LoginPage(),
         '/homepage': (context) => const HomePage(),
-<<<<<<< HEAD
         '/search': (context) => const GymSearchPage(searchType: GymSearchType.search),
-=======
-        '/search': (context) => const GymSearchPage(searchType: GymSearchType.home),
->>>>>>> 3393b95 (컴플릭잡기)
         '/user': (context) => const UserPage(),
         '/camera': (context) => const CameraPage(),
         '/userinfoinput': (context) => const UserInfoInputPage(),
         '/privacypolicy': (context) => PrivacyPolicyPage(),
-<<<<<<< HEAD
-        // '/signupcompletepage': (context) => SignupCompletePage()
         '/gym_favourite': (context) => const GymSearchPage(searchType: GymSearchType.favourite),
         '/gym_home': (context) => const GymSearchPage(searchType: GymSearchType.homeGym),
         '/gym_detail': (context) => const GymDetailPage(),
-=======
         '/signupcompletepage': (context) => SignupCompletePage()
->>>>>>> 3393b95 (컴플릭잡기)
       },
     );
   }
