@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:weclimb_revive/domain/entity/user.dart';
-import 'package:weclimb_revive/presentation/pages/user_page/widgets/gym_button_widget.dart';
-import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +10,7 @@ class UserProfile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Container(
     return Container(
       width: double.infinity,
       child: Padding(
@@ -74,6 +74,39 @@ class UserProfile extends ConsumerWidget {
                         ),
                       ),
                     ],
+                  ),
+                  IntrinsicWidth(
+                    child: TextButton(
+                      onPressed: () {
+                        // TODO: Navigate to home gym page
+                      },
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.grey[200],
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 0,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.home, color: Colors.grey, size: 20),
+                          SizedBox(width: 4),
+                          Text(
+                            user.homeGym ?? '',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                          SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right,
+                            color: Colors.grey,
+                            size: 20,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   IntrinsicWidth(
                     child: TextButton(

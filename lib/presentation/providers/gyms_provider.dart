@@ -14,13 +14,3 @@ class _GymsNotifier extends AsyncNotifier<List<ClimbingGym>> {
 final gymsProvider = AsyncNotifierProvider<_GymsNotifier, List<ClimbingGym>>(
   _GymsNotifier.new,
 );
-
-final currentGymProvider = Provider<List<ClimbingGym>?>((ref) {
-  final gymsAsync = ref.watch(gymsProvider);
-  return gymsAsync.maybeWhen(
-    data: (data) => data,
-    error: (error, stack) => null,
-    loading: () => null,
-    orElse: () => null,
-  );
-});

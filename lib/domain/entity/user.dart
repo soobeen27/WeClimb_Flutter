@@ -1,5 +1,3 @@
-import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
-
 class User {
   final bool marketingAggrement;
   final String userName;
@@ -13,7 +11,6 @@ class User {
   final DateTime lastModified;
   final DateTime creationDate;
   final String? homeGym;
-  final List<BoulderProblem>? recordedProblems;
 
   User({
     required this.marketingAggrement,
@@ -28,7 +25,6 @@ class User {
     required this.lastModified,
     required this.creationDate,
     this.homeGym,
-    this.recordedProblems,
   });
 
   User copyWith({
@@ -44,7 +40,6 @@ class User {
     DateTime? lastModified,
     DateTime? creationDate,
     String? homeGym,
-    List<BoulderProblem>? recordedProblems,
   }) {
     return User(
       marketingAggrement: marketingAggrement ?? this.marketingAggrement,
@@ -59,7 +54,6 @@ class User {
       lastModified: lastModified ?? this.lastModified,
       creationDate: creationDate ?? this.creationDate,
       homeGym: homeGym ?? this.homeGym,
-      recordedProblems: recordedProblems ?? this.recordedProblems,
     );
   }
 
@@ -77,7 +71,6 @@ class User {
       lastModified: json['lastModified'],
       creationDate: json['creationDate'],
       homeGym: json['homeGym'],
-      recordedProblems: json['recordedProblems'],
     );
   }
 
@@ -95,7 +88,6 @@ class User {
       'lastModified': lastModified,
       'creationDate': creationDate,
       'homeGym': homeGym,
-      'recordedProblems': recordedProblems,
     };
   }
 }

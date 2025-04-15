@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/data/dto/user_dto.dart';
 import 'user_info_remote_datasource.dart';
 
