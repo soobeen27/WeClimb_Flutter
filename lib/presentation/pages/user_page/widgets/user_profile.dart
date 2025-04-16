@@ -70,7 +70,7 @@ class UserProfile extends ConsumerWidget {
                             ),
                             TextButton(
                               onPressed: () {
-                                // TODO: Navigate to profile edit page
+                                Navigator.of(context).pushNamed('/profilesettingpage');
                               },
                               child: Text(
                                 '프로필 편집',
