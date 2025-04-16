@@ -4,10 +4,10 @@ import 'package:weclimb_revive/data/dto/user_dto.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:weclimb_revive/data/data_source/user/user_read_datasource.dart';
 
-class UserReadRemoteDataSourceImpl implements UserReadRemoteDataSource {
+class UserReadDataSourceImpl implements UserReadDataSource {
   final FirebaseFirestore _firestore;
 
-  UserReadRemoteDataSourceImpl(this._firestore);
+  UserReadDataSourceImpl(this._firestore);
 
   @override
   Future<User?> userInfoFromUID(String uid) async {

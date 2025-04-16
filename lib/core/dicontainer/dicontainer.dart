@@ -16,6 +16,10 @@ import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource_impl.
 import 'package:weclimb_revive/data/data_source/user/user_info_remote_datasource.dart';
 import 'package:weclimb_revive/data/data_source/user/user_info_remote_datasource_impl.dart';
 import 'package:weclimb_revive/data/data_source/banner/banner_datasource.dart';
+import 'package:weclimb_revive/data/data_source/user/user_read_datasource.dart';
+import 'package:weclimb_revive/data/data_source/user/user_read_datasource_impl.dart';
+import 'package:weclimb_revive/data/data_source/user/user_delete_datasource.dart';
+import 'package:weclimb_revive/data/data_source/user/user_delete_datasource_impl.dart';
 
 // Repositories
 import 'package:weclimb_revive/data/repository_impl/gym/gym_repositoryImpl.dart';
@@ -26,6 +30,7 @@ import 'package:weclimb_revive/data/repository_impl/gallery/gallery_repository_i
 import 'package:weclimb_revive/data/repository_impl/user/user_info_remote_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/banner/banner_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/video/video_processor_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/user/user_read_repository_impl.dart';
 
 // Domain - Repositories
 import 'package:weclimb_revive/domain/repository/gym/gym_repository.dart';
@@ -36,6 +41,7 @@ import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart
 import 'package:weclimb_revive/domain/repository/user/user_info_remote_repository.dart';
 import 'package:weclimb_revive/domain/repository/banner/banner_repository.dart';
 import 'package:weclimb_revive/domain/repository/video/video_processor_repository.dart';
+import 'package:weclimb_revive/domain/repository/user/user_read_repository.dart';
 
 // Domain - Usecases
 import 'package:weclimb_revive/domain/usecase/gym/gym_usecase.dart';
@@ -47,6 +53,7 @@ import 'package:weclimb_revive/domain/usecase/user/save_user_info_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/user/marketing_agreement_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/banner/banner_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/video/video_processor_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/user/user_info_usecase.dart';
 
 // FFmpeg Integration
 import 'package:weclimb_revive/ffmpeg_integration/video_processor.dart';
@@ -74,6 +81,9 @@ final _userInfoRemoteDataSourceProvider = Provider<UserInfoRemoteDataSource>((re
 });
 final _bannerDataSourceProvider = Provider<BannerDataSource>((ref) {
   return BannerDataSourceImpl(FirebaseFirestore.instance);
+});
+final _userReadDataSourceProvider = Provider<UserReadDataSource>((ref) {
+  return UserReadDataSourceImpl(FirebaseFirestore.instance);
 });
 
 // Platform-based VideoProcessor Provider
@@ -112,6 +122,9 @@ final _bannerRepositoryProvider = Provider<BannerRepository>((ref) {
 final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((ref) {
   return VideoProcessorRepositoryImpl(ref.read(videoProcessorProvider));
 });
+final _userReadRepositoryProvider = Provider<UserReadRepository>((ref) {
+  return UserReadRepositoryImpl(ref.read(_userReadDataSourceProvider));
+});
 
 // Usecase Providers
 final gymUsecaseProvider = Provider<GymUsecase>((ref) {
@@ -140,4 +153,7 @@ final videoProcessorUsecaseProvider = Provider<VideoProcessorUsecase>((ref) {
 });
 final bannerUsecaseProvider = Provider<BannerUsecase>((ref) {
   return BannerUsecaseImpl(ref.read(_bannerRepositoryProvider));
+});
+final userInfoUsecaseProvider = Provider<UserInfoUseCase>((ref) {
+  return UserInfoUseCaseImpl(ref.read(_userReadRepositoryProvider));
 });
