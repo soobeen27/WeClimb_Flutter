@@ -13,7 +13,8 @@
     <application
         android:label="암장 클라이머"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -30,6 +31,10 @@
             <meta-data
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
+              />
+            <meta-data
+                android:name="com.kakao.sdk.AppKey"
+                android:value="2086780fb78f617b20649b7115466aff"
               />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

@@ -32,4 +32,4 @@ class BoulderProblemDTO {
       'satisfaction': problem.satisfaction,
     };
   }
-} 
+}

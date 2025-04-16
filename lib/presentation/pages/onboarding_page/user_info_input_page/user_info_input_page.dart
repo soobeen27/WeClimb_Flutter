@@ -1,42 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weclimb_revive/presentation/pages/onboarding_page/user_info_input_page/user_info_input_view_model.dart';
 
-class UserInfoInput extends StatefulWidget {
-  const UserInfoInput({super.key});
-
-  @override
-  State<UserInfoInput> createState() => _UserInfoInputState();
-}
-
-class _UserInfoInputState extends State<UserInfoInput> {
-  final nicknameController = TextEditingController();
-  final heightController = TextEditingController();
-  final reachController = TextEditingController();
+class UserInfoInputPage extends ConsumerWidget {
+  const UserInfoInputPage({super.key});
 
   @override
-  void initState() {
-    super.initState();
-    nicknameController.addListener(() {
-      setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    nicknameController.dispose();
-    heightController.dispose();
-    reachController.dispose();
-    super.dispose();
-  }
-
-  bool _validateNickname(String text) {
-    final regExp = RegExp(r'^[a-zA-Z0-9가-힣]{2,12}$');
-    return regExp.hasMatch(text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isValid = _validateNickname(nicknameController.text);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final viewModel = ref.watch(userInfoInputViewModelProvider.notifier);
+    final state = ref.watch(userInfoInputViewModelProvider);
 
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
@@ -51,10 +24,19 @@ class _UserInfoInputState extends State<UserInfoInput> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 16),
-                Image.asset(
-                  'assets/images/logo_icon.png',
-                  width: 45,
-                  height: 48,
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Image.asset(
+                        'assets/images/appIcon.png',
+                        width: 60,
+                        height: 60,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
 
@@ -69,24 +51,27 @@ class _UserInfoInputState extends State<UserInfoInput> {
                 const SizedBox(height: 32),
 
                 _buildLabeledField(
+                  context,
                   label: '닉네임',
-                  controller: nicknameController,
+                  controller: state.nicknameController,
                   hint: '닉네임을 입력해주세요',
                   counter: true,
                 ),
                 const SizedBox(height: 20),
 
                 _buildLabeledField(
+                  context,
                   label: '신장',
-                  controller: heightController,
+                  controller: state.heightController,
                   hint: '신장을 입력해주세요',
                   suffix: 'cm',
                 ),
                 const SizedBox(height: 20),
 
                 _buildLabeledField(
+                  context,
                   label: '암리치',
-                  controller: reachController,
+                  controller: state.reachController,
                   hint: '리치를 모르면 0을 적어주세요',
                   suffix: 'cm',
                 ),
@@ -96,9 +81,16 @@ class _UserInfoInputState extends State<UserInfoInput> {
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: isValid ? () => print("다음!") : null,
+                    onPressed: state.isValidNickname
+                        ? () async {
+                            final result = await viewModel.handleNext();
+                            if (result == true && context.mounted) {
+                              Navigator.of(context).pushNamed('/privacypolicy');
+                            }
+                          }
+                        : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isValid ? Colors.black : Colors.grey[300],
+                      backgroundColor: state.isValidNickname ? Colors.black : Colors.grey[300],
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -118,7 +110,8 @@ class _UserInfoInputState extends State<UserInfoInput> {
     );
   }
 
-  Widget _buildLabeledField({
+  Widget _buildLabeledField(
+    BuildContext context, {
     required String label,
     required TextEditingController controller,
     required String hint,

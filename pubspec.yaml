@@ -7,6 +7,8 @@ environment:
   sdk: ^3.7.0
 
 dependencies:
+  flutter_dotenv: ^5.1.0
+
   flutter:
     sdk: flutter
 
@@ -35,7 +37,11 @@ dependencies:
   photo_manager: ^3.0.0
   video_player: ^2.8.1
   video_thumbnail: ^0.5.3
-  flutter_native_image: ^0.0.6+1
+
+  # 소셜 로그인
+  kakao_flutter_sdk_user: ^1.9.0
+  google_sign_in: ^6.1.6
+  sign_in_with_apple: ^5.0.0
 
   # 유틸리티
   intl: ^0.20.2
@@ -52,7 +58,6 @@ dev_dependencies:
   build_runner: ^2.0.0
   freezed: ^2.0.0
   json_serializable: ^6.0.0
-  google_sign_in: ^6.1.0
 
 dependency_overrides:
   http: ^1.2.1
@@ -61,6 +66,7 @@ flutter:
   uses-material-design: true
   
   assets:
+    - .env
     - assets/icons/
     - assets/hold_colors/
     - assets/images/
@@ -100,4 +106,5 @@ flutter:
     - assets/onboarding/login/kakaoLoginButton.svg
     - assets/onboarding/login/appleLoginButton.svg
     - assets/onboarding/login/googleLoginButton.svg 
-
+    - assets/onboarding/privacyPolicy/PrivacyPolicy_Check.svg
+    - assets/onboarding/privacyPolicy/PrivacyPolicy_NonCheck.svg
