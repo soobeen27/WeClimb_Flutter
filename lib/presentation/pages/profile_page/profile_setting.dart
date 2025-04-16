@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:weclimb_revive/presentation/pages/profile_page/profile_setting_view_model.dart';
 
@@ -62,26 +63,26 @@ class ProfileSettingPage extends ConsumerWidget {
                   ),
                 ),
               ),
-              _FieldInput(
+              _buildLabeledField(
+                context,
                 label: '닉네임',
-                hint: '닉네임을 입력해주세요',
-                unit: '',
-                isRequired: true,
                 controller: state.nicknameController,
+                hint: '닉네임을 입력해주세요',
+                counter: true,
               ),
-              _FieldInput(
+              _buildLabeledField(
+                context,
                 label: '신장',
-                hint: '신장을 입력해주세요',
-                unit: 'cm',
-                isRequired: true,
                 controller: state.heightController,
+                hint: '신장을 입력해주세요',
+                suffix: 'cm',
               ),
-              _FieldInput(
+              _buildLabeledField(
+                context,
                 label: '암리치',
-                hint: '리치를 모르면 0을 적어주세요',
-                unit: 'cm',
-                isRequired: true,
                 controller: state.reachController,
+                hint: '리치를 모르면 0을 적어주세요',
+                suffix: 'cm',
               ),
               const SizedBox(height: 12),
               Container(
@@ -128,59 +129,76 @@ class ProfileSettingPage extends ConsumerWidget {
             ),
             child: const Text(
               '저장',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
           ),
         ),
       ),
     );
   }
-}
 
-class _FieldInput extends StatelessWidget {
-  final String label;
-  final String hint;
-  final String unit;
-  final bool isRequired;
-  final TextEditingController controller;
-
-  const _FieldInput({
-    required this.label,
-    required this.hint,
-    required this.unit,
-    required this.isRequired,
-    required this.controller,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildLabeledField(
+    BuildContext context, {
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+    bool counter = false,
+    String? suffix,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          RichText(
-            text: TextSpan(
-              text: label,
-              style: const TextStyle(fontSize: 14, color: Colors.black87),
-              children: isRequired
-                  ? [const TextSpan(text: ' 필수', style: TextStyle(color: Colors.red))]
-                  : [],
-            ),
+          Row(
+            children: [
+              Text('$label ', style: const TextStyle(fontWeight: FontWeight.w600)),
+              const Text('필수', style: TextStyle(color: Colors.red, fontSize: 12)),
+            ],
           ),
           const SizedBox(height: 8),
-          TextFormField(
-            controller: controller,
-            decoration: InputDecoration(
-              hintText: hint,
-              suffixText: unit.isNotEmpty ? unit : null,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
+          Stack(
+            alignment: Alignment.centerRight,
+            children: [
+              TextField(
+                controller: controller,
+                maxLength: counter ? 12 : null,
+                keyboardType: suffix == 'cm' ? TextInputType.number : TextInputType.text,
+                inputFormatters: label == '닉네임'
+                    ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\uac00-\ud7a3\u3131-\u318E]'))]
+                    : [FilteringTextInputFormatter.digitsOnly],
+                onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                decoration: InputDecoration(
+                  hintText: hint,
+                  filled: true,
+                  fillColor: const Color.fromARGB(255, 255, 255, 255),
+                  counterText: '',
+                  suffixText: suffix,
+                  suffixStyle: const TextStyle(color: Color.fromARGB(255, 255, 255, 255)),              
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Color(0xFF7F818A)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Color(0xFF7F818A), width: 1.5),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                ),
               ),
-              filled: true,
-              fillColor: const Color(0xFFF5F5F5),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-            ),
+              if (counter)
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: Text(
+                    '${controller.text.length} / 12',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
