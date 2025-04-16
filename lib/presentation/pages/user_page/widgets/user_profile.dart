@@ -55,7 +55,7 @@ class UserProfile extends ConsumerWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  user?.name ?? '',
+                                  user?.userName ?? '',
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
@@ -70,7 +70,7 @@ class UserProfile extends ConsumerWidget {
                             ),
                             TextButton(
                               onPressed: () {
-                                // TODO: Navigate to profile edit page
+                                Navigator.of(context).pushNamed('/profilesettingpage');
                               },
                               child: Text(
                                 '프로필 편집',

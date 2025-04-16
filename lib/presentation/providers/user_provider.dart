@@ -50,7 +50,7 @@ class _UserNotifier extends AsyncNotifier<User> {
   Future<User> _fetchUser() async {
     return User(
       marketingAggrement: false,
-      name: '수빈',
+      userName: '수빈',
       uid: '1234567890',
       userRole: 'user',
       lastModified: DateTime.now(),

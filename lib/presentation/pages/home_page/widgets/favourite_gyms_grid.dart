@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:weclimb_revive/core/constants/app_constants.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 
 class GymItem {
   final String name;
@@ -48,6 +50,18 @@ class FavouriteGymsGrid extends ConsumerWidget {
       );
     }
 
+    void navigateToGymDetail(String gymName) {
+      final gyms = ref.read(gymsProvider).value;
+      if (gyms != null) {
+        final gym = gyms.firstWhere((g) => g.name == gymName);
+        Navigator.pushNamed(
+          context,
+          '/gym_detail',
+          arguments: gym,
+        );
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.all(12),
       child: LayoutBuilder(
@@ -65,12 +79,13 @@ class FavouriteGymsGrid extends ConsumerWidget {
                       onTap: () {
                         if (gym.imageUrl == null) {
                           // 암장 추가 페이지로 이동
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBarConfig.create(content: '암장 추가 페이지로 이동'),
+                          Navigator.pushNamed(
+                            context,
+                            '/gym_favourite',
                           );
                         } else {
-                          // 암장페이지로 푸시
-                          print(gym.name);
+                          // 암장 상세 페이지로 이동
+                          navigateToGymDetail(gym.name);
                         }
                       },
                       child: Column(
@@ -104,7 +119,7 @@ class FavouriteGymsGrid extends ConsumerWidget {
                                     )
                                     : GestureDetector(
                                       onTap: () {
-                                        print(gym.name);
+                                        navigateToGymDetail(gym.name);
                                       },
                                       onLongPress: () {
                                         removeFavouriteGymDialog(gym.name);

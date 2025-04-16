@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
 
 class RecordTypeBottomSheet extends StatelessWidget {
-  const RecordTypeBottomSheet({Key? key, this.gymName}) : super(key: key);
+  const RecordTypeBottomSheet({Key? key, this.onVideoRecord, this.gymName})
+    : super(key: key);
 
   final String? gymName;
+  final VoidCallback? onVideoRecord;
 
   @override
   Widget build(BuildContext context) {
@@ -35,15 +37,19 @@ class RecordTypeBottomSheet extends StatelessWidget {
                 subtitle: '영상과 함께 난이도를 기록해요!',
                 onTap: () {
                   Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder:
-                          (context) => const GymSearchPage(
-                            searchType: GymSearchType.camera,
-                          ),
-                    ),
-                  );
+                  if (onVideoRecord != null) {
+                    onVideoRecord!();
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (context) => const GymSearchPage(
+                              searchType: GymSearchType.camera,
+                            ),
+                      ),
+                    );
+                  }
                 },
               ),
               const SizedBox(height: 12),

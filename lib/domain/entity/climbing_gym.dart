@@ -8,6 +8,13 @@ class ClimbingGym {
   final String? description;
   final List<Map<String, dynamic>> grades;
   final DateTime selectedTime;  // 암장 선택 시점의 시간
+  final String? instagramLink;  // 인스타그램 링크 추가
+  final String? naverMap;  // 네이버 맵 링크 추가
+  final Map<String, String>? hours;  // 요일별 운영시간을 저장하는 Map
+  final bool? shower;  // 샤워실 유무
+  final bool? footWasher;  // 세족실 유무
+  final String? parking;  // 주차장 정보
+  final Map<String, dynamic>? systemBoard;  // 시스템 보드 정보
 
   ClimbingGym({
     required this.id,
@@ -18,7 +25,14 @@ class ClimbingGym {
     this.profileImageUrl,
     this.description,
     this.grades = const [],
-    DateTime? selectedTime,  // 선택적 파라미터로 추가
+    this.instagramLink,
+    this.naverMap,
+    this.hours,
+    this.shower,
+    this.footWasher,
+    this.parking,
+    this.systemBoard,
+    DateTime? selectedTime,
   }) : selectedTime = selectedTime ?? DateTime.now();  // 기본값으로 현재 시간 사용
 
   ClimbingGym copyWith({
@@ -27,6 +41,13 @@ class ClimbingGym {
     String? address,
     String? profileImageUrl,
     String? description,
+    String? instagramLink,
+    String? naverMap,
+    Map<String, String>? hours,
+    bool? shower,
+    bool? footWasher,
+    String? parking,
+    Map<String, dynamic>? systemBoard,
     DateTime? selectedTime,
   }) {
     return ClimbingGym(
@@ -38,6 +59,13 @@ class ClimbingGym {
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       description: description ?? this.description,
       grades: this.grades,
+      instagramLink: instagramLink ?? this.instagramLink,
+      naverMap: naverMap ?? this.naverMap,
+      hours: hours ?? this.hours,
+      shower: shower ?? this.shower,
+      footWasher: footWasher ?? this.footWasher,
+      parking: parking ?? this.parking,
+      systemBoard: systemBoard ?? this.systemBoard,
       selectedTime: selectedTime ?? this.selectedTime,
     );
   }
@@ -87,7 +115,16 @@ class ClimbingGym {
     print('Converting JSON to ClimbingGym: $json');
 
     final profileImageUrl = json['profileImageURL'];
-    print('Profile image URL from Firestore: $profileImageUrl');
+    final instagramLink = json['instagramLink'];
+    final naverMap = json['naverMap'];
+    
+    // hours 데이터 변환
+    Map<String, String>? hours;
+    if (json['hours'] != null && json['hours'] is Map) {
+      hours = Map<String, String>.from(json['hours']);
+    }
+    
+    print('Hours from Firestore: $hours');
 
     // grade 데이터 처리
     List<Map<String, dynamic>> gradeList = [];
@@ -124,6 +161,7 @@ class ClimbingGym {
           ?.map((fee) => {
                 'name': fee['name'] as String? ?? '',
                 'price': fee['price'] as String? ?? '',
+                'detail': fee['detail'] as String? ?? '',
               })
           .toList() ??
           [],
@@ -131,6 +169,13 @@ class ClimbingGym {
       profileImageUrl: profileImageUrl,
       description: json['description'],
       grades: gradeList,
+      instagramLink: instagramLink,
+      naverMap: naverMap,
+      hours: hours,
+      shower: json['shower'] as bool?,
+      footWasher: json['footWasher'] as bool?,
+      parking: json['parking'] as String?,
+      systemBoard: json['systemBoard'] as Map<String, dynamic>?,
     );
   }
 
