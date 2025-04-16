@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/usecase/user/user_info_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/user/user_info_update_usecase.dart';
 
 class ProfileSettingState {
   final TextEditingController nicknameController;
@@ -87,6 +88,28 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     state.nicknameController.dispose();
     state.heightController.dispose();
     state.reachController.dispose();
+  }
+
+  Future<void> saveProfileInfo() async {
+    final userInfoUpdateUsecase = ref.read(userInfoUpdateUsecaseProvider);
+
+    final nickname = state.nicknameController.text;
+    final heightText = state.heightController.text;
+    final reachText = state.reachController.text;
+
+    if (nickname.isNotEmpty) {
+      await userInfoUpdateUsecase.execute<String>(nickname, 'userName');
+    }
+
+    final height = int.tryParse(heightText);
+    if (height != null) {
+      await userInfoUpdateUsecase.execute<int>(height, 'height');
+    }
+
+    final armReach = int.tryParse(reachText);
+    if (armReach != null) {
+      await userInfoUpdateUsecase.execute<int>(armReach, 'armReach');
+    }
   }
 }
 

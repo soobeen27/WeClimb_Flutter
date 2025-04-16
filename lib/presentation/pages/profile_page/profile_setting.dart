@@ -120,7 +120,10 @@ class ProfileSettingPage extends ConsumerWidget {
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () async {
+              await ref.read(profileSettingViewModelProvider.notifier).saveProfileInfo();
+              Navigator.pop(context);
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.black,
               shape: RoundedRectangleBorder(
