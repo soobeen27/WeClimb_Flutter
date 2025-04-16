@@ -41,7 +41,7 @@ dependencies:
   # 소셜 로그인
   kakao_flutter_sdk_user: ^1.9.0
   google_sign_in: ^6.1.6
-  sign_in_with_apple: ^5.0.0
+  sign_in_with_apple: ^6.0.0
 
   # 유틸리티
   intl: ^0.20.2
@@ -75,15 +75,15 @@ flutter:
     - assets/chips/
     - assets/chips/ColorsImage/
     - assets/chips/GradesImage/
-    - assets/chips/GradesImage/gradeB1.svg
-    - assets/chips/GradesImage/gradeB2.svg
-    - assets/chips/GradesImage/gradeB3.svg
-    - assets/chips/GradesImage/gradeB4.svg
-    - assets/chips/GradesImage/gradeB5.svg
-    - assets/chips/GradesImage/gradeB6.svg
-    - assets/chips/GradesImage/gradeB7.svg
-    - assets/chips/GradesImage/gradeB8.svg
-    - assets/chips/GradesImage/gradeB9.svg
+    - assets/chips/GradesImage/B1.svg
+    - assets/chips/GradesImage/B2.svg
+    - assets/chips/GradesImage/B3.svg
+    - assets/chips/GradesImage/B4.svg
+    - assets/chips/GradesImage/B5.svg
+    - assets/chips/GradesImage/B6.svg
+    - assets/chips/GradesImage/B7.svg
+    - assets/chips/GradesImage/B8.svg
+    - assets/chips/GradesImage/B9.svg
     - assets/chips/ColorsImage/colorPurple.svg
     - assets/chips/ColorsImage/colorRed.svg
     - assets/chips/ColorsImage/colorWhite.svg

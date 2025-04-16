@@ -49,7 +49,7 @@ class UserDTO {
       lastModified: data['lastModified'] ?? Timestamp.now(),
       creationDate: data['creationDate'] ?? Timestamp.now(),
       homeGym: data['homeGym'] as String?,
-      recordedProblems: data['recordedProblems']
+      recordedProblems: data['recordedProblems'],
     );
   }
 

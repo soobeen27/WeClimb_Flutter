@@ -49,6 +49,12 @@ class GymDetailPage extends ConsumerWidget {
       showModalBottomSheet(
         context: context,
         backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        useSafeArea: true,
+        barrierColor: Colors.black.withOpacity(0.5),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.95,
+        ),
         builder: (context) => Container(
           decoration: const BoxDecoration(
             color: Colors.white,
@@ -56,16 +62,22 @@ class GymDetailPage extends ConsumerWidget {
               top: Radius.circular(20),
             ),
           ),
-          child: RecordTypeBottomSheet(
-            onVideoRecord: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CameraPage(selectedGym: gym),
-                ),
-              );
-            },
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewInsets.bottom +
+                      MediaQuery.of(context).padding.bottom,
+            ),
+            child: RecordTypeBottomSheet(
+              onVideoRecord: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CameraPage(selectedGym: gym),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       );
@@ -90,421 +102,409 @@ class GymDetailPage extends ConsumerWidget {
           const SizedBox(width: 16),
         ],
       ),
-      body: Stack(
-        children: [
-          CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: _buildProfileSection(gym),
-              ),
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _SliverAppBarDelegate(
-                  minHeight: 56,
-                  maxHeight: 56,
-                  child: Container(
-                    color: Colors.white,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: SegmentedButton<int>(
-                                showSelectedIcon: false,
-                                segments: const [
-                                  ButtonSegment<int>(
-                                    value: 0,
-                                    label: Text('정보', style: TextStyle(fontSize: 16)),
-                                  ),
-                                ],
-                                selected: const {0},
-                                onSelectionChanged: (Set<int> newSelection) {},
-                                style: ButtonStyle(
-                                  backgroundColor: MaterialStateProperty.all(
-                                    Colors.transparent,
-                                  ),
-                                  side: MaterialStateProperty.all(BorderSide.none),
-                                  padding: MaterialStateProperty.all(
-                                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  ),
-                                  overlayColor: MaterialStateProperty.all(Colors.transparent),
-                                  foregroundColor: MaterialStateProperty.resolveWith<Color>((
-                                    states,
-                                  ) {
-                                    if (states.contains(MaterialState.selected)) {
-                                      return Colors.black;
-                                    }
-                                    return Colors.grey;
-                                  }),
-                                  textStyle: MaterialStateProperty.resolveWith<TextStyle>((
-                                    states,
-                                  ) {
-                                    if (states.contains(MaterialState.selected)) {
-                                      return const TextStyle(fontWeight: FontWeight.bold);
-                                    }
-                                    return const TextStyle(fontWeight: FontWeight.normal);
-                                  }),
-                                ),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: _buildProfileSection(gym),
+          ),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _SliverAppBarDelegate(
+              minHeight: 56,
+              maxHeight: 56,
+              child: Container(
+                color: Colors.white,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: SegmentedButton<int>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment<int>(
+                                value: 0,
+                                label: Text('정보', style: TextStyle(fontSize: 16)),
                               ),
+                            ],
+                            selected: const {0},
+                            onSelectionChanged: (Set<int> newSelection) {},
+                            style: ButtonStyle(
+                              backgroundColor: MaterialStateProperty.all(
+                                Colors.transparent,
+                              ),
+                              side: MaterialStateProperty.all(BorderSide.none),
+                              padding: MaterialStateProperty.all(
+                                const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              ),
+                              overlayColor: MaterialStateProperty.all(Colors.transparent),
+                              foregroundColor: MaterialStateProperty.resolveWith<Color>((
+                                states,
+                              ) {
+                                if (states.contains(MaterialState.selected)) {
+                                  return Colors.black;
+                                }
+                                return Colors.grey;
+                              }),
+                              textStyle: MaterialStateProperty.resolveWith<TextStyle>((
+                                states,
+                              ) {
+                                if (states.contains(MaterialState.selected)) {
+                                  return const TextStyle(fontWeight: FontWeight.bold);
+                                }
+                                return const TextStyle(fontWeight: FontWeight.normal);
+                              }),
                             ),
                           ),
                         ),
-                        Divider(color: Colors.grey[200], height: 1),
-                      ],
+                      ),
                     ),
-                  ),
+                    Divider(color: Colors.grey[200], height: 1),
+                  ],
                 ),
               ),
-              SliverList(
-                delegate: SliverChildListDelegate([
-                  const SizedBox(height: 20),
-                  // 난이도 섹션
-                  _buildSection(
-                    title: '난이도',
-                    content: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          SliverList(
+            delegate: SliverChildListDelegate([
+              const SizedBox(height: 20),
+              // 난이도 섹션
+              _buildSection(
+                title: '난이도',
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            SvgPicture.asset(
-                              'assets/images/Easier.svg',
-                              width: 16,
-                              height: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'EASY',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
-                              ),
-                            ),
-                            const Spacer(),
-                            SvgPicture.asset(
-                              'assets/images/Harder.svg',
-                              width: 16,
-                              height: 16,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'HARD',
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
+                        SvgPicture.asset(
+                          'assets/images/Easier.svg',
+                          width: 16,
+                          height: 16,
                         ),
-                        const SizedBox(height: 2),
-                        _buildDifficultyBar(gym),
-                        const SizedBox(height: 16),
+                        const SizedBox(width: 4),
                         Text(
-                          '테이프 색상이 난이도예요.\n홀드 색상은 난이도와 무관해요.\n동일한 난이도 안에 쉬운 문제와 어려운 문제가 있어요.',
+                          'EASY',
                           style: TextStyle(
                             color: Colors.grey[600],
-                            height: 1.5,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const Spacer(),
+                        SvgPicture.asset(
+                          'assets/images/Harder.svg',
+                          width: 16,
+                          height: 16,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'HARD',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 12,
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    _buildDifficultyBar(gym),
+                    const SizedBox(height: 16),
+                    Text(
+                      '테이프 색상이 난이도예요.\n홀드 색상은 난이도와 무관해요.\n동일한 난이도 안에 쉬운 문제와 어려운 문제가 있어요.',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
-                  // 운영 섹션
-                  _buildSection(
-                    title: '운영',
-                    content: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (gym.hours != null) ...[
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+              // 운영 섹션
+              _buildSection(
+                title: '운영',
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (gym.hours != null) ...[
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
                             children: [
-                              Row(
-                                children: [
-                                  SvgPicture.asset(
-                                    'assets/icons/timeIcon.svg',
-                                    width: 16,
-                                    height: 16,
+                              SvgPicture.asset(
+                                'assets/icons/timeIcon.svg',
+                                width: 16,
+                                height: 16,
+                                color: Colors.grey[600],
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                '운영시간',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                ),
+                              ),
+                              if (gym.hours!['detail'] != null && gym.hours!['detail']!.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  gym.hours!['detail']!,
+                                  style: TextStyle(
                                     color: Colors.grey[600],
+                                    fontSize: 14,
                                   ),
-                                  const SizedBox(width: 8),
-                                  const Text(
-                                    '운영시간',
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          ...[
+                            {'day': '월', 'key': 'mon'},
+                            {'day': '화', 'key': 'tue'},
+                            {'day': '수', 'key': 'wed'},
+                            {'day': '목', 'key': 'thu'},
+                            {'day': '금', 'key': 'fri'},
+                            {'day': '토', 'key': 'sat'},
+                            {'day': '일', 'key': 'sun'},
+                          ].map((item) {
+                            final time = gym.hours![item['key']];
+                            final now = DateTime.now();
+                            final currentDay = now.weekday - 1; // 0: 월요일, 6: 일요일
+                            final isCurrentDay = item['key'] == ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][currentDay];
+                            
+                            // 시간 비교를 위한 로직
+                            bool isOpen = false;
+                            if (time != null && time != '휴무') {
+                              try {
+                                final times = time.replaceAll(' ', '').split('~');
+                                if (times.length == 2) {
+                                  final openTime = times[0].padLeft(5, '0').split(':');
+                                  final closeTime = times[1].padLeft(5, '0').split(':');
+                                  
+                                  final currentHour = now.hour;
+                                  final currentMinute = now.minute;
+                                  
+                                  final openHour = int.tryParse(openTime[0]) ?? 0;
+                                  final openMinute = int.tryParse(openTime[1]) ?? 0;
+                                  final closeHour = int.tryParse(closeTime[0]) ?? 0;
+                                  final closeMinute = int.tryParse(closeTime[1]) ?? 0;
+                                  
+                                  final currentTimeInMinutes = currentHour * 60 + currentMinute;
+                                  final openTimeInMinutes = openHour * 60 + openMinute;
+                                  var closeTimeInMinutes = closeHour * 60 + closeMinute;
+                                  
+                                  // 24시간제로 변환
+                                  if (closeTimeInMinutes < openTimeInMinutes) {
+                                    closeTimeInMinutes += 24 * 60;
+                                  }
+                                  
+                                  isOpen = currentTimeInMinutes >= openTimeInMinutes && 
+                                          currentTimeInMinutes <= closeTimeInMinutes;
+                                }
+                              } catch (e) {
+                                print('Error parsing time: $e');
+                              }
+                            }
+
+                            return Padding(
+                              padding: const EdgeInsets.only(left: 24, bottom: 8),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    item['day']!,
                                     style: TextStyle(
                                       fontSize: 15,
+                                      fontWeight: isCurrentDay ? FontWeight.bold : FontWeight.normal,
+                                      color: isCurrentDay ? const Color(0xFF8726E3) : Colors.black,
                                     ),
                                   ),
-                                  if (gym.hours!['detail'] != null && gym.hours!['detail']!.isNotEmpty) ...[
-                                    const SizedBox(width: 8),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    time ?? '휴무',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      color: isCurrentDay && isOpen ? const Color(0xFF8726E3) : 
+                                             time == null ? Colors.red : Colors.black,
+                                      fontWeight: isCurrentDay && isOpen ? FontWeight.bold : FontWeight.normal,
+                                    ),
+                                  ),
+                                  if (isCurrentDay && isOpen) ...[
+                                    const SizedBox(width: 4),
                                     Text(
-                                      gym.hours!['detail']!,
+                                      '(영업중)',
                                       style: TextStyle(
-                                        color: Colors.grey[600],
                                         fontSize: 14,
+                                        color: Colors.grey[600],
                                       ),
                                     ),
                                   ],
                                 ],
                               ),
-                              const SizedBox(height: 12),
-                              ...[
-                                {'day': '월', 'key': 'mon'},
-                                {'day': '화', 'key': 'tue'},
-                                {'day': '수', 'key': 'wed'},
-                                {'day': '목', 'key': 'thu'},
-                                {'day': '금', 'key': 'fri'},
-                                {'day': '토', 'key': 'sat'},
-                                {'day': '일', 'key': 'sun'},
-                              ].map((item) {
-                                final time = gym.hours![item['key']];
-                                final now = DateTime.now();
-                                final currentDay = now.weekday - 1; // 0: 월요일, 6: 일요일
-                                final isCurrentDay = item['key'] == ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][currentDay];
-                                
-                                // 시간 비교를 위한 로직
-                                bool isOpen = false;
-                                if (time != null && time != '휴무') {
-                                  try {
-                                    final times = time.replaceAll(' ', '').split('~');
-                                    if (times.length == 2) {
-                                      final openTime = times[0].padLeft(5, '0').split(':');
-                                      final closeTime = times[1].padLeft(5, '0').split(':');
-                                      
-                                      final currentHour = now.hour;
-                                      final currentMinute = now.minute;
-                                      
-                                      final openHour = int.tryParse(openTime[0]) ?? 0;
-                                      final openMinute = int.tryParse(openTime[1]) ?? 0;
-                                      final closeHour = int.tryParse(closeTime[0]) ?? 0;
-                                      final closeMinute = int.tryParse(closeTime[1]) ?? 0;
-                                      
-                                      final currentTimeInMinutes = currentHour * 60 + currentMinute;
-                                      final openTimeInMinutes = openHour * 60 + openMinute;
-                                      var closeTimeInMinutes = closeHour * 60 + closeMinute;
-                                      
-                                      // 24시간제로 변환
-                                      if (closeTimeInMinutes < openTimeInMinutes) {
-                                        closeTimeInMinutes += 24 * 60;
-                                      }
-                                      
-                                      isOpen = currentTimeInMinutes >= openTimeInMinutes && 
-                                              currentTimeInMinutes <= closeTimeInMinutes;
-                                    }
-                                  } catch (e) {
-                                    print('Error parsing time: $e');
-                                  }
-                                }
+                            );
+                          }).toList(),
+                        ],
+                      ),
+                    ] else
+                      Text(
+                        '운영시간 정보 없음',
+                        style: TextStyle(color: Colors.grey[600]),
+                      ),
+                  ],
+                ),
+              ),
 
-                                return Padding(
-                                  padding: const EdgeInsets.only(left: 24, bottom: 8),
-                                  child: Row(
-                                    children: [
-                                      Text(
-                                        item['day']!,
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: isCurrentDay ? FontWeight.bold : FontWeight.normal,
-                                          color: isCurrentDay ? const Color(0xFF8726E3) : Colors.black,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        time ?? '휴무',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          color: isCurrentDay && isOpen ? const Color(0xFF8726E3) : 
-                                                 time == null ? Colors.red : Colors.black,
-                                          fontWeight: isCurrentDay && isOpen ? FontWeight.bold : FontWeight.normal,
-                                        ),
-                                      ),
-                                      if (isCurrentDay && isOpen) ...[
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          '(영업중)',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.grey[600],
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                );
-                              }).toList(),
-                            ],
-                          ),
-                        ] else
-                          Text(
-                            '운영시간 정보 없음',
-                            style: TextStyle(color: Colors.grey[600]),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // 주소 섹션
-                  _buildSection(
-                    title: '주소',
-                    content: Column(
+              // 주소 섹션
+              _buildSection(
+                title: '주소',
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        SvgPicture.asset(
+                          'assets/icons/locationIcon.svg',
+                          width: 16,
+                          height: 16,
+                          color: Colors.grey[600],
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(gym.address),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // 문의 섹션
+              _buildSection(
+                title: '문의',
+                content: Column(
+                  children: [
+                    _buildContactItem(
+                      icon: 'assets/icons/callIcon.svg',
+                      text: '010-4372-1116',
+                      onTap: () => _launchUrl('tel:010-4372-1116'),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildContactItem(
+                      icon: 'assets/icons/instagramIcon.svg',
+                      text: '인스타그램',
+                      showArrow: true,
+                      onTap: () {
+                        if (gym.instagramLink != null && gym.instagramLink!.isNotEmpty) {
+                          _launchUrl(gym.instagramLink!);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildContactItem(
+                      icon: 'assets/icons/webIcon.svg',
+                      text: '네이버',
+                      showArrow: true,
+                      onTap: () {
+                        if (gym.naverMap != null && gym.naverMap!.isNotEmpty) {
+                          _launchUrl(gym.naverMap!);
+                        } else {
+                          print('네이버 링크가 없습니다.');
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+
+              // 시설 섹션
+              _buildSection(
+                title: '시설',
+                content: Column(
+                  children: [
+                    _buildFacilityItem(
+                      icon: 'assets/icons/parkingIcon.svg',
+                      title: '주차장',
+                      description: gym.parking ?? '주차장 정보 없음',
+                    ),
+                    const SizedBox(height: 16),
+                    _buildFacilityItem(
+                      icon: 'assets/icons/showerIcon.svg',
+                      title: _getFacilityText(gym),
+                      description: '',
+                    ),
+                    if (gym.systemBoard != null) ...[
+                      const SizedBox(height: 16),
+                      _buildFacilityItem(
+                        icon: 'assets/icons/trainingIcon.svg',
+                        title: _getSystemBoardText(gym),
+                        description: '',
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              // 요금 섹션
+              _buildSection(
+                title: '요금',
+                content: Column(
+                  children: [
+                    if (gym.fees.isNotEmpty)
+                      ...gym.fees.map((fee) {
+                        return Column(
                           children: [
-                            SvgPicture.asset(
-                              'assets/icons/locationIcon.svg',
-                              width: 16,
-                              height: 16,
-                              color: Colors.grey[600],
+                            _buildPriceItem(
+                              title: fee['name'] ?? '',
+                              price: fee['price'] ?? '',
+                              detail: fee['detail'] ?? '',
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(gym.address),
-                                ],
-                              ),
-                            ),
+                            if (gym.fees.last != fee) const SizedBox(height: 16),
                           ],
+                        );
+                      }).toList()
+                    else
+                      Text(
+                        '요금 정보 없음',
+                        style: TextStyle(
+                          color: Colors.grey[600],
+                          fontSize: 14,
                         ),
-                      ],
-                    ),
-                  ),
-
-                  // 문의 섹션
-                  _buildSection(
-                    title: '문의',
-                    content: Column(
-                      children: [
-                        _buildContactItem(
-                          icon: 'assets/icons/callIcon.svg',
-                          text: '010-4372-1116',
-                          onTap: () => _launchUrl('tel:010-4372-1116'),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildContactItem(
-                          icon: 'assets/icons/instagramIcon.svg',
-                          text: '인스타그램',
-                          showArrow: true,
-                          onTap: () {
-                            if (gym.instagramLink != null && gym.instagramLink!.isNotEmpty) {
-                              _launchUrl(gym.instagramLink!);
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        _buildContactItem(
-                          icon: 'assets/icons/webIcon.svg',
-                          text: '네이버',
-                          showArrow: true,
-                          onTap: () {
-                            if (gym.naverMap != null && gym.naverMap!.isNotEmpty) {
-                              _launchUrl(gym.naverMap!);
-                            } else {
-                              print('네이버 링크가 없습니다.');
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // 시설 섹션
-                  _buildSection(
-                    title: '시설',
-                    content: Column(
-                      children: [
-                        _buildFacilityItem(
-                          icon: 'assets/icons/parkingIcon.svg',
-                          title: '주차장',
-                          description: gym.parking ?? '주차장 정보 없음',
-                        ),
-                        const SizedBox(height: 16),
-                        _buildFacilityItem(
-                          icon: 'assets/icons/showerIcon.svg',
-                          title: _getFacilityText(gym),
-                          description: '',
-                        ),
-                        if (gym.systemBoard != null) ...[
-                          const SizedBox(height: 16),
-                          _buildFacilityItem(
-                            icon: 'assets/icons/trainingIcon.svg',
-                            title: _getSystemBoardText(gym),
-                            description: '',
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-
-                  // 요금 섹션
-                  _buildSection(
-                    title: '요금',
-                    content: Column(
-                      children: [
-                        if (gym.fees.isNotEmpty)
-                          ...gym.fees.map((fee) {
-                            return Column(
-                              children: [
-                                _buildPriceItem(
-                                  title: fee['name'] ?? '',
-                                  price: fee['price'] ?? '',
-                                  detail: fee['detail'] ?? '',
-                                ),
-                                if (gym.fees.last != fee) const SizedBox(height: 16),
-                              ],
-                            );
-                          }).toList()
-                        else
-                          Text(
-                            '요금 정보 없음',
-                            style: TextStyle(
-                              color: Colors.grey[600],
-                              fontSize: 14,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 100), // 하단 버튼을 위한 여백
-                ]),
-              ),
-            ],
-          ),
-          // 하단 고정 버튼
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: Platform.isIOS ? 24 : 10,
-            child: Container(
-              padding: EdgeInsets.only(bottom: Platform.isIOS ? 0 : 5),
-              child: ElevatedButton(
-                onPressed: showRecordBottomSheet,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF8726E3),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                child: const Text(
-                  '해당 암장에서 기록하기',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                      ),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(height: 100), // 하단 버튼을 위한 여백
+            ]),
           ),
         ],
       ),
+      floatingActionButton: SizedBox(
+        width: MediaQuery.of(context).size.width - 40, // 양쪽 20px 마진
+        child: FloatingActionButton.extended(
+          onPressed: showRecordBottomSheet,
+          backgroundColor: const Color(0xFF8726E3),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          label: const Text(
+            '해당 암장에서 기록하기',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 

@@ -1,36 +1,36 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem.dart';
-import 'package:weclimb_revive/presentation/providers/user_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/grade_item.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
 class UserState {
+  final User? user;
   final List<RecordProblem> sumProblems;
   final List<RecordProblem> recordProblems;
   final List<RecordProblem> passProblems;
-  final User? user;
 
   UserState({
+    required this.user,
     required this.sumProblems,
     required this.recordProblems,
     required this.passProblems,
-    required this.user,
   });
 
   UserState copyWith({
+    User? user,
     List<RecordProblem>? sumProblems,
     List<RecordProblem>? recordProblems,
     List<RecordProblem>? passProblems,
-    User? user,
   }) {
     return UserState(
+      user: user ?? this.user,
       sumProblems: sumProblems ?? this.sumProblems,
       recordProblems: recordProblems ?? this.recordProblems,
       passProblems: passProblems ?? this.passProblems,
-      user: user ?? this.user,
     );
   }
 }
@@ -41,6 +41,7 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
   @override
   Future<UserState> build() async {
     final userData = await ref.read(userProvider.future);
+    
     final initialState = UserState(
       sumProblems: [],
       recordProblems: [],

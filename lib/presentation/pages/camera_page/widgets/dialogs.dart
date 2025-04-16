@@ -315,7 +315,7 @@ Widget _buildGradeOption(
         height: size,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: color.opacity < 0.5  // 밝은 색상일 때만 테두리 추가
+          border: color.opacity < 0.5 && !gradeName.startsWith('B')  // 'B' 시리즈는 테두리 제외
               ? Border.all(color: Colors.black, width: 1)
               : null,
         ),

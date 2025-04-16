@@ -436,37 +436,51 @@ class ProblemListScreen extends ConsumerWidget {
                                       print('- ${attempt.videoPath}');
                                     }
 
+                                    // 1. 먼저 필요한 데이터 저장
+                                    final int deletedCount = attemptsToDelete.length;
+                                    final bool shouldNavigateToHome = navigateToHomeAfterComplete;
+                                    
+                                    // 2. 체크박스 값 초기화
+                                    ref.read(saveOnlyCompletedVideosProvider.notifier).state = false;
+                                    
                                     if (attemptsToDelete.isNotEmpty) {
-                                      // 갤러리에서 영상 삭제
+                                      // 3. 비동기 작업 수행 (화면 전환 전에 완료)
                                       final galleryUsecase = ref.read(galleryUsecaseProvider);
                                       final success = await galleryUsecase.deleteVideosFromGallery(attemptsToDelete);
                                       
-                                      if (success) {
-                                        final snackBar = SnackBar(
-                                          content: Text('${attemptsToDelete.length}개의 미완등 영상이 삭제되었습니다.'),
-                                          duration: const Duration(seconds: 2),
-                                        );
-
-                                        // 스낵바 먼저 보여주고 약간의 지연 후 화면 전환
-                                        ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                                        await Future.delayed(const Duration(milliseconds: 300));
-
-                                        // 체크박스 값 초기화
-                                        ref.read(saveOnlyCompletedVideosProvider.notifier).state = false;
-
-                                        // 그 후 네비게이션
-                                        if (navigateToHomeAfterComplete) {
-                                          Navigator.of(context).popUntil((route) => route.isFirst);
-                                        } else {
-                                          Navigator.of(context).pop();
-                                        }
+                                      // 4. 화면 전환
+                                      if (shouldNavigateToHome) {
+                                        // 홈 화면으로 이동하면서 결과 정보 전달
+                                        Navigator.of(context).popUntil((route) => route.isFirst);
+                                        
+                                        // 5. 약간의 지연 후 스낵바 표시 (메인 화면에서)
+                                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                                          if (success) {
+                                            ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+                                              SnackBar(
+                                                content: Text('$deletedCount개의 미완등 영상이 삭제되었습니다.'),
+                                                duration: const Duration(seconds: 2),
+                                              ),
+                                            );
+                                          } else {
+                                            ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+                                              const SnackBar(
+                                                content: Text('영상 삭제에 실패했습니다.'),
+                                                duration: Duration(seconds: 2),
+                                              ),
+                                            );
+                                          }
+                                        });
                                       } else {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('영상 삭제에 실패했습니다.'),
-                                            duration: Duration(seconds: 2),
-                                          ),
-                                        );
+                                        // 이전 화면으로 결과 전달
+                                        Navigator.of(context).pop({'deletedCount': deletedCount, 'success': success});
+                                      }
+                                    } else {
+                                      // 삭제할 영상이 없는 경우 그냥 화면 전환
+                                      if (shouldNavigateToHome) {
+                                        Navigator.of(context).popUntil((route) => route.isFirst);
+                                      } else {
+                                        Navigator.of(context).pop();
                                       }
                                     }
                                   } else {

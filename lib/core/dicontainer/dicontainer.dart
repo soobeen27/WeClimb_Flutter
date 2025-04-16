@@ -26,6 +26,7 @@ import 'package:weclimb_revive/data/repository_impl/gallery/gallery_repository_i
 import 'package:weclimb_revive/data/repository_impl/user/user_info_remote_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/banner/banner_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/video/video_processor_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/boulder_problem_repository_impl.dart';
 
 // Domain - Repositories
 import 'package:weclimb_revive/domain/repository/gym/gym_repository.dart';
@@ -36,6 +37,7 @@ import 'package:weclimb_revive/domain/repository/gallery/gallery_repository.dart
 import 'package:weclimb_revive/domain/repository/user/user_info_remote_repository.dart';
 import 'package:weclimb_revive/domain/repository/banner/banner_repository.dart';
 import 'package:weclimb_revive/domain/repository/video/video_processor_repository.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem_repository.dart';
 
 // Domain - Usecases
 import 'package:weclimb_revive/domain/usecase/gym/gym_usecase.dart';
@@ -111,6 +113,9 @@ final _bannerRepositoryProvider = Provider<BannerRepository>((ref) {
 });
 final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((ref) {
   return VideoProcessorRepositoryImpl(ref.read(videoProcessorProvider));
+});
+final boulderProblemRepositoryProvider = Provider<BoulderProblemRepository>((ref) {
+  return BoulderProblemRepositoryImpl(firestore: FirebaseFirestore.instance);
 });
 
 // Usecase Providers

@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "740473352055-koajodmsqae29j5vdhrgos2qjhqk0idq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.weclimbrevive",
+            "certificate_hash": "d35b80394232bae414c5a2b1ece67fedd919950e"
+          }
+        },
+        {
           "client_id": "740473352055-c8fehre9pb0vvkfq1lv4cbjohoe8peh9.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -34,7 +42,7 @@
               "client_id": "740473352055-2qrd48ok62io1r3ud2verj8j6ep3a46o.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.weclimb.revive"
+                "bundle_id": "com.iosclimber.WeClimbRevive"
               }
             }
           ]
