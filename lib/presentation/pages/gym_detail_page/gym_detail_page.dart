@@ -546,6 +546,48 @@ class GymDetailPage extends ConsumerWidget {
             child: Row(
               children: gym.grades.map((grade) {
                 final gradeName = grade['name'].toString();
+                
+                // '검' 난이도는 그냥 검은색으로 채우기
+                if (gradeName == '검') {
+                  return Expanded(
+                    flex: 100,
+                    child: Container(color: Colors.black),
+                  );
+                }
+                
+                // 에픽클라임 특수 난이도 처리 (노검, 초검, 파검, 빨검)
+                if (gradeName.contains('검') && gradeName != '검') {
+                  Color backgroundColor = switch (gradeName) {
+                    '노검' => Colors.yellow,
+                    '초검' => Color(0xFF008000), // 진한 초록색
+                    '파검' => Color(0xFF4FB3E8), // 하늘색/파랑색
+                    '빨검' => Colors.red,
+                    _ => Colors.grey,
+                  };
+                  
+                  // 색상 배경에 중앙 검은 점 표시
+                  return Expanded(
+                    flex: 100,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 배경 색상
+                        Container(color: backgroundColor),
+                        // 중앙 검은 점
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: Colors.black,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                
+                // 일반 난이도 처리
                 return _buildColorBar(ColorConstants.getDifficultyColor(gradeName), 1);
               }).toList(),
             ),
@@ -807,4 +849,40 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
         minHeight != oldDelegate.minHeight ||
         child != oldDelegate.child;
   }
+}
+
+// 대각선으로 색상을 구분하는 CustomPainter
+class DiagonalColorPainter extends CustomPainter {
+  final Color colorBottomLeft;
+  final Color colorTopRight;
+  
+  DiagonalColorPainter({
+    required this.colorBottomLeft,
+    required this.colorTopRight,
+  });
+  
+  @override
+  void paint(Canvas canvas, Size size) {
+    // 좌측 하단 삼각형 (메인 색상)
+    final paint1 = Paint()..color = colorBottomLeft;
+    final path1 = Path()
+      ..moveTo(0, 0)
+      ..lineTo(0, size.height)
+      ..lineTo(size.width, size.height)
+      ..close();
+    
+    // 우측 상단 삼각형 (검은색)
+    final paint2 = Paint()..color = colorTopRight;
+    final path2 = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..close();
+    
+    canvas.drawPath(path1, paint1);
+    canvas.drawPath(path2, paint2);
+  }
+  
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 } 
