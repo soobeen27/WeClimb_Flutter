@@ -36,7 +36,7 @@ class FavouriteGymsGrid extends ConsumerWidget {
                   },
                   child: Text(
                     '삭제',
-                    style: TextStyle(color: Colors.deepPurpleAccent),
+                    style: TextStyle(color: const Color(0xFF8726E3)),
                   ),
                 ),
                 TextButton(

@@ -30,34 +30,6 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    // 더미 데이터 생성
-    final List<banner.Banner> dummyBanners = [
-      banner.Banner(
-        id: '1',
-        imageUrl:
-            'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2F9climbing_gym.jpg?alt=media&token=7584dc5d-8a27-40c9-9c15-6291f6627543',
-        linkUrl: 'https://example.com/1',
-        isHidden: false,
-        startDate: Timestamp.now(),
-        endDate: Timestamp.now(),
-        company: 'company1',
-        description: 'description1',
-        order: 1,
-      ),
-      banner.Banner(
-        id: '2',
-        imageUrl:
-            'https://firebasestorage.googleapis.com/v0/b/weclimbrevive.firebasestorage.app/o/climbingGymProfileImage%2F9climbing_gym.jpg?alt=media&token=7584dc5d-8a27-40c9-9c15-6291f6627543',
-        linkUrl: 'https://example.com/1',
-        isHidden: false,
-        startDate: Timestamp.now(),
-        endDate: Timestamp.now(),
-        company: 'company1',
-        description: 'description1',
-        order: 1,
-      ),
-    ];
-
     List<GymItem> getFavouriteGyms() {
       final user = ref.watch(userProvider);
       final gyms = ref.watch(gymsProvider);

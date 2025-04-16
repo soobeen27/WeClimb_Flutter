@@ -33,7 +33,7 @@ class _GymFavouriteButtonState extends ConsumerState<GymFavouriteButton> {
                     : 'assets/icons/bookmarkIcon.svg',
                 width: 20,
                 height: 20,
-                color: isFavourite ? Colors.deepPurpleAccent : Colors.grey,
+                color: isFavourite ? const Color(0xFF8726E3) : Colors.grey,
               ),
               onPressed: () {
                 if (user == null) return;

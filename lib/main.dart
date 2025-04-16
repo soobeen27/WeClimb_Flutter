@@ -45,10 +45,11 @@ void main() async {
           .read(cameraInitializerUsecaseProvider)
           .initializeCameras();
 
-  final initialRoute =
-      FirebaseAuth.instance.currentUser == null ? '/' : '/';
+  final initialRoute = FirebaseAuth.instance.currentUser == null ? '/' : '/';
 
-  runApp(ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)));
+  runApp(
+    ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -76,16 +77,22 @@ class MyApp extends StatelessWidget {
       routes: {
         '/': (context) => const LoginPage(),
         '/homepage': (context) => const HomePage(),
-        '/search': (context) => const GymSearchPage(searchType: GymSearchType.search),
+        '/search':
+            (context) => const GymSearchPage(searchType: GymSearchType.search),
         '/user': (context) => const UserPage(),
         '/camera': (context) => const CameraPage(),
+        '/gym_record':
+            (context) => const GymSearchPage(searchType: GymSearchType.record),
         '/userinfoinput': (context) => const UserInfoInputPage(),
         '/privacypolicy': (context) => PrivacyPolicyPage(),
-        '/gym_favourite': (context) => const GymSearchPage(searchType: GymSearchType.favourite),
-        '/gym_home': (context) => const GymSearchPage(searchType: GymSearchType.homeGym),
+        '/gym_favourite':
+            (context) =>
+                const GymSearchPage(searchType: GymSearchType.favourite),
+        '/gym_home':
+            (context) => const GymSearchPage(searchType: GymSearchType.homeGym),
         '/gym_detail': (context) => const GymDetailPage(),
         '/signupcompletepage': (context) => SignupCompletePage(),
-        '/profilesettingpage': (context) => ProfileSettingPage()
+        '/profilesettingpage': (context) => ProfileSettingPage(),
       },
     );
   }
