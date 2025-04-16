@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 
+import 'package:weclimb_revive/presentation/pages/daily_record_page/widgets/daily_record_gym_profile.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/record_detail.dart';
+import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
+
 class SimpleRecordPage extends ConsumerStatefulWidget {
   const SimpleRecordPage({super.key, required this.gymName});
 
@@ -13,13 +17,40 @@ class SimpleRecordPage extends ConsumerStatefulWidget {
 
 class _SimpleRecordPageState extends ConsumerState<SimpleRecordPage> {
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(currentRecordingProvider.notifier).newRecord();
+      ref.read(currentRecordingProvider.notifier).setGym(widget.gymName);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final gymsAsync = ref.watch(gymsProvider);
+
     return gymsAsync.when(
       data: (gyms) {
         try {
           final gym = gyms.firstWhere((g) => g.name == widget.gymName);
-          return Scaffold(body: Column(children: [Text(gym.name)]));
+          return Scaffold(
+            appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0),
+            body: Column(
+              children: [
+                Divider(color: Colors.grey[200], height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: DailyRecordGymProfile(
+                    gymName: gym.name,
+                    gymAddress: gym.formattedLocation,
+                    gymProfileUrl: gym.profileImageUrl ?? "",
+                  ),
+                ),
+                Divider(color: Colors.grey[200], height: 1),
+                Expanded(child: RecordDetail(gym: gym)),
+              ],
+            ),
+          );
         } catch (e) {
           return const Scaffold(body: Center(child: Text('암장을 찾을 수 없습니다.')));
         }

@@ -8,6 +8,7 @@ import 'package:weclimb_revive/presentation/providers/providers.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/widgets/gym_favourite_button.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_view_model.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/simple_record_page.dart';
 
 enum GymSearchType { search, camera, favourite, homeGym, record }
 
@@ -43,6 +44,15 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
     //암장 상세 페이지 이동 로직
   }
 
+  void _navigateToSimpleRecordPage(ClimbingGym gym) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SimpleRecordPage(gymName: gym.name),
+      ),
+    );
+  }
+
   void _cellTap(ClimbingGym gym) {
     switch (widget.searchType) {
       case GymSearchType.camera:
@@ -54,6 +64,9 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
       case GymSearchType.search:
         break;
       case GymSearchType.homeGym:
+        break;
+      case GymSearchType.record:
+        _navigateToSimpleRecordPage(gym);
         break;
       default:
         break;
@@ -84,7 +97,7 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
                 },
                 child: Text(
                   '확인',
-                  style: TextStyle(color: Colors.deepPurpleAccent),
+                  style: TextStyle(color: const Color(0xFF8726E3)),
                 ),
               ),
               TextButton(

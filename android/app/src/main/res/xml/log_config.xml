@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<log-config>
+    <!-- ViewRootImpl 로그 비활성화 -->
+    <log-tag name="ViewRootImpl" level="silent" />
+    <!-- InsetsController 로그 비활성화 -->
+    <log-tag name="InsetsController" level="silent" />
+    <!-- BufferPoolAccessor 로그 비활성화 -->
+    <log-tag name="BufferPoolAccessor" level="silent" />
+    <!-- SyncRtSurfaceTransactionApplier 로그 비활성화 -->
+    <log-tag name="SyncRtSurfaceTransactionApplier" level="silent" />
+</log-config> 

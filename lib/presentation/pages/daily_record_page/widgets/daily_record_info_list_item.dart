@@ -4,10 +4,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:weclimb_revive/core/constants/color_constants.dart';
 
 class DailyRecordInfoListItem extends StatelessWidget {
+  final bool isSelected;
+
   const DailyRecordInfoListItem({
     super.key,
     required this.boulderProblem,
     required this.pass,
+    this.isSelected = false,
   });
 
   final BoulderProblem boulderProblem;
@@ -34,7 +37,9 @@ class DailyRecordInfoListItem extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey[300]!),
+              border: Border.all(
+                color: isSelected ? const Color(0xFF8726E3) : Colors.grey[300]!,
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,7 +74,7 @@ class DailyRecordInfoListItem extends StatelessWidget {
                             boulderProblem.tryTimes.toString(),
                             style: TextStyle(
                               fontSize: 14,
-                              color: Colors.deepPurpleAccent,
+                              color: const Color(0xFF8726E3),
                             ),
                           ),
                         ],
@@ -104,7 +109,8 @@ class DailyRecordInfoListItem extends StatelessWidget {
                         children: [
                           Text("만족도", style: TextStyle(fontSize: 14)),
                           Spacer(),
-                          if (boulderProblem.satisfaction != null)
+                          if (boulderProblem.satisfaction != null &&
+                              boulderProblem.satisfaction != 0)
                             Row(
                               children: List.generate(
                                 5,
@@ -112,15 +118,15 @@ class DailyRecordInfoListItem extends StatelessWidget {
                                   padding: const EdgeInsets.only(left: 2),
                                   child: Icon(
                                     index < (boulderProblem.satisfaction ?? 0)
-                                        ? Icons.star_border_rounded
-                                        : Icons.star_rounded,
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
                                     size: 20,
                                     color:
                                         index <
                                                 (boulderProblem.satisfaction ??
                                                     0)
-                                            ? Colors.grey[300]
-                                            : const Color(0xFF8726E3),
+                                            ? const Color(0xFF8726E3)
+                                            : Colors.grey[300],
                                   ),
                                 ),
                               ),

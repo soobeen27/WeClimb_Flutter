@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
 
 class RecordTypeBottomSheet extends StatelessWidget {
-  const RecordTypeBottomSheet({Key? key}) : super(key: key);
+  const RecordTypeBottomSheet({Key? key, this.gymName}) : super(key: key);
+
+  final String? gymName;
 
   @override
   Widget build(BuildContext context) {
