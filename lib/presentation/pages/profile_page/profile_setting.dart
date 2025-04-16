@@ -8,6 +8,7 @@ import 'package:weclimb_revive/domain/usecase/user/user_profile_image_update_use
 import 'package:weclimb_revive/domain/usecase/user/user_info_update_usecase.dart';
 import 'package:weclimb_revive/presentation/pages/profile_page/profile_setting_view_model.dart';
 import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
+import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
 
 class ProfileSettingPage extends ConsumerWidget {
   const ProfileSettingPage({super.key});
@@ -52,7 +53,7 @@ class ProfileSettingPage extends ConsumerWidget {
                     final file = File(pickedFile.path);
                     final url = await ref.read(userProfileImageUpdateUsecaseProvider).execute(file);
                     await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
-                    ref.read(profileSettingViewModelProvider.notifier).updateProfileImageUrl(url);
+                    ref.read(profileSettingViewModelProvider.notifier).setProfileImageUrl(url);
                   }
                 },
                 child: CircleAvatar(
@@ -115,15 +116,24 @@ class ProfileSettingPage extends ConsumerWidget {
               ),
               ListTile(
                 title: const Text('홈짐', style: TextStyle(fontWeight: FontWeight.w500)),
-                trailing: const Row(
+                trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('서울숲클라이밍 종로점', style: TextStyle(color: Colors.black54)),
+                    Text(state.homeGymName ?? '선택되지 않음', style: TextStyle(color: Colors.black54, fontSize: 14)),
                     Icon(Icons.chevron_right, color: Colors.grey),
                   ],
                 ),
-                onTap: () {
-                  // TODO: 홈짐 선택 페이지로 이동
+                onTap: () async {
+                  final selectedGymName = await Navigator.push<String>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const GymSearchPage(searchType: GymSearchType.homeGym),
+                    ),
+                  );
+
+                  if (selectedGymName != null) {
+                    ref.read(profileSettingViewModelProvider.notifier).updateHomeGym(selectedGymName);
+                  }
                 },
               ),
             ],

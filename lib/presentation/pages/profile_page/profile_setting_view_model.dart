@@ -11,6 +11,7 @@ class ProfileSettingState {
   final TextEditingController reachController;
   final bool isValidNickname;
   final String? profileImageUrl;
+  final String? homeGymName;
 
   ProfileSettingState({
     required this.nicknameController,
@@ -18,6 +19,7 @@ class ProfileSettingState {
     required this.reachController,
     required this.isValidNickname,
     this.profileImageUrl,
+    this.homeGymName,
   });
 
   ProfileSettingState copyWith({
@@ -26,6 +28,7 @@ class ProfileSettingState {
     TextEditingController? reachController,
     bool? isValidNickname,
     String? profileImageUrl,
+    String? homeGymName,
   }) {
     return ProfileSettingState(
       nicknameController: nicknameController ?? this.nicknameController,
@@ -33,6 +36,7 @@ class ProfileSettingState {
       reachController: reachController ?? this.reachController,
       isValidNickname: isValidNickname ?? this.isValidNickname,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+      homeGymName: homeGymName ?? this.homeGymName,
     );
   }
 }
@@ -55,6 +59,8 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
         if (user.armReach != null) {
           reachController.text = user.armReach.toString();
         }
+        // Set homeGymName from user data
+        state = state.copyWith(homeGymName: user.homeGym);
       }
     });
 
@@ -70,6 +76,7 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
       reachController: reachController,
       isValidNickname: false,
       profileImageUrl: null,
+      homeGymName: null,
     );
   }
 
@@ -95,7 +102,11 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     state.reachController.dispose();
   }
 
-  void updateProfileImageUrl(String url) {
+  void updateHomeGym(String name) {
+    state = state.copyWith(homeGymName: name);
+  }
+
+  void setProfileImageUrl(String url) {
     state = state.copyWith(profileImageUrl: url);
   }
 
@@ -118,6 +129,10 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     final armReach = int.tryParse(reachText);
     if (armReach != null) {
       await userInfoUpdateUsecase.execute<int>(armReach, 'armReach');
+    }
+
+    if (state.homeGymName != null) {
+      await userInfoUpdateUsecase.execute<String>(state.homeGymName!, 'homeGym');
     }
   }
 }
