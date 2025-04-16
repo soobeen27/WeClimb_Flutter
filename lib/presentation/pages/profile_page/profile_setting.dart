@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:io';
+import 'package:weclimb_revive/domain/usecase/user/user_profile_image_update_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/user/user_info_update_usecase.dart';
 import 'package:weclimb_revive/presentation/pages/profile_page/profile_setting_view_model.dart';
+import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 
 class ProfileSettingPage extends ConsumerWidget {
   const ProfileSettingPage({super.key});
@@ -39,15 +44,26 @@ class ProfileSettingPage extends ConsumerWidget {
           child: Column(
             children: [
               const SizedBox(height: 24),
-              Center(
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Color(0xFFE0E0E0),
-                  ),
-                  child: const Icon(Icons.photo, size: 40, color: Colors.white),
+              GestureDetector(
+                onTap: () async {
+                  final picker = ImagePicker();
+                  final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+                  if (pickedFile != null) {
+                    final file = File(pickedFile.path);
+                    final url = await ref.read(userProfileImageUpdateUsecaseProvider).execute(file);
+                    await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
+                    ref.read(profileSettingViewModelProvider.notifier).updateProfileImageUrl(url);
+                  }
+                },
+                child: CircleAvatar(
+                  radius: 48,
+                  backgroundColor: const Color(0xFFE0E0E0),
+                  backgroundImage: state.profileImageUrl != null
+                      ? NetworkImage(state.profileImageUrl!)
+                      : null,
+                  child: state.profileImageUrl == null
+                      ? const Icon(Icons.photo, size: 40, color: Colors.white)
+                      : null,
                 ),
               ),
               const SizedBox(height: 24),
@@ -120,12 +136,14 @@ class ProfileSettingPage extends ConsumerWidget {
           width: double.infinity,
           height: 48,
           child: ElevatedButton(
-            onPressed: () async {
-              await ref.read(profileSettingViewModelProvider.notifier).saveProfileInfo();
-              Navigator.pop(context);
-            },
+            onPressed: state.isValidNickname
+                ? () async {
+                    await ref.read(profileSettingViewModelProvider.notifier).saveProfileInfo();
+                    Navigator.pop(context);
+                  }
+                : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
+              backgroundColor: state.isValidNickname ? Colors.black : Colors.grey[300],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
               ),

@@ -15,6 +15,6 @@ class UserUpdateRepositoryImpl implements UserUpdateRepository {
 
   @override
   Future<String> uploadProfileImageToStorage(File imageFile) {
-    return uploadProfileImageToStorage(imageFile);
+    return _userupdatedatasource.uploadProfileImageToStorage(imageFile);
   }
 }

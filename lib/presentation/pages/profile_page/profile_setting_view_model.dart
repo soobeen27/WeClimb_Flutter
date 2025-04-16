@@ -10,12 +10,14 @@ class ProfileSettingState {
   final TextEditingController heightController;
   final TextEditingController reachController;
   final bool isValidNickname;
+  final String? profileImageUrl;
 
   ProfileSettingState({
     required this.nicknameController,
     required this.heightController,
     required this.reachController,
     required this.isValidNickname,
+    this.profileImageUrl,
   });
 
   ProfileSettingState copyWith({
@@ -23,12 +25,14 @@ class ProfileSettingState {
     TextEditingController? heightController,
     TextEditingController? reachController,
     bool? isValidNickname,
+    String? profileImageUrl,
   }) {
     return ProfileSettingState(
       nicknameController: nicknameController ?? this.nicknameController,
       heightController: heightController ?? this.heightController,
       reachController: reachController ?? this.reachController,
       isValidNickname: isValidNickname ?? this.isValidNickname,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
     );
   }
 }
@@ -65,6 +69,7 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
       heightController: heightController,
       reachController: reachController,
       isValidNickname: false,
+      profileImageUrl: null,
     );
   }
 
@@ -88,6 +93,10 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     state.nicknameController.dispose();
     state.heightController.dispose();
     state.reachController.dispose();
+  }
+
+  void updateProfileImageUrl(String url) {
+    state = state.copyWith(profileImageUrl: url);
   }
 
   Future<void> saveProfileInfo() async {
