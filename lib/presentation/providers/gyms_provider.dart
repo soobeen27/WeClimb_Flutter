@@ -9,6 +9,12 @@ class _GymsNotifier extends AsyncNotifier<List<ClimbingGym>> {
     final gyms = await ref.read(gymUsecaseProvider).excute();
     return gyms;
   }
+
+  ClimbingGym? getGymByName(String gymName) {
+    final gyms = state.value;
+    if (gyms == null) return null;
+    return gyms.firstWhere((gym) => gym.name == gymName);
+  }
 }
 
 final gymsProvider = AsyncNotifierProvider<_GymsNotifier, List<ClimbingGym>>(

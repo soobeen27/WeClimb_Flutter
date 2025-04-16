@@ -124,6 +124,52 @@ class ColorConstants {
     '기타': 'assets/chips/ColorsImage/colorBlack.svg', // 기타는 검정색 칩 사용
   };
 
+  static const Map<String, String> chipAssets = {
+    '흰': 'assets/chips/ColorsImage/colorWhite.svg',
+    '빨': 'assets/chips/ColorsImage/colorRed.svg',
+    '주': 'assets/chips/ColorsImage/colorOrange.svg',
+    '노': 'assets/chips/ColorsImage/colorYellow.svg',
+    '연': 'assets/chips/ColorsImage/colorLightGreen.svg',
+    '초': 'assets/chips/ColorsImage/colorGreen.svg',
+    '하': 'assets/chips/ColorsImage/colorBlue.svg',
+    '파': 'assets/chips/ColorsImage/colorBlue.svg',
+    '보': 'assets/chips/ColorsImage/colorPurple.svg',
+    '핑': 'assets/chips/ColorsImage/colorPink.svg',
+    '회': 'assets/chips/ColorsImage/colorGray.svg',
+    '검': 'assets/chips/ColorsImage/colorBlack.svg',
+    '남': 'assets/chips/ColorsImage/colorNavy.svg',
+    '갈': 'assets/chips/ColorsImage/colorBrown.svg',
+
+    // 에픽클라임 특수 난이도
+    '노검': 'assets/chips/ColorsImage/DarkYellow.svg',
+    '초검': 'assets/chips/ColorsImage/DarkGreen.svg',
+    '파검': 'assets/chips/ColorsImage/DarkBlue.svg',
+    '빨검': 'assets/chips/ColorsImage/DarkRed.svg',
+
+    // 더클라임 B 홍대점 난이도
+    'B1': 'assets/chips/GradesImage/gradeB1.svg',
+    'B2': 'assets/chips/GradesImage/gradeB2.svg',
+    'B3': 'assets/chips/GradesImage/gradeB3.svg',
+    'B4': 'assets/chips/GradesImage/gradeB4.svg',
+    'B5': 'assets/chips/GradesImage/gradeB5.svg',
+    'B6': 'assets/chips/GradesImage/gradeB6.svg',
+    'B7': 'assets/chips/GradesImage/gradeB7.svg',
+    'B8': 'assets/chips/GradesImage/gradeB8.svg',
+    'B9': 'assets/chips/GradesImage/gradeB9.svg',
+    '하양': 'assets/chips/ColorsImage/colorWhite.svg',
+    '빨강': 'assets/chips/ColorsImage/colorRed.svg',
+    '주황': 'assets/chips/ColorsImage/colorOrange.svg',
+    '노랑': 'assets/chips/ColorsImage/colorYellow.svg',
+    '초록': 'assets/chips/ColorsImage/colorGreen.svg',
+    '민트': 'assets/chips/ColorsImage/colorMint.svg',
+    '파랑': 'assets/chips/ColorsImage/colorBlue.svg',
+    '보라': 'assets/chips/ColorsImage/colorPurple.svg',
+    '핑크': 'assets/chips/ColorsImage/colorPink.svg',
+    '회색': 'assets/chips/ColorsImage/colorGray.svg',
+    '검정': 'assets/chips/ColorsImage/colorBlack.svg',
+    '기타': 'assets/chips/ColorsImage/colorBlack.svg',
+  };
+
   /// 텍스트 가독성을 위한 대비색 반환
   static Color getContrastColor(Color color) {
     if (color == Colors.transparent) return Colors.white;

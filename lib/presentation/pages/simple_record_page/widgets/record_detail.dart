@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/finish_pass_button.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/grade_hold_button.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/record_satisfaction.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/tried_times_counter.dart';
+import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
+import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/record_retry_modal.dart';
+
+class RecordDetail extends ConsumerStatefulWidget {
+  const RecordDetail({super.key, required this.gym});
+
+  final ClimbingGym gym;
+
+  @override
+  ConsumerState<RecordDetail> createState() => _RecordDetailState();
+}
+
+class _RecordDetailState extends ConsumerState<RecordDetail> {
+  @override
+  Widget build(BuildContext context) {
+    DateTime date = ref.watch(currentRecordingProvider).date ?? DateTime.now();
+
+    return SizedBox(
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Text(
+                  '기록 횟수: ${ref.watch(currentRecordingProvider).recordCount ?? 0}',
+                  style: TextStyle(fontSize: 14),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      backgroundColor: Colors.transparent,
+                      builder:
+                          (context) => Container(
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(20),
+                              ),
+                            ),
+                            child: const RecordRetryModal(),
+                          ),
+                    );
+                  },
+                  child: Text(
+                    '자세히',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 8,
+                bottom: 8,
+              ),
+              decoration: BoxDecoration(
+                // color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey[300]!),
+              ),
+              child: GestureDetector(
+                onTap: () async {
+                  final selectedDate = await showDatePicker(
+                    context: context,
+                    initialDate: date,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2030),
+                    helpText: '등반 날짜를 선택해주세요',
+                  );
+                  if (selectedDate != null) {
+                    ref
+                        .read(currentRecordingProvider.notifier)
+                        .setDate(selectedDate);
+                  }
+                },
+                child: Row(
+                  children: [
+                    Text(
+                      '등반 날짜',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(date.koString(), style: TextStyle(fontSize: 14)),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                GradeHoldButton(gym: widget.gym, type: GradeHold.grade),
+                Spacer(),
+                GradeHoldButton(gym: widget.gym, type: GradeHold.hold),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TriedTimesCounter(),
+            const SizedBox(height: 16),
+            FinishPassButton(),
+            const SizedBox(height: 16),
+            RecordSatisfaction(),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    ref.read(currentRecordingProvider.notifier).newRecord();
+                  },
+                  child: Container(
+                    width: 155,
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.grey[300]!),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '다음 기록 추가',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Spacer(),
+                GestureDetector(
+                  onTap: () {
+                    ref
+                        .read(currentRecordingProvider.notifier)
+                        .finishAllRecords();
+                  },
+                  child: Container(
+                    width: 155,
+                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF8726E3),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: Text(
+                        '오늘 기록 완료',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+extension KoString on DateTime {
+  String koString() {
+    if (year == DateTime.now().year &&
+        month == DateTime.now().month &&
+        day == DateTime.now().day) {
+      return '오늘';
+    }
+    return '$year년 $month월 $day일';
+  }
+}

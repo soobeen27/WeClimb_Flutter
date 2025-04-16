@@ -6,6 +6,7 @@ import 'package:weclimb_revive/presentation/pages/user_page/model/record_problem
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/grade_item.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/providers/boulder_problem_provider.dart';
 
 class UserState {
   final User? user;
@@ -51,7 +52,7 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
 
     state = AsyncData(initialState);
 
-    final problems = userData.recordedProblems ?? [];
+    final problems = await ref.read(boulderProblemProvider.future);
     final now = DateTime.now();
     final dateProblems =
         problems
@@ -83,7 +84,7 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
   void updateSumProblems(DateTime selectedDate) async {
     if (state.value == null || state.value?.user == null) return;
 
-    final problems = state.value!.user!.recordedProblems ?? [];
+    final problems = await ref.read(boulderProblemProvider.future);
     final dateProblems =
         problems
             .where(

@@ -1,0 +1,181 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:uuid/uuid.dart';
+
+class _CurrentRecordingState {
+  final int recordCount;
+  final String? gymName;
+  final String grade;
+  final String hold;
+  final DateTime? date;
+  final int? tryTimes;
+  final bool? finish;
+  final int? satisfaction;
+  final List<BoulderProblem> boulderProblem;
+
+  _CurrentRecordingState({
+    required this.recordCount,
+    this.gymName,
+    this.grade = 'init',
+    this.hold = 'init',
+    this.date,
+    this.tryTimes,
+    this.finish,
+    this.satisfaction,
+    required this.boulderProblem,
+  });
+
+  _CurrentRecordingState copyWith({
+    int? recordCount,
+    String? gymName,
+    String? grade,
+    String? hold,
+    DateTime? date,
+    int? tryTimes,
+    bool? finish,
+    int? satisfaction,
+    List<BoulderProblem>? boulderProblem,
+  }) {
+    return _CurrentRecordingState(
+      recordCount: recordCount ?? this.recordCount,
+      gymName: gymName ?? this.gymName,
+      grade: grade ?? this.grade,
+      hold: hold ?? this.hold,
+      date: date ?? this.date,
+      tryTimes: tryTimes ?? this.tryTimes,
+      finish: finish ?? this.finish,
+      satisfaction: satisfaction ?? this.satisfaction,
+      boulderProblem: boulderProblem ?? this.boulderProblem,
+    );
+  }
+}
+
+class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
+  @override
+  _CurrentRecordingState build() {
+    return _CurrentRecordingState(
+      recordCount: 0,
+      boulderProblem: [],
+      tryTimes: 1,
+      finish: true,
+      satisfaction: 5,
+      date: DateTime.now(),
+      grade: 'init',
+      hold: 'init',
+    );
+  }
+
+  void init() {
+    state = _CurrentRecordingState(
+      recordCount: 0,
+      boulderProblem: [],
+      tryTimes: 1,
+      finish: true,
+      satisfaction: 5,
+      date: DateTime.now(),
+      grade: 'init',
+      hold: 'init',
+    );
+  }
+
+  void newRecord() {
+    final currentState = state;
+    if (currentState == null) {
+      state = _CurrentRecordingState(
+        recordCount: 1,
+        boulderProblem: [],
+        tryTimes: 1,
+        finish: true,
+        grade: 'init',
+        hold: 'init',
+      );
+    } else {
+      finishCurrentRecord();
+    }
+  }
+
+  void setGym(String gymName) {
+    state = state.copyWith(gymName: gymName);
+  }
+
+  void setGrade(String grade) {
+    state = state.copyWith(grade: grade);
+  }
+
+  void setHold(String hold) {
+    state = state.copyWith(hold: hold);
+  }
+
+  void setDate(DateTime date) {
+    state = state.copyWith(date: date);
+  }
+
+  void setTryTimes(int tryTimes) {
+    state = state.copyWith(tryTimes: tryTimes);
+  }
+
+  void setFinish(bool finish) {
+    state = state.copyWith(finish: finish);
+  }
+
+  void setSatisfaction(int satisfaction) {
+    state = state.copyWith(satisfaction: satisfaction);
+  }
+
+  void finishCurrentRecord() {
+    final currentState = state;
+    if (currentState == null) {
+      state = _CurrentRecordingState(
+        recordCount: 1,
+        boulderProblem: [],
+        tryTimes: 1,
+        finish: true,
+        grade: 'init',
+        hold: 'init',
+      );
+    } else {
+      if (currentState.gymName == null ||
+          currentState.grade == 'init' ||
+          currentState.hold == 'init' ||
+          currentState.tryTimes == null ||
+          currentState.date == null ||
+          currentState.finish == null ||
+          currentState.satisfaction == null) {
+        return;
+      }
+      final newBoulderProblem = BoulderProblem(
+        uid: Uuid().v4(),
+        gymName: currentState.gymName!,
+        grade: currentState.grade,
+        hold: currentState.hold,
+        tryTimes: currentState.tryTimes!,
+        date: currentState.date!,
+        finish: currentState.finish!,
+        satisfaction: currentState.finish! ? currentState.satisfaction! : 0,
+      );
+      state = currentState.copyWith(
+        boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
+        grade: 'init',
+        hold: 'init',
+        tryTimes: 1,
+        date: DateTime.now(),
+        finish: true,
+        satisfaction: 5,
+        recordCount: currentState.recordCount + 1,
+      );
+    }
+  }
+
+  void finishAllRecords() {
+    final currentState = state;
+    if (currentState == null || currentState.boulderProblem.isEmpty) {
+      return;
+    }
+    //파베 업로드
+  }
+}
+
+final currentRecordingProvider =
+    NotifierProvider<_CurrentRecordingNotifier, _CurrentRecordingState>(
+      () => _CurrentRecordingNotifier(),
+    );
