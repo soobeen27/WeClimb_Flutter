@@ -16,6 +16,8 @@ import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 import 'package:weclimb_revive/presentation/providers/video_preview_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:weclimb_revive/domain/repository/boulder_problem_repository.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource_impl.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
@@ -67,6 +69,14 @@ class CameraViewModel extends ChangeNotifier {
        _permissionUsecase = permissionUsecase,
        _videoProcessorUsecase = videoProcessorUsecase,
        _boulderProblemRepository = boulderProblemRepository;
+
+  // 직접 GalleryDataSource 접근 방식으로 운동 세션 시작 시간 설정 (추가 메서드)
+  void initWorkoutSession(GalleryDataSource galleryDataSource) {
+    // 운동 세션 시작 시간 설정
+    if (galleryDataSource is GalleryDataSourceImpl) {
+      (galleryDataSource as GalleryDataSourceImpl).setWorkoutSessionStartTime(DateTime.now());
+    }
+  }
 
   // Getters
   bool get isRecording => _isRecording;
@@ -150,12 +160,15 @@ class CameraViewModel extends ChangeNotifier {
 
       // 2. 임시 파일 정리
       await _galleryUsecase.cleanupTemporaryFiles();
+      
+      // 3. 운동 세션 시작 시간 설정 (썸네일 보호를 위해)
+      _setWorkoutSessionStartTime();
 
-      // 3. 카메라 초기화
+      // 4. 카메라 초기화
       _initializeControllerFuture = _cameraUsecase.initialize();
       await _initializeControllerFuture;
 
-      // 4. 최소/최대 줌 레벨 가져오기
+      // 5. 최소/최대 줌 레벨 가져오기
       try {
         _minZoom = await controller.getMinZoomLevel();
         _maxZoom = await controller.getMaxZoomLevel();
@@ -179,7 +192,7 @@ class CameraViewModel extends ChangeNotifier {
         _currentZoom = 1.0;
       }
 
-      // 5. 설정 초기화
+      // 6. 설정 초기화
       resetSettings();
 
       _isInitialized = true;
@@ -190,6 +203,22 @@ class CameraViewModel extends ChangeNotifier {
       _isInitializing = false;
       notifyListeners();
       rethrow;
+    }
+  }
+  
+  // 운동 세션 시작 시간 설정 (썸네일 보호용)
+  void _setWorkoutSessionStartTime() {
+    try {
+      final now = DateTime.now();
+      print('운동 세션 시작 시간 설정: $now');
+      
+      // 기존 캐시 정리
+      _galleryUsecase.clearCache();
+      
+      // GalleryUsecase를 통해 운동 세션 시작 시간 설정
+      _galleryUsecase.setWorkoutSessionStartTime(now);
+    } catch (e) {
+      print('운동 세션 시작 시간 설정 실패: $e');
     }
   }
 

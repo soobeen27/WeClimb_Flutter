@@ -257,7 +257,7 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
                                   ),
                                 );
                               } else {
-                                Navigator.of(context).popUntil((route) => route.isFirst);
+                                Navigator.of(context).pushNamedAndRemoveUntil('/homepage', (route) => false);
                               }
                             },
                             child: Container(
@@ -864,7 +864,7 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
                               ),
                             );
                           } else {
-                            Navigator.of(context).popUntil((route) => route.isFirst);
+                            Navigator.of(context).pushNamedAndRemoveUntil('/homepage', (route) => false);
                           }
                         },
                         child: Container(

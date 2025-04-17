@@ -547,6 +547,27 @@ class GymDetailPage extends ConsumerWidget {
               children: gym.grades.map((grade) {
                 final gradeName = grade['name'].toString();
                 
+                // 훅클라이밍 성수점과 왕십리점의 '별' 난이도 처리
+                if ((gym.name.contains('훅클라이밍 성수점') || gym.name.contains('훅클라이밍 왕십리점')) && 
+                    gradeName == '별') {
+                  return Expanded(
+                    flex: 100,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 배경 색상 (노란색)
+                        Container(color: Color.fromARGB(255, 255, 255, 255)), // 별과 동일한 노란색
+                        // 별 아이콘
+                        SvgPicture.asset(
+                          'assets/chips/GradesImage/star.svg',
+                          width: 18,
+                          height: 18,
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                
                 // '검' 난이도는 그냥 검은색으로 채우기
                 if (gradeName == '검') {
                   return Expanded(

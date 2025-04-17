@@ -86,6 +86,7 @@ flutter:
     - assets/chips/GradesImage/B7.svg
     - assets/chips/GradesImage/B8.svg
     - assets/chips/GradesImage/B9.svg
+    - assets/chips/GradesImage/star.svg
     - assets/chips/ColorsImage/colorPurple.svg
     - assets/chips/ColorsImage/colorRed.svg
     - assets/chips/ColorsImage/colorWhite.svg
@@ -104,6 +105,7 @@ flutter:
     - assets/chips/ColorsImage/DarkGreen.svg
     - assets/chips/ColorsImage/DarkRed.svg
     - assets/chips/ColorsImage/DarkYellow.svg
+    - assets/chips/ColorsImage/etc.svg
     - assets/onboarding/login/loginLogo.svg
     - assets/onboarding/login/kakaoLoginButton.svg
     - assets/onboarding/login/appleLoginButton.svg
