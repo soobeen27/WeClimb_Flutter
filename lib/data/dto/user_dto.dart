@@ -65,7 +65,6 @@ class UserDTO {
       'lastModified': lastModified,
       'creationDate': creationDate,
       'homeGym': homeGym,
-      'recordedProblems': recordedProblems,
     };
   }
 
