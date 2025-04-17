@@ -1,0 +1,10 @@
+    } else {
+        LOGI("ffmpeg command execution succeeded");
+    }
+    
+    return ret;
+}
+
+#ifdef __cplusplus
+} // extern "C"
+#endif

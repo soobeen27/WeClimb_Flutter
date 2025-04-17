@@ -83,8 +83,6 @@ class VideoProcessorUsecaseImpl implements VideoProcessorUsecase {
       ratioValue = 9 / 16;
     } else if (aspectRatio == '4:5') {
       ratioValue = 4 / 5;
-    } else if (aspectRatio == '4:3') {
-      ratioValue = 3 / 4;
     }
     
     return _videoProcessorRepository.cropThumbnailToAspectRatio(

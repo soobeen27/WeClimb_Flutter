@@ -7,20 +7,23 @@ class BoulderProblemRepositoryImpl implements BoulderProblemRepository {
   final FirebaseFirestore _firestore;
   
   // 컬렉션 경로
-  static const String collectionPath = 'climbRecords';
+  static const String usersCollection = 'users';
+  static const String problemsSubcollection = 'boulderProblems';
   
   BoulderProblemRepositoryImpl({
     required FirebaseFirestore firestore,
   }) : _firestore = firestore;
   
   @override
-  Future<void> saveProblem(BoulderProblem problem) async {
+  Future<void> saveProblem(String userId, BoulderProblem problem) async {
     try {
       // Entity를 DTO를 통해 Firestore 데이터로 변환
       final data = BoulderProblemDTO.toFirestore(problem);
       
       await _firestore
-          .collection(collectionPath)
+          .collection(usersCollection)
+          .doc(userId)
+          .collection(problemsSubcollection)
           .doc(problem.uid)
           .set(data);
     } catch (e) {
@@ -32,8 +35,9 @@ class BoulderProblemRepositoryImpl implements BoulderProblemRepository {
   Future<List<BoulderProblem>> getProblemsByUser(String userId) async {
     try {
       final snapshot = await _firestore
-          .collection(collectionPath)
-          .where('userId', isEqualTo: userId)
+          .collection(usersCollection)
+          .doc(userId)
+          .collection(problemsSubcollection)
           .orderBy('date', descending: true)
           .get();
       
@@ -47,13 +51,15 @@ class BoulderProblemRepositoryImpl implements BoulderProblemRepository {
   }
   
   @override
-  Future<void> updateProblem(BoulderProblem problem) async {
+  Future<void> updateProblem(String userId, BoulderProblem problem) async {
     try {
       // Entity를 DTO를 통해 Firestore 데이터로 변환
       final data = BoulderProblemDTO.toFirestore(problem);
       
       await _firestore
-          .collection(collectionPath)
+          .collection(usersCollection)
+          .doc(userId)
+          .collection(problemsSubcollection)
           .doc(problem.uid)
           .update(data);
     } catch (e) {
@@ -62,14 +68,56 @@ class BoulderProblemRepositoryImpl implements BoulderProblemRepository {
   }
   
   @override
-  Future<void> deleteProblem(String problemId) async {
+  Future<void> deleteProblem(String userId, String problemId) async {
     try {
       await _firestore
-          .collection(collectionPath)
+          .collection(usersCollection)
+          .doc(userId)
+          .collection(problemsSubcollection)
           .doc(problemId)
           .delete();
     } catch (e) {
       throw Exception('Failed to delete problem: $e');
+    }
+  }
+  
+  @override
+  Future<void> markProblemAsComplete(
+    String userId, 
+    String problemId, 
+    int tryTimes,
+    int satisfaction,
+  ) async {
+    try {
+      await _firestore
+          .collection(usersCollection)
+          .doc(userId)
+          .collection(problemsSubcollection)
+          .doc(problemId)
+          .update({
+        'finish': true,
+        'tryTimes': tryTimes,
+        'satisfaction': satisfaction,
+      });
+    } catch (e) {
+      throw Exception('Failed to mark problem as complete: $e');
+    }
+  }
+  
+  @override
+  Future<void> markProblemAsPassed(String userId, String problemId, int tryTimes) async {
+    try {
+      await _firestore
+          .collection(usersCollection)
+          .doc(userId)
+          .collection(problemsSubcollection)
+          .doc(problemId)
+          .update({
+            'finish': false,
+            'tryTimes': tryTimes
+          });
+    } catch (e) {
+      throw Exception('Failed to mark problem as passed: $e');
     }
   }
 } 

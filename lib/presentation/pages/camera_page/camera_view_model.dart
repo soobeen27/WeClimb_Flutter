@@ -14,12 +14,17 @@ import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:weclimb_revive/data/data_source/camera/camera_datasource.dart';
 import 'package:weclimb_revive/presentation/providers/video_preview_provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem_repository.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
+import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource_impl.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
   final GalleryUsecase _galleryUsecase;
   final PermissionUsecase _permissionUsecase;
   final VideoProcessorUsecase _videoProcessorUsecase;
+  final BoulderProblemRepository _boulderProblemRepository;
 
   bool _isRecording = false;
   bool _hasPermission = false;
@@ -58,10 +63,20 @@ class CameraViewModel extends ChangeNotifier {
     required GalleryUsecase galleryUsecase,
     required PermissionUsecase permissionUsecase,
     required VideoProcessorUsecase videoProcessorUsecase,
+    required BoulderProblemRepository boulderProblemRepository,
   }) : _cameraUsecase = cameraUsecase,
        _galleryUsecase = galleryUsecase,
        _permissionUsecase = permissionUsecase,
-       _videoProcessorUsecase = videoProcessorUsecase;
+       _videoProcessorUsecase = videoProcessorUsecase,
+       _boulderProblemRepository = boulderProblemRepository;
+
+  // 직접 GalleryDataSource 접근 방식으로 운동 세션 시작 시간 설정 (추가 메서드)
+  void initWorkoutSession(GalleryDataSource galleryDataSource) {
+    // 운동 세션 시작 시간 설정
+    if (galleryDataSource is GalleryDataSourceImpl) {
+      (galleryDataSource as GalleryDataSourceImpl).setWorkoutSessionStartTime(DateTime.now());
+    }
+  }
 
   // Getters
   bool get isRecording => _isRecording;
@@ -145,12 +160,15 @@ class CameraViewModel extends ChangeNotifier {
 
       // 2. 임시 파일 정리
       await _galleryUsecase.cleanupTemporaryFiles();
+      
+      // 3. 운동 세션 시작 시간 설정 (썸네일 보호를 위해)
+      _setWorkoutSessionStartTime();
 
-      // 3. 카메라 초기화
+      // 4. 카메라 초기화
       _initializeControllerFuture = _cameraUsecase.initialize();
       await _initializeControllerFuture;
 
-      // 4. 최소/최대 줌 레벨 가져오기
+      // 5. 최소/최대 줌 레벨 가져오기
       try {
         _minZoom = await controller.getMinZoomLevel();
         _maxZoom = await controller.getMaxZoomLevel();
@@ -174,7 +192,7 @@ class CameraViewModel extends ChangeNotifier {
         _currentZoom = 1.0;
       }
 
-      // 5. 설정 초기화
+      // 6. 설정 초기화
       resetSettings();
 
       _isInitialized = true;
@@ -185,6 +203,22 @@ class CameraViewModel extends ChangeNotifier {
       _isInitializing = false;
       notifyListeners();
       rethrow;
+    }
+  }
+  
+  // 운동 세션 시작 시간 설정 (썸네일 보호용)
+  void _setWorkoutSessionStartTime() {
+    try {
+      final now = DateTime.now();
+      print('운동 세션 시작 시간 설정: $now');
+      
+      // 기존 캐시 정리
+      _galleryUsecase.clearCache();
+      
+      // GalleryUsecase를 통해 운동 세션 시작 시간 설정
+      _galleryUsecase.setWorkoutSessionStartTime(now);
+    } catch (e) {
+      print('운동 세션 시작 시간 설정 실패: $e');
     }
   }
 
@@ -292,11 +326,15 @@ class CameraViewModel extends ChangeNotifier {
         originalAspectRatio: _currentAspectRatio,
       );
 
+      // 현재 사용자 ID 가져오기
+      final currentUser = FirebaseAuth.instance.currentUser;
+      
       // 문제 생성 또는 시도 추가
       if (_shouldCreateNewProblem) {
+        final problemId = DateTime.now().millisecondsSinceEpoch.toString();
         final problem = BoulderProblem(
-          uid: DateTime.now().millisecondsSinceEpoch.toString(),
-          gymName: '${_problems.length + 1}번 문제',
+          uid: problemId,
+          gymName: _selectedGym?.name ?? "기록만 남기기",
           grade: _currentDifficulty,
           hold: _currentHoldColor,
           tryTimes: 1,
@@ -306,6 +344,18 @@ class CameraViewModel extends ChangeNotifier {
         );
         _problems.insert(0, problem);
         _shouldCreateNewProblem = false;
+        
+        // 파이어스토어에 저장 (사용자가 로그인한 경우만)
+        if (currentUser != null) {
+          try {
+            await _boulderProblemRepository.saveProblem(
+              currentUser.uid, 
+              problem
+          );
+        } catch (e) {
+            print('파이어스토어에 문제 저장 중 오류: $e');
+          }
+        }
       } else if (_problems.isNotEmpty) {
         final problem = _problems.first;
         final updatedProblem = problem.copyWith(
@@ -313,6 +363,18 @@ class CameraViewModel extends ChangeNotifier {
           attempts: [newAttempt, ...problem.attempts],
         );
         _problems[0] = updatedProblem;
+        
+        // 파이어스토어에 문제 업데이트 (사용자가 로그인한 경우만)
+        if (currentUser != null) {
+          try {
+            await _boulderProblemRepository.updateProblem(
+              currentUser.uid, 
+              updatedProblem
+            );
+      } catch (e) {
+            print('파이어스토어에 문제 업데이트 중 오류: $e');
+          }
+        }
       } else {
         _unassignedAttempts.insert(0, newAttempt);
       }
@@ -444,7 +506,7 @@ class CameraViewModel extends ChangeNotifier {
         _problems[_problems.indexOf(problem)] = problem.copyWith(
           attempts: updatedAttempts,
         );
-        notifyListeners();
+      notifyListeners();
         return;
       }
     }
@@ -569,7 +631,7 @@ class CameraViewModel extends ChangeNotifier {
       // 4. 적극적인 임시 파일 정리 (성능 개선)
       try {
         await _galleryUsecase.cleanupTemporaryFiles();
-      } catch (e) {
+    } catch (e) {
         print('임시 파일 정리 오류: $e');
       }
       
@@ -634,30 +696,49 @@ class CameraViewModel extends ChangeNotifier {
   }
 
   // 새 문제 생성
-  void createNewProblem(String name, {bool isCompleted = false}) {
+  Future<void> createNewProblem(String name, {bool isCompleted = false}) async {
     if (_unassignedAttempts.isEmpty) return;
 
+    try {
+      // 현재 사용자 ID 가져오기
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        print('사용자 인증 정보가 없습니다.');
+        return;
+      }
+      
+      final problemId = DateTime.now().millisecondsSinceEpoch.toString();
     final problem = BoulderProblem(
-      uid: DateTime.now().millisecondsSinceEpoch.toString(),
-      gymName: name,
-      grade: _currentDifficulty,
-      hold: _currentHoldColor,
-      tryTimes: 1,
-      date: DateTime.now(),
-      finish: isCompleted,
+        uid: problemId,
+        gymName: name,
+        grade: _currentDifficulty,
+        hold: _currentHoldColor,
+        tryTimes: 1,
+        date: DateTime.now(),
+        finish: isCompleted,
       attempts: [_unassignedAttempts.first],
     );
 
+      // 메모리에 문제 추가
     _problems.insert(0, problem);
     _unassignedAttempts.removeAt(0);
 
-    // 문제 생성 후 홀드색만 초기화
-    resetHoldColor();
+      // 파이어스토어에 문제 저장
+      await _boulderProblemRepository.saveProblem(
+        currentUser.uid, 
+        problem
+      );
+
+      // 문제 생성 후 홀드색만 초기화
+      resetHoldColor();
 
     // 메모리 최적화 - 임시 파일 정리
-    _galleryUsecase.cleanupTemporaryFiles();
+      _galleryUsecase.cleanupTemporaryFiles();
 
     notifyListeners();
+    } catch (e) {
+      print('새 문제 저장 중 오류 발생: $e');
+    }
   }
 
   // 완등 처리
@@ -667,6 +748,13 @@ class CameraViewModel extends ChangeNotifier {
     }
 
     try {
+      // 현재 사용자 ID 가져오기
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        print('사용자 인증 정보가 없습니다.');
+        return false;
+      }
+
       // 가장 최근 문제 가져오기
       final problemIndex = 0; // 가장 최근에 추가된 문제
       final problem = _problems[problemIndex];
@@ -687,6 +775,14 @@ class CameraViewModel extends ChangeNotifier {
         satisfaction: satisfaction,
       );
       _problems[problemIndex] = updatedProblem;
+      
+      // 파이어스토어에 완등 상태 업데이트
+      await _boulderProblemRepository.markProblemAsComplete(
+        currentUser.uid, 
+        problem.uid, 
+        problem.tryTimes,
+        satisfaction
+      );
 
       // 다음 촬영을 위해 새 문제 생성 플래그 활성화
       _shouldCreateNewProblem = true;
@@ -697,6 +793,7 @@ class CameraViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
+      print('완등 처리 중 오류 발생: $e');
       return false;
     }
   }
@@ -708,6 +805,13 @@ class CameraViewModel extends ChangeNotifier {
     }
 
     try {
+      // 현재 사용자 ID 가져오기
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        print('사용자 인증 정보가 없습니다.');
+        return false;
+      }
+      
       // 가장 최근 문제 가져오기
       final problemIndex = 0; // 가장 최근에 추가된 문제
       final problem = _problems[problemIndex];
@@ -723,49 +827,78 @@ class CameraViewModel extends ChangeNotifier {
         satisfaction: null,  // 패스한 문제는 만족도를 null로 설정
       );
       _problems[problemIndex] = updatedProblem;
+      
+      // 파이어스토어에 패스 상태 업데이트
+      await _boulderProblemRepository.markProblemAsPassed(
+        currentUser.uid, 
+        problem.uid, 
+        problem.tryTimes
+      );
 
-      // 다음 촬영을 위해 새 문제 생성 플래그 활성화
-      _shouldCreateNewProblem = true;
+    // 다음 촬영을 위해 새 문제 생성 플래그 활성화
+    _shouldCreateNewProblem = true;
 
       // 홀드색만 초기화
       resetHoldColor();
 
-      notifyListeners();
+    notifyListeners();
       return true;
     } catch (e) {
+      print('패스 처리 중 오류 발생: $e');
       return false;
     }
   }
 
   // 문제 다시 시도하기
-  void retryProblem(BoulderProblem problem) {
-    // 기존 문제를 삭제
-    _problems.removeWhere((p) => p.uid == problem.uid);
+  Future<void> retryProblem(BoulderProblem problem) async {
+    try {
+      // 현재 사용자 ID 가져오기
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        print('사용자 인증 정보가 없습니다.');
+        return;
+      }
     
-    // 새로운 문제 생성 (기존 시도 정보 유지)
-    final newProblem = BoulderProblem(
-      uid: DateTime.now().millisecondsSinceEpoch.toString(),  // 새로운 ID 부여
-      gymName: problem.gymName,
-      grade: problem.grade,
-      hold: problem.hold,
-      tryTimes: problem.tryTimes,
-      date: DateTime.now(),
-      finish: false,
-      satisfaction: null,
-      attempts: problem.attempts,  // 기존 시도 정보 유지
-    );
-    
-    // 새 문제를 리스트의 맨 앞에 추가
-    _problems.insert(0, newProblem);
-    
-    // 새 문제 생성 플래그 비활성화
-    _shouldCreateNewProblem = false;
-    
-    // 난이도와 홀드색 설정
-    _currentDifficulty = problem.grade;
-    _currentHoldColor = problem.hold;
-    
+      // 기존 문제를 파이어스토어에서 삭제
+      await _boulderProblemRepository.deleteProblem(currentUser.uid, problem.uid);
+      
+      // 메모리에서 기존 문제 삭제
+      _problems.removeWhere((p) => p.uid == problem.uid);
+      
+      // 새로운 문제 생성 (기존 시도 정보 유지)
+      final newProblemId = DateTime.now().millisecondsSinceEpoch.toString();
+      final newProblem = BoulderProblem(
+        uid: newProblemId,  // 새로운 ID 부여
+        gymName: problem.gymName,
+        grade: problem.grade,
+        hold: problem.hold,
+        tryTimes: problem.tryTimes,
+        date: DateTime.now(),
+        finish: false,
+        satisfaction: null,
+        attempts: problem.attempts,  // 기존 시도 정보 유지
+      );
+      
+      // 메모리에 새 문제 추가
+      _problems.insert(0, newProblem);
+      
+      // 파이어스토어에 새 문제 저장
+      await _boulderProblemRepository.saveProblem(
+        currentUser.uid, 
+        newProblem
+      );
+      
+      // 새 문제 생성 플래그 비활성화
+      _shouldCreateNewProblem = false;
+      
+      // 난이도와 홀드색 설정
+      _currentDifficulty = problem.grade;
+      _currentHoldColor = problem.hold;
+      
     notifyListeners();
+    } catch (e) {
+      print('문제 재시도 처리 중 오류 발생: $e');
+    }
   }
 
   // 카메라 비율 변경
@@ -798,7 +931,7 @@ class CameraViewModel extends ChangeNotifier {
     } catch (e) {
       // 오류 처리 (더 단순화됨)
       _currentAspectRatio = AppConstants.defaultAspectRatio;
-      notifyListeners();
+    notifyListeners();
     }
   }
 
@@ -818,7 +951,7 @@ class CameraViewModel extends ChangeNotifier {
       if (_cameraUsecase.controller.value.isInitialized) {
         _cameraUsecase.controller.setZoomLevel(zoomLevel);
         _currentZoom = zoomLevel;
-        notifyListeners();
+    notifyListeners();
       }
     } catch (e) {
       // 오류 무시
@@ -865,6 +998,62 @@ class CameraViewModel extends ChangeNotifier {
     }
   }
 
+  // 카메라 재초기화
+  Future<void> reinitializeCamera() async {
+    if (_isDisposed) return;
+    
+    try {
+      print('카메라 재초기화 시작');
+      
+      // 초기화 상태 업데이트
+      _isInitialized = false;
+      _isInitializing = true;
+      notifyListeners();
+      
+      // 현재 설정 저장
+      final savedZoom = _currentZoom;
+      final savedAspectRatio = _currentAspectRatio;
+      
+      // 기존 컨트롤러 해제
+      _cameraUsecase.dispose();
+      
+      // 카메라 리소스 완전 해제를 위한 대기
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      // 카메라 다시 초기화
+      _initializeControllerFuture = _cameraUsecase.initialize();
+      await _initializeControllerFuture;
+      
+      // 줌 레벨 복원 로직 (줌 설정은 카메라 초기화 후 별도로 수행)
+      // 참고: 일부 기기에서는 줌 설정이 지원되지 않을 수 있음
+      _currentZoom = savedZoom;
+      
+      // 상태 업데이트
+      _isInitialized = true;
+      _isInitializing = false;
+      
+      print('카메라 재초기화 완료');
+      notifyListeners();
+      
+    } catch (e) {
+      print('카메라 재초기화 오류: $e');
+      _isInitialized = false;
+      _isInitializing = false;
+      notifyListeners();
+    }
+  }
+  
+  // 카메라 유효성 확인
+  Future<bool> checkCameraValid() async {
+    if (!_isInitialized || 
+        controller == null || 
+        !controller.value.isInitialized) {
+      print('카메라가 유효하지 않음: 재초기화 필요');
+      return false;
+    }
+    return true;
+  }
+
   // 자원 해제
   @override
   void dispose() {
@@ -881,6 +1070,9 @@ class CameraViewModel extends ChangeNotifier {
     
     // 캐시 정리
     _galleryUsecase.clearCache();
+    
+    // 상태 추적
+    _isDisposed = true;
     
     super.dispose();
   }

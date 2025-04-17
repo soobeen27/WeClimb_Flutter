@@ -56,4 +56,15 @@ class GalleryRepositoryImpl implements GalleryRepository {
   Future<Map<String, String?>?> getLatestVideoFromGallery() {
     return _galleryDataSource.getLatestVideoFromGallery();
   }
+
+  @override
+  void setWorkoutSessionStartTime(DateTime startTime) {
+    // GalleryDataSourceImpl 타입인 경우에만 호출 시도
+    try {
+      // dynamic으로 캐스팅하여 런타임에 메서드 호출
+      (_galleryDataSource as dynamic).setWorkoutSessionStartTime(startTime);
+    } catch (e) {
+      print('운동 세션 시작 시간 설정 실패 (DataSource): $e');
+    }
+  }
 } 

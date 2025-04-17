@@ -36,10 +36,16 @@ class CameraPage extends ConsumerStatefulWidget {
   ConsumerState<CameraPage> createState() => CameraPageState();
 }
 
-class CameraPageState extends ConsumerState<CameraPage> {
+class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObserver {
+  // 앱 상태 감지를 위한 시간 기록 변수
+  DateTime? _lastPausedTime;
+  
   @override
   void initState() {
     super.initState();
+    
+    // 앱 생명주기 관찰자 등록
+    WidgetsBinding.instance.addObserver(this);
     
     _setupSystemUI();
     
@@ -64,6 +70,50 @@ class CameraPageState extends ConsumerState<CameraPage> {
         });
       });
     });
+  }
+  
+  // 앱 생명주기 상태 변경 감지
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final viewModel = ref.read(cameraViewModelProvider);
+    
+    switch (state) {
+      case AppLifecycleState.paused:
+        // 앱이 백그라운드로 갈 때 시간 기록
+        _lastPausedTime = DateTime.now();
+        viewModel.pauseCamera();
+        print('앱 상태: 일시정지됨');
+        break;
+        
+      case AppLifecycleState.resumed:
+        // 앱이 다시 포그라운드로 돌아올 때
+        if (_lastPausedTime != null) {
+          final pauseDuration = DateTime.now().difference(_lastPausedTime!);
+          print('백그라운드 유지 시간: ${pauseDuration.inSeconds}초');
+          
+          // 3분(180초) 이상 백그라운드에 있었으면 카메라 재초기화
+          if (pauseDuration.inSeconds > 180) {
+            print('장시간 비활성화 감지: 카메라 재초기화 시작');
+            viewModel.reinitializeCamera();
+          } else {
+            viewModel.resumeCamera();
+          }
+        }
+        break;
+        
+      case AppLifecycleState.inactive:
+        // 앱이 비활성 상태일 때 (예: 전화가 왔을 때)
+        print('앱 상태: 비활성화됨');
+        break;
+        
+      case AppLifecycleState.detached:
+        // 앱이 완전히 종료될 때
+        print('앱 상태: 분리됨');
+        break;
+        
+      default:
+        break;
+    }
   }
 
   @override
@@ -99,6 +149,9 @@ class CameraPageState extends ConsumerState<CameraPage> {
 
   @override
   void dispose() {
+    // 앱 생명주기 관찰자 제거
+    WidgetsBinding.instance.removeObserver(this);
+    
     // 시스템 UI 원복
     SystemChrome.setEnabledSystemUIMode(
       SystemUiMode.edgeToEdge,
@@ -204,7 +257,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
                                   ),
                                 );
                               } else {
-                                Navigator.of(context).popUntil((route) => route.isFirst);
+                                Navigator.of(context).pushNamedAndRemoveUntil('/homepage', (route) => false);
                               }
                             },
                             child: Container(
@@ -394,19 +447,23 @@ class CameraPageState extends ConsumerState<CameraPage> {
       builder: (context) => CompletionBottomSheet(
         problem: viewModel.problems.first,
         onNextRecord: (satisfaction) async {
+          // 비동기 작업 전에 스낵바 먼저 표시
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('문제가 완료 처리되었습니다.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          
           // 만족도를 입력한 후 문제 완료 처리
           final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
           if (!mounted) return;
           
           if (success) {
               setState(() {});
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('문제가 완료 처리되었습니다.'),
-                duration: Duration(seconds: 2),
-              ),
-            );
+              // 성공 스낵바는 이미 표시되었으므로 제거
           } else {
+            // 실패한 경우에만 스낵바 표시
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('문제 완료 처리에 실패했습니다.'),
@@ -416,6 +473,14 @@ class CameraPageState extends ConsumerState<CameraPage> {
           }
         },
         onFinishWorkout: (satisfaction) async {
+          // 비동기 작업 전에 스낵바 먼저 표시
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('문제가 완료 처리되었습니다.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+          
           // 만족도를 입력한 후 문제 완료 처리
           final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
           if (!mounted) return;
@@ -433,6 +498,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
               ),
             );
           } else {
+            // 실패한 경우에만 스낵바 표시
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('문제 완료 처리에 실패했습니다.'),
@@ -595,27 +661,31 @@ class CameraPageState extends ConsumerState<CameraPage> {
                         onTap: () async {
                           Navigator.of(context).pop(); // 다이얼로그 닫기
 
-    // 패스 처리
-    final success = await viewModel.markAsPassed();
-    if (!mounted) return;
+                          // 비동기 작업 전에 스낵바 먼저 표시
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('현재 문제는 패스 처리되었으며, 다음 촬영은 새 문제로 생성됩니다.'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
 
-    if (success) {
+                          // 패스 처리
+                          final success = await viewModel.markAsPassed();
+                          if (!mounted) return;
+
+                          if (success) {
                             // 썸네일 초기화를 위해 setState 호출
                             setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('현재 문제는 패스 처리되었으며, 다음 촬영은 새 문제로 생성됩니다.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('패스 처리에 실패했습니다.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    }
+                            // 성공 스낵바는 이미 표시되었으므로 제거
+                          } else {
+                            // 실패한 경우에만 스낵바 표시
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('패스 처리에 실패했습니다.'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          }
                         },
                         child: Container(
                           height: 56,
@@ -794,7 +864,7 @@ class CameraPageState extends ConsumerState<CameraPage> {
                               ),
                             );
                           } else {
-                            Navigator.of(context).popUntil((route) => route.isFirst);
+                            Navigator.of(context).pushNamedAndRemoveUntil('/homepage', (route) => false);
                           }
                         },
                         child: Container(

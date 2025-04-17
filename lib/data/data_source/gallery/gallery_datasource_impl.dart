@@ -17,7 +17,39 @@ class GalleryDataSourceImpl implements GalleryDataSource {
   final List<String> _cacheOrder = []; // LRU 구현을 위한 접근 순서 추적
   // 메모리 제한 (20MB로 제한)
   final int _maxMemoryCacheSize = 20 * 1024 * 1024; // 20MB
-
+  
+  // 운동 세션 시작 시간 트래킹
+  DateTime? _workoutSessionStartTime;
+  
+  // 운동 시작 시간 설정 (외부에서 호출)
+  void setWorkoutSessionStartTime(DateTime startTime) {
+    _workoutSessionStartTime = startTime;
+    print('운동 세션 시작 시간 설정: $_workoutSessionStartTime');
+  }
+  
+  // 현재 운동 세션에 속한 비디오인지 확인
+  bool _isFromCurrentWorkoutSession(String videoPath) {
+    if (_workoutSessionStartTime == null) return false;
+    
+    try {
+      // 비디오 경로에서 타임스탬프 추출
+      final fileName = path.basename(videoPath);
+      final parts = fileName.split('_');
+      if (parts.length > 1) {
+        final timestampStr = parts[1]; // 예: video_1626789012345.mp4에서 1626789012345 추출
+        final timestamp = int.tryParse(timestampStr);
+        if (timestamp != null) {
+          final videoTime = DateTime.fromMillisecondsSinceEpoch(timestamp);
+          return videoTime.isAfter(_workoutSessionStartTime!);
+        }
+      }
+    } catch (e) {
+      print('비디오 타임스탬프 추출 실패: $e');
+    }
+    
+    return false;
+  }
+  
   @override
   Future<bool> requestGalleryPermission() async {
     final PermissionState ps = await PhotoManager.requestPermissionExtend();
@@ -204,14 +236,37 @@ class GalleryDataSourceImpl implements GalleryDataSource {
     
     // 캐시 크기 제한 확인
     if (_thumbnailCache.length >= _maxCacheSize) {
-      // 가장 오래된 항목 제거
-      final oldestKey = _cacheOrder.removeAt(0);
-      _thumbnailCache.remove(oldestKey);
+      // 가장 오래된 항목 제거 (현재 운동 세션 항목 보호)
+      _removeOldestNonProtectedItem();
     }
     
     // 새 항목 추가
     _thumbnailCache[key] = value;
     _cacheOrder.add(key);
+  }
+  
+  // 가장 오래된 보호되지 않은 항목 제거
+  void _removeOldestNonProtectedItem() {
+    int index = 0;
+    while (index < _cacheOrder.length) {
+      final candidateKey = _cacheOrder[index];
+      
+      // 현재 운동 세션의 비디오라면 보호
+      if (!_isFromCurrentWorkoutSession(candidateKey)) {
+        _cacheOrder.removeAt(index);
+        _thumbnailCache.remove(candidateKey);
+        return;
+      }
+      
+      // 현재 세션 비디오라면 다음 항목으로
+      index++;
+    }
+    
+    // 모든 항목이 보호된 경우 가장 오래된 항목 제거
+    if (_cacheOrder.isNotEmpty) {
+      final oldestKey = _cacheOrder.removeAt(0);
+      _thumbnailCache.remove(oldestKey);
+    }
   }
   
   // 캐시 크기 추정
@@ -227,14 +282,41 @@ class GalleryDataSourceImpl implements GalleryDataSource {
   void _shrinkCache(int targetSizeBytes) {
     // 현재 캐시 크기가 목표보다 크면 계속 축소
     while (_estimateCacheSize() > targetSizeBytes && _cacheOrder.isNotEmpty) {
-      final oldestKey = _cacheOrder.removeAt(0);
-      _thumbnailCache.remove(oldestKey);
+      // 보호되지 않은 가장 오래된 항목부터 제거
+      bool removed = false;
+      for (int i = 0; i < _cacheOrder.length; i++) {
+        final key = _cacheOrder[i];
+        if (!_isFromCurrentWorkoutSession(key)) {
+          _cacheOrder.removeAt(i);
+          _thumbnailCache.remove(key);
+          removed = true;
+          break;
+        }
+      }
+      
+      // 모든 항목이 보호되는 경우 가장 오래된 항목 제거
+      if (!removed && _cacheOrder.isNotEmpty) {
+        final oldestKey = _cacheOrder.removeAt(0);
+        _thumbnailCache.remove(oldestKey);
+      }
+      
+      // 더 이상 제거할 항목이 없으면 종료
+      if (_cacheOrder.isEmpty) break;
     }
     
     // 축소 후 캐시 상태 로깅
     final remainingItems = _cacheOrder.length;
     final remainingSize = _estimateCacheSize();
     print('썸네일 캐시 축소 후: $remainingItems개 항목, ${remainingSize ~/ 1024}KB');
+    
+    // 보호된 항목 수 로깅
+    int protectedItems = 0;
+    for (final key in _cacheOrder) {
+      if (_isFromCurrentWorkoutSession(key)) {
+        protectedItems++;
+      }
+    }
+    print('보호된 썸네일 항목 수: $protectedItems');
   }
 
   @override

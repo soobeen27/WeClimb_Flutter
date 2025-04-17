@@ -49,7 +49,7 @@ class UserDTO {
       lastModified: data['lastModified'] ?? Timestamp.now(),
       creationDate: data['creationDate'] ?? Timestamp.now(),
       homeGym: data['homeGym'] as String?,
-      recordedProblems: data['recordedProblems']
+      recordedProblems: data['recordedProblems'],
     );
   }
 
@@ -85,7 +85,7 @@ class UserDTO {
       lastModified: Timestamp.fromDate(user.lastModified),
       creationDate: Timestamp.fromDate(user.creationDate),
       homeGym: user.homeGym,
-      recordedProblems: user.recordedProblems,
+      // recordedProblems: user.recordedProblems,
     );
   }
 
@@ -103,7 +103,7 @@ class UserDTO {
       lastModified: lastModified.toDate(),
       creationDate: creationDate.toDate(),
       homeGym: homeGym,
-      recordedProblems: recordedProblems,
+      // recordedProblems: recordedProblems,
     );
   }
 }
