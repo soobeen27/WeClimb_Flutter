@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 
 import 'package:weclimb_revive/presentation/pages/daily_record_page/widgets/daily_record_gym_profile.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/record_detail.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/record_detail.dart';
 import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
 
 class SimpleRecordPage extends ConsumerStatefulWidget {

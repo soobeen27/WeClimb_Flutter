@@ -41,15 +41,16 @@ class UserDTO {
       profileImageUrl: data['profileImageUrl'] as String?,
       height: data['height'] as int?,
       armReach: data['armReach'] as int?,
-      favoriteGyms: data['favoriteGyms'] != null
-          ? List<String>.from(data['favoriteGyms'])
-          : null,
+      favoriteGyms:
+          data['favoriteGyms'] != null
+              ? List<String>.from(data['favoriteGyms'])
+              : null,
       userRole: data['userRole'] ?? 'user',
       fcmToken: data['fcmToken'] as String?,
       lastModified: data['lastModified'] ?? Timestamp.now(),
       creationDate: data['creationDate'] ?? Timestamp.now(),
       homeGym: data['homeGym'] as String?,
-      recordedProblems: data['recordedProblems']
+      recordedProblems: data['recordedProblems'],
     );
   }
 
@@ -85,7 +86,6 @@ class UserDTO {
       lastModified: Timestamp.fromDate(user.lastModified),
       creationDate: Timestamp.fromDate(user.creationDate),
       homeGym: user.homeGym,
-      recordedProblems: user.recordedProblems,
     );
   }
 
@@ -103,7 +103,6 @@ class UserDTO {
       lastModified: lastModified.toDate(),
       creationDate: creationDate.toDate(),
       homeGym: homeGym,
-      recordedProblems: recordedProblems,
     );
   }
 }

@@ -100,7 +100,7 @@ class _UserSumGymPageState extends State<UserSumGymPage> {
                       },
                       child: RecordListItem(
                         gymName: _dailyProblems[index].gymName,
-                        visitCount: _dailyProblems[index].visit ?? 0,
+                        tryTimes: _dailyProblems[index].tryTimes ?? 0,
                         completeCount: _dailyProblems[index].done ?? 0,
                         gradeItems: _dailyProblems[index].gradeItems,
                         date: _dailyProblems[index].date ?? DateTime.now(),

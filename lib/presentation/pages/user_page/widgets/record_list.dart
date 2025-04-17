@@ -41,7 +41,7 @@ class RecordList extends StatelessWidget {
                 },
                 child: RecordListItem(
                   gymName: recordProblems[index].gymName,
-                  visitCount: recordProblems[index].visit ?? 0,
+                  tryTimes: recordProblems[index].tryTimes ?? 0,
                   completeCount: recordProblems[index].done ?? 0,
                   gradeItems: recordProblems[index].gradeItems,
                   date: recordProblems[index].date ?? DateTime.now(),
