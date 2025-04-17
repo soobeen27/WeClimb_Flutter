@@ -15,7 +15,6 @@ class UserDTO {
   final Timestamp lastModified;
   final Timestamp creationDate;
   final String? homeGym;
-  final List<BoulderProblem>? recordedProblems;
 
   UserDTO({
     required this.marketingAggrement,
@@ -30,7 +29,6 @@ class UserDTO {
     required this.lastModified,
     required this.creationDate,
     this.homeGym,
-    this.recordedProblems,
   });
 
   static UserDTO fromFirestore(Map<String, dynamic> data) {
@@ -41,15 +39,15 @@ class UserDTO {
       profileImageUrl: data['profileImageUrl'] as String?,
       height: data['height'] as int?,
       armReach: data['armReach'] as int?,
-      favoriteGyms: data['favoriteGyms'] != null
-          ? List<String>.from(data['favoriteGyms'])
-          : null,
+      favoriteGyms:
+          data['favoriteGyms'] != null
+              ? List<String>.from(data['favoriteGyms'])
+              : null,
       userRole: data['userRole'] ?? 'user',
       fcmToken: data['fcmToken'] as String?,
       lastModified: data['lastModified'] ?? Timestamp.now(),
       creationDate: data['creationDate'] ?? Timestamp.now(),
       homeGym: data['homeGym'] as String?,
-      recordedProblems: data['recordedProblems'],
     );
   }
 
@@ -67,7 +65,6 @@ class UserDTO {
       'lastModified': lastModified,
       'creationDate': creationDate,
       'homeGym': homeGym,
-      'recordedProblems': recordedProblems,
     };
   }
 
@@ -85,7 +82,6 @@ class UserDTO {
       lastModified: Timestamp.fromDate(user.lastModified),
       creationDate: Timestamp.fromDate(user.creationDate),
       homeGym: user.homeGym,
-      // recordedProblems: user.recordedProblems,
     );
   }
 
@@ -103,7 +99,6 @@ class UserDTO {
       lastModified: lastModified.toDate(),
       creationDate: creationDate.toDate(),
       homeGym: homeGym,
-      // recordedProblems: recordedProblems,
     );
   }
 }

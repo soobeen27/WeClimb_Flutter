@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/finish_pass_button.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/grade_hold_button.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/record_satisfaction.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/tried_times_counter.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/finish_pass_button.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/grade_hold_button.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/record_satisfaction.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/tried_times_counter.dart';
 import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/widgets/record_retry_modal.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/record_retry_modal.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_result_page/simple_record_result_page.dart';
 
 class RecordDetail extends ConsumerStatefulWidget {
   const RecordDetail({super.key, required this.gym});
@@ -146,9 +147,20 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                 Spacer(),
                 GestureDetector(
                   onTap: () {
-                    ref
-                        .read(currentRecordingProvider.notifier)
-                        .finishAllRecords();
+                    ref.read(currentRecordingProvider.notifier).newRecord();
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (context) => SimpleRecordResultPage(
+                              gym: widget.gym,
+                              boulderProblems:
+                                  ref
+                                      .read(currentRecordingProvider)
+                                      .boulderProblem,
+                            ),
+                      ),
+                    );
                   },
                   child: Container(
                     width: 155,

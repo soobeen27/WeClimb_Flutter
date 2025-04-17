@@ -24,6 +24,9 @@ import 'package:weclimb_revive/data/data_source/user/user_delete_datasource.dart
 import 'package:weclimb_revive/data/data_source/user/user_delete_datasource_impl.dart';
 import 'package:weclimb_revive/data/data_source/user/user_update_datasource.dart';
 import 'package:weclimb_revive/data/data_source/user/user_update_datasource_impl.dart';
+import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_read_datasource.dart';
+import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_create_datasource.dart';
+import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_update_datasource.dart';
 
 // Repositories
 import 'package:weclimb_revive/data/repository_impl/gym/gym_repositoryImpl.dart';
@@ -37,6 +40,9 @@ import 'package:weclimb_revive/data/repository_impl/video/video_processor_reposi
 import 'package:weclimb_revive/data/repository_impl/boulder_problem_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/user/user_read_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/user/user_update_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_read_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_create_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_update_repository_impl.dart';
 
 // Domain - Repositories
 import 'package:weclimb_revive/domain/repository/gym/gym_repository.dart';
@@ -50,6 +56,9 @@ import 'package:weclimb_revive/domain/repository/video/video_processor_repositor
 import 'package:weclimb_revive/domain/repository/boulder_problem_repository.dart';
 import 'package:weclimb_revive/domain/repository/user/user_read_repository.dart';
 import 'package:weclimb_revive/domain/repository/user/user_update_repository.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_read_repository.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_create_repository.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_update_repository.dart';
 
 // Domain - Usecases
 import 'package:weclimb_revive/domain/usecase/gym/gym_usecase.dart';
@@ -64,6 +73,14 @@ import 'package:weclimb_revive/domain/usecase/video/video_processor_usecase.dart
 import 'package:weclimb_revive/domain/usecase/user/user_info_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/user/user_info_update_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/user/user_profile_image_update_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/get_boulder_problems_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/get_boulder_problems_usecase_impl.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/create_boulder_problem_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/create_boulder_problem_usecase_impl.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/create_boulder_problems_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/create_boulder_problems_usecase_impl.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/update_boulder_problem_usecase.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/update_boulder_problem_usecase_impl.dart';
 
 // FFmpeg Integration
 import 'package:weclimb_revive/ffmpeg_integration/video_processor.dart';
@@ -80,13 +97,16 @@ final _cameraDataSourceProvider = Provider<CameraDataSource>((ref) {
 final _permissionDataSourceProvider = Provider<PermissionDataSource>((ref) {
   return PermissionDataSourceImpl();
 });
-final _cameraInitializerDataSourceProvider = Provider<CameraInitializerDataSource>((ref) {
-  return CameraInitializerDataSourceImpl();
-});
+final _cameraInitializerDataSourceProvider =
+    Provider<CameraInitializerDataSource>((ref) {
+      return CameraInitializerDataSourceImpl();
+    });
 final _galleryDataSourceProvider = Provider<GalleryDataSource>((ref) {
   return GalleryDataSourceImpl();
 });
-final _userInfoRemoteDataSourceProvider = Provider<UserInfoRemoteDataSource>((ref) {
+final _userInfoRemoteDataSourceProvider = Provider<UserInfoRemoteDataSource>((
+  ref,
+) {
   return UserInfoRemoteDataSourceImpl(FirebaseFirestore.instance);
 });
 final _bannerDataSourceProvider = Provider<BannerDataSource>((ref) {
@@ -96,10 +116,24 @@ final _userReadDataSourceProvider = Provider<UserReadDataSource>((ref) {
   return UserReadDataSourceImpl(FirebaseFirestore.instance);
 });
 final _userUpdateDataSourceProvider = Provider<UserUpdateDataSource>((ref) {
-  return UserUpdateDataSourceImpl(firestore: FirebaseFirestore.instance,
-                                  storage: FirebaseStorage.instance,
-                                  auth: FirebaseAuth.instance);
+  return UserUpdateDataSourceImpl(
+    firestore: FirebaseFirestore.instance,
+    storage: FirebaseStorage.instance,
+    auth: FirebaseAuth.instance,
+  );
 });
+final _boulderProblemReadDataSourceProvider =
+    Provider<BoulderProblemReadDataSource>((ref) {
+      return BoulderProblemReadDataSourceImpl(FirebaseFirestore.instance);
+    });
+final _boulderProblemCreateDataSourceProvider =
+    Provider<BoulderProblemCreateDataSource>((ref) {
+      return BoulderProblemCreateDataSourceImpl(FirebaseFirestore.instance);
+    });
+final _boulderProblemUpdateDataSourceProvider =
+    Provider<BoulderProblemUpdateDataSource>((ref) {
+      return BoulderProblemUpdateDataSourceImpl(FirebaseFirestore.instance);
+    });
 
 // Platform-based VideoProcessor Provider
 final videoProcessorProvider = Provider<VideoProcessor>((ref) {
@@ -122,19 +156,28 @@ final _cameraRepositoryProvider = Provider<CameraRepository>((ref) {
 final _permissionRepositoryProvider = Provider<PermissionRepository>((ref) {
   return PermissionRepositoryImpl(ref.read(_permissionDataSourceProvider));
 });
-final _cameraInitializerRepositoryProvider = Provider<CameraInitializerRepository>((ref) {
-  return CameraInitializerRepositoryImpl(ref.read(_cameraInitializerDataSourceProvider));
-});
+final _cameraInitializerRepositoryProvider =
+    Provider<CameraInitializerRepository>((ref) {
+      return CameraInitializerRepositoryImpl(
+        ref.read(_cameraInitializerDataSourceProvider),
+      );
+    });
 final _galleryRepositoryProvider = Provider<GalleryRepository>((ref) {
   return GalleryRepositoryImpl(ref.read(_galleryDataSourceProvider));
 });
-final _userInfoRemoteRepositoryProvider = Provider<UserInfoRemoteRepository>((ref) {
-  return UserInfoRemoteRepositoryImpl(remoteDataSource: ref.read(_userInfoRemoteDataSourceProvider));
+final _userInfoRemoteRepositoryProvider = Provider<UserInfoRemoteRepository>((
+  ref,
+) {
+  return UserInfoRemoteRepositoryImpl(
+    remoteDataSource: ref.read(_userInfoRemoteDataSourceProvider),
+  );
 });
 final _bannerRepositoryProvider = Provider<BannerRepository>((ref) {
   return BannerRepositoryImpl(ref.read(_bannerDataSourceProvider));
 });
-final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((ref) {
+final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((
+  ref,
+) {
   return VideoProcessorRepositoryImpl(ref.read(videoProcessorProvider));
 });
 final boulderProblemRepositoryProvider = Provider<BoulderProblemRepository>((ref) {
@@ -146,6 +189,24 @@ final _userReadRepositoryProvider = Provider<UserReadRepository>((ref) {
 final _userUpdateRepositoryProvider = Provider<UserUpdateRepository>((ref) {
   return UserUpdateRepositoryImpl(ref.read(_userUpdateDataSourceProvider));
 });
+final _boulderProblemReadRepositoryProvider =
+    Provider<BoulderProblemReadRepository>((ref) {
+      return BoulderProblemReadRepositoryImpl(
+        ref.read(_boulderProblemReadDataSourceProvider),
+      );
+    });
+final _boulderProblemCreateRepositoryProvider =
+    Provider<BoulderProblemCreateRepository>((ref) {
+      return BoulderProblemCreateRepositoryImpl(
+        ref.read(_boulderProblemCreateDataSourceProvider),
+      );
+    });
+final _boulderProblemUpdateRepositoryProvider =
+    Provider<BoulderProblemUpdateRepository>((ref) {
+      return BoulderProblemUpdateRepositoryImpl(
+        ref.read(_boulderProblemUpdateDataSourceProvider),
+      );
+    });
 
 // Usecase Providers
 final gymUsecaseProvider = Provider<GymUsecase>((ref) {
@@ -157,8 +218,12 @@ final cameraUsecaseProvider = Provider<CameraUsecase>((ref) {
 final permissionUsecaseProvider = Provider<PermissionUsecase>((ref) {
   return PermissionUsecaseImpl(ref.read(_permissionRepositoryProvider));
 });
-final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((ref) {
-  return CameraInitializerUsecaseImpl(ref.read(_cameraInitializerRepositoryProvider));
+final cameraInitializerUsecaseProvider = Provider<CameraInitializerUsecase>((
+  ref,
+) {
+  return CameraInitializerUsecaseImpl(
+    ref.read(_cameraInitializerRepositoryProvider),
+  );
 });
 final galleryUsecaseProvider = Provider<GalleryUsecase>((ref) {
   return GalleryUsecaseImpl(ref.read(_galleryRepositoryProvider));
@@ -166,8 +231,12 @@ final galleryUsecaseProvider = Provider<GalleryUsecase>((ref) {
 final saveUserInfoUsecaseProvider = Provider<SaveUserInfoUsecase>((ref) {
   return SaveUserInfoUsecaseImpl(ref.read(_userInfoRemoteRepositoryProvider));
 });
-final marketingAgreementUseCaseProvider = Provider<MarketingAgreementUseCase>((ref) {
-  return MarketingAgreementUseCaseImpl(ref.read(_userInfoRemoteRepositoryProvider));
+final marketingAgreementUseCaseProvider = Provider<MarketingAgreementUseCase>((
+  ref,
+) {
+  return MarketingAgreementUseCaseImpl(
+    ref.read(_userInfoRemoteRepositoryProvider),
+  );
 });
 final videoProcessorUsecaseProvider = Provider<VideoProcessorUsecase>((ref) {
   return VideoProcessorUsecaseImpl(ref.read(videoProcessorRepositoryProvider));
@@ -181,6 +250,34 @@ final userInfoUsecaseProvider = Provider<UserInfoUseCase>((ref) {
 final userInfoUpdateUsecaseProvider = Provider<UserInfoUpdateUsecase>((ref) {
   return UserInfoUpdateUsecaseImpl(ref.read(_userUpdateRepositoryProvider));
 });
-final userProfileImageUpdateUsecaseProvider = Provider<UserProfileImageUpdateUsecase>((ref) {
-  return UserProfileImageUpdateUsecaseImpl(ref.read(_userUpdateRepositoryProvider));
+final userProfileImageUpdateUsecaseProvider =
+    Provider<UserProfileImageUpdateUsecase>((ref) {
+      return UserProfileImageUpdateUsecaseImpl(
+        ref.read(_userUpdateRepositoryProvider),
+      );
+    });
+final getBoulderProblemsUsecaseProvider = Provider<GetBoulderProblemsUsecase>((
+  ref,
+) {
+  return GetBoulderProblemsUsecaseImpl(
+    ref.read(_boulderProblemReadRepositoryProvider),
+  );
 });
+final createBoulderProblemUsecaseProvider =
+    Provider<CreateBoulderProblemUsecase>((ref) {
+      return CreateBoulderProblemUsecaseImpl(
+        ref.read(_boulderProblemCreateRepositoryProvider),
+      );
+    });
+final createBoulderProblemsUsecaseProvider =
+    Provider<CreateBoulderProblemsUsecase>((ref) {
+      return CreateBoulderProblemsUsecaseImpl(
+        ref.read(_boulderProblemCreateRepositoryProvider),
+      );
+    });
+final updateBoulderProblemUsecaseProvider =
+    Provider<UpdateBoulderProblemUsecase>((ref) {
+      return UpdateBoulderProblemUsecaseImpl(
+        ref.read(_boulderProblemUpdateRepositoryProvider),
+      );
+    });

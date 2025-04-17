@@ -8,7 +8,7 @@ import 'package:weclimb_revive/presentation/providers/providers.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/widgets/gym_favourite_button.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_view_model.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
-import 'package:weclimb_revive/presentation/pages/simple_record_page/simple_record_page.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/simple_record_page.dart';
 
 enum GymSearchType { search, camera, favourite, homeGym, record }
 
@@ -41,11 +41,7 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
   }
 
   void _navigateToGymPage(ClimbingGym gym) {
-    Navigator.pushNamed(
-      context,
-      '/gym_detail',
-      arguments: gym,
-    );
+    Navigator.pushNamed(context, '/gym_detail', arguments: gym);
   }
 
   void _navigateToSimpleRecordPage(ClimbingGym gym) {

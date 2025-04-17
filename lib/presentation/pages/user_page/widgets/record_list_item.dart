@@ -10,7 +10,7 @@ class RecordListItem extends StatelessWidget {
   const RecordListItem({
     super.key,
     required this.gymName,
-    required this.visitCount,
+    required this.tryTimes,
     required this.completeCount,
     required this.gradeItems,
     required this.date,
@@ -19,7 +19,7 @@ class RecordListItem extends StatelessWidget {
   });
   // final RecordProblem recordProblem;
   final String gymName;
-  final int visitCount;
+  final int tryTimes;
   final int completeCount;
   final List<GradeItem> gradeItems;
   final DateTime date;
@@ -78,7 +78,7 @@ class RecordListItem extends StatelessWidget {
                               ),
                               SizedBox(width: 4),
                               Text(
-                                "${visitCount}회",
+                                "${tryTimes}회",
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey[900],
