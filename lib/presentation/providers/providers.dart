@@ -12,6 +12,7 @@ final cameraViewModelProvider = ChangeNotifierProvider.autoDispose<CameraViewMod
     galleryUsecase: ref.read(galleryUsecaseProvider),
     permissionUsecase: ref.read(permissionUsecaseProvider),
     videoProcessorUsecase: ref.read(videoProcessorUsecaseProvider),
+    boulderProblemRepository: ref.read(boulderProblemRepositoryProvider),
   );
 });
 

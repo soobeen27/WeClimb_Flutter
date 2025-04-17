@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:weclimb_revive/core/constants/color_constants.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// 색상 선택 다이얼로그
 Future<String?> showColorSelectionDialog(
@@ -254,6 +255,54 @@ Widget _buildGradeOption(
   String colorName,
   double size,
 ) {
+  // '별' 난이도 처리
+  if (gradeName == '별') {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => Navigator.of(context).pop(gradeName),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // 더 큰 별 이미지
+              SvgPicture.asset(
+                'assets/chips/GradesImage/star.svg',
+                width: size * 0.9,  // 컨테이너 크기의 70%로 설정
+                height: size * 0.9,
+              ),
+              // 중앙에 겹쳐진 텍스트
+              Center(
+                child: Text(
+                  gradeName,
+                  style: TextStyle(
+                    fontSize: size * 0.25,
+                    color: Colors.white,  // 텍스트 색상을 흰색으로 변경
+                    fontWeight: FontWeight.bold,
+                    shadows: [
+                      // 가독성을 위한 텍스트 그림자 추가
+                      Shadow(
+                        color: Colors.black.withOpacity(0.5),
+                        blurRadius: 2,
+                        offset: Offset(1, 1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   // 에픽클라임 특수 난이도 처리 (예: 노검, 초검, 파검, 빨검)
   if (gradeName.endsWith('검')) {
     Color borderColor = switch (gradeName) {
@@ -315,7 +364,7 @@ Widget _buildGradeOption(
         height: size,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: color.opacity < 0.5  // 밝은 색상일 때만 테두리 추가
+          border: color.opacity < 0.5 && !gradeName.startsWith('B')  // 'B' 시리즈는 테두리 제외
               ? Border.all(color: Colors.black, width: 1)
               : null,
         ),

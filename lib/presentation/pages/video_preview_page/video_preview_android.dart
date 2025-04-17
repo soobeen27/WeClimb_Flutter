@@ -213,12 +213,14 @@ class VideoPreviewAndroid implements VideoPreviewPlatformInterface {
           child: Container(
             color: Colors.black,
             child: Center(
-              child: AspectRatio(
-                aspectRatio: 9.0 / 16.0, // 세로 영상 비율 (9:16)
-                child: ClipRect(
-                  child: Transform.scale(
-                    scale: videoScale,
-                    alignment: Alignment.center,
+              child: Transform.scale(
+                scale: 1.8, // 영상을 크게 확대
+                child: FittedBox(
+                  fit: BoxFit.fill,
+                  alignment: Alignment.center,
+                  child: SizedBox(
+                    width: actualVideoWidth,
+                    height: actualVideoHeight,
                     child: VideoPlayer(controller),
                   ),
                 ),
@@ -266,33 +268,43 @@ class VideoPreviewAndroid implements VideoPreviewPlatformInterface {
     final containerHeight = containerWidth * (16.0/9.0);
     final overlayHeight = (containerHeight - targetHeight) / 2.0;
     
+    // 기본 레이아웃 계산
+    final baseOverlayHeight = overlayHeight;
+    final extraOverlayHeight = overlayHeight * 0.5; // 추가 확장 영역 (50% 더 확장)
+    
+    // 중앙 표시 영역 위치
+    final centerY = baseOverlayHeight; 
+    
+    // 상단 오버레이 - 위로만 확장 (더 위쪽으로 늘어남)
     stackChildren.add(
       Positioned(
-        top: 0,
+        top: -extraOverlayHeight, // 위쪽으로 추가 확장
         left: 0,
         right: 0,
-        height: overlayHeight,
+        height: baseOverlayHeight + extraOverlayHeight, // 기존 높이 + 추가 높이
         child: Container(
           color: Colors.black,
         ),
       ),
     );
     
+    // 하단 오버레이 - 아래로만 확장 (더 아래쪽으로 늘어남)
     stackChildren.add(
       Positioned(
-        bottom: 0,
+        bottom: -extraOverlayHeight, // 아래쪽으로 추가 확장
         left: 0,
         right: 0,
-        height: overlayHeight,
+        height: baseOverlayHeight + extraOverlayHeight, // 기존 높이 + 추가 높이
         child: Container(
           color: Colors.black,
         ),
       ),
     );
     
+    // 중앙 가이드 영역
     stackChildren.add(
       Positioned(
-        top: overlayHeight,
+        top: centerY,
         left: 0,
         right: 0,
         height: targetHeight,

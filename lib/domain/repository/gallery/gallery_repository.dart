@@ -14,7 +14,7 @@ abstract class GalleryRepository {
   Future<String?> generateThumbnail(String videoPath);
   
   /// 비디오 썸네일 데이터 가져오기 (캐싱 포함)
-  Future<Uint8List?> getVideoThumbnail(String videoPath, {int quality});
+  Future<Uint8List?> getVideoThumbnail(String videoPath, {int quality = 50});
   
   /// ID로 비디오 파일 가져오기
   Future<File?> getVideoFileById(String assetId);
@@ -30,4 +30,7 @@ abstract class GalleryRepository {
   
   /// 갤러리에서 최신 비디오 파일 가져오기
   Future<Map<String, String?>?> getLatestVideoFromGallery();
+  
+  /// 운동 세션 시작 시간 설정 메서드 추가
+  void setWorkoutSessionStartTime(DateTime startTime);
 } 

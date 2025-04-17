@@ -15,7 +15,6 @@ class UserDTO {
   final Timestamp lastModified;
   final Timestamp creationDate;
   final String? homeGym;
-  final List<BoulderProblem>? recordedProblems;
 
   UserDTO({
     required this.marketingAggrement,
@@ -30,7 +29,6 @@ class UserDTO {
     required this.lastModified,
     required this.creationDate,
     this.homeGym,
-    this.recordedProblems,
   });
 
   static UserDTO fromFirestore(Map<String, dynamic> data) {
@@ -50,7 +48,6 @@ class UserDTO {
       lastModified: data['lastModified'] ?? Timestamp.now(),
       creationDate: data['creationDate'] ?? Timestamp.now(),
       homeGym: data['homeGym'] as String?,
-      recordedProblems: data['recordedProblems'],
     );
   }
 

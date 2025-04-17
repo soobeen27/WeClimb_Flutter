@@ -20,6 +20,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:weclimb_revive/presentation/pages/profile_page/profile_setting.dart';
 
 List<CameraDescription>? cameras;
+// 전역 Navigator 키 추가
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -62,6 +65,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'title',
+      navigatorKey: navigatorKey,
       theme: ThemeData(
         primarySwatch: Colors.blue,
         splashFactory: NoSplash.splashFactory,

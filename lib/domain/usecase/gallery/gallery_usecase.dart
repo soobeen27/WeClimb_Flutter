@@ -30,6 +30,9 @@ abstract class GalleryUsecase {
   
   /// 갤러리에서 최신 비디오 파일 가져오기
   Future<Map<String, String?>?> getLatestVideoFromGallery();
+  
+  /// 운동 세션 시작 시간 설정
+  void setWorkoutSessionStartTime(DateTime startTime);
 }
 
 class GalleryUsecaseImpl implements GalleryUsecase {
@@ -83,5 +86,14 @@ class GalleryUsecaseImpl implements GalleryUsecase {
   @override
   Future<Map<String, String?>?> getLatestVideoFromGallery() {
     return _galleryRepository.getLatestVideoFromGallery();
+  }
+  
+  @override
+  void setWorkoutSessionStartTime(DateTime startTime) {
+    try {
+      _galleryRepository.setWorkoutSessionStartTime(startTime);
+    } catch (e) {
+      print('운동 세션 시작 시간 설정 실패 (Repository): $e');
+    }
   }
 } 

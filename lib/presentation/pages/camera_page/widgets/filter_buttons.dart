@@ -31,6 +31,9 @@ class FilterButton extends StatelessWidget {
       developer.log('FilterButton build - text: $text, colorChipAsset: $colorChipAsset', name: 'FilterButton');
     }
 
+    // 별 난이도 특별 처리
+    final String effectiveAsset = text == '별' ? 'assets/chips/GradesImage/star.svg' : colorChipAsset ?? '';
+
     return Container(
       margin: EdgeInsets.only(bottom: width * 0.2),  
       width: width,
@@ -61,7 +64,7 @@ class FilterButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              if (colorChipAsset != null)
+              if (effectiveAsset.isNotEmpty)
                 Center(
                   child: Container(
                     width: width * 0.4,
@@ -71,11 +74,11 @@ class FilterButton extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     child: SvgPicture.asset(
-                      colorChipAsset!,
+                      effectiveAsset,
                       fit: BoxFit.contain,
                       placeholderBuilder: (context) {
                         if (kDebugMode) {
-                          developer.log('SVG 로드 실패: $colorChipAsset', name: 'FilterButton');
+                          developer.log('SVG 로드 실패: $effectiveAsset', name: 'FilterButton');
                         }
                         return Container(
                           width: width * 0.4,
