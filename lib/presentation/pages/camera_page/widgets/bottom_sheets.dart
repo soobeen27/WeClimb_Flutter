@@ -9,7 +9,9 @@ import 'package:weclimb_revive/presentation/pages/problem_list_page/widgets/prob
 import 'package:intl/intl.dart';
 import 'dart:io';
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart';
 
 class CompletionBottomSheet extends StatefulWidget {
   final BoulderProblem problem;
@@ -512,15 +514,114 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
                                       ),
                                       child: TextButton(
                                         onPressed: () {
-                                          Navigator.pushReplacement(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) => ProblemListScreen(
-                                                problems: widget.problems,
-                                                navigateToHomeAfterComplete: true,
+                                          // 문제가 있으면 문제 목록 화면으로, 없으면 확인 다이얼로그 표시
+                                          if (widget.problems.isNotEmpty) {
+                                            Navigator.pushReplacement(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) => ProblemListScreen(
+                                                  problems: widget.problems,
+                                                  navigateToHomeAfterComplete: true,
+                                                ),
                                               ),
-                                            ),
-                                          );
+                                            );
+                                          } else {
+                                            // 문제가 없을 때 종료 확인 다이얼로그 표시
+                                            showDialog(
+                                              context: context,
+                                              builder: (BuildContext dialogContext) {
+                                                return Dialog(
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius: BorderRadius.circular(20),
+                                                  ),
+                                                  child: Container(
+                                                    padding: const EdgeInsets.all(24),
+                                                    child: Column(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        // 제목
+                                                        const Text(
+                                                          '운동을 종료할까요?',
+                                                          style: TextStyle(
+                                                            fontSize: 20,
+                                                            fontWeight: FontWeight.bold,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 8),
+                                                        // 부제목
+                                                        Text(
+                                                          '지금까지의 기록을 저장하고 종료합니다.',
+                                                          style: TextStyle(
+                                                            fontSize: 14,
+                                                            color: Colors.grey[800],
+                                                          ),
+                                                        ),
+                                                        const SizedBox(height: 12),
+                                                        // 버튼 영역
+                                                        Row(
+                                                          children: [
+                                                            // 계속하기 버튼
+                                                            Expanded(
+                                                              child: InkWell(
+                                                                onTap: () {
+                                                                  Navigator.of(dialogContext).pop(); // 다이얼로그 닫기
+                                                                },
+                                                                child: Container(
+                                                                  height: 56,
+                                                                  decoration: BoxDecoration(
+                                                                    border: Border.all(color: Colors.grey[400]!),
+                                                                    borderRadius: BorderRadius.circular(12),
+                                                                  ),
+                                                                  child: const Center(
+                                                                    child: Text(
+                                                                      '계속하기',
+                                                                      style: TextStyle(
+                                                                        fontSize: 16,
+                                                                        fontWeight: FontWeight.w500,
+                                                                        color: Colors.black,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                            const SizedBox(width: 12),
+                                                            // 종료하기 버튼
+                                                            Expanded(
+                                                              child: InkWell(
+                                                                onTap: () {
+                                                                  Navigator.of(dialogContext).pop(); // 다이얼로그 닫기
+                                                                  Navigator.of(context).pushNamedAndRemoveUntil('/homepage', (route) => false);
+                                                                },
+                                                                child: Container(
+                                                                  height: 56,
+                                                                  decoration: BoxDecoration(
+                                                                    color: const Color(0xFF8726E3), // 보라색 배경
+                                                                    borderRadius: BorderRadius.circular(12),
+                                                                  ),
+                                                                  child: const Center(
+                                                                    child: Text(
+                                                                      '종료하기',
+                                                                      style: TextStyle(
+                                                                        fontSize: 16,
+                                                                        fontWeight: FontWeight.w500,
+                                                                        color: Colors.white,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                );
+                                              },
+                                            );
+                                          }
                                         },
                                         style: TextButton.styleFrom(
                                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
@@ -658,8 +759,8 @@ class _ProblemListBottomSheetState extends ConsumerState<ProblemListBottomSheet>
 
   Widget _buildProblemItem(BuildContext context, BoulderProblem problem) {
     final bool isSelected = selectedProblem?.uid == problem.uid;
-    // 패스 처리된 문제만 선택 가능 (finish가 true이고 satisfaction이 null인 경우)
-    final bool canBeSelected = problem.finish && problem.satisfaction == null;
+    // 패스 처리된 문제만 선택 가능 (finish가 false인 경우)
+    final bool canBeSelected = !problem.finish;
 
     return GestureDetector(
       onTap: canBeSelected ? () {

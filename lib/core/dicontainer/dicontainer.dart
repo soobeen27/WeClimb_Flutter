@@ -282,4 +282,4 @@ final updateBoulderProblemUsecaseProvider =
       return UpdateBoulderProblemUsecaseImpl(
         ref.read(_boulderProblemUpdateRepositoryProvider),
       );
-    });
+});

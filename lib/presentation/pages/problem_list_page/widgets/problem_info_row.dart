@@ -117,7 +117,7 @@ class ProblemSatisfactionRow extends StatelessWidget {
                   ),
                 )
           : const Text(
-              "시도 중",
+              "패스",
               style: TextStyle(
                 fontSize: 16,
                 color: Colors.black,
