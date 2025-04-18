@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/providers/providers.dart';
+import 'package:weclimb_revive/presentation/providers/boulder_problem_provider.dart';
 import 'package:weclimb_revive/presentation/pages/problem_list_page/problem_list_screen.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
 import 'package:weclimb_revive/core/constants/app_constants.dart';
@@ -23,6 +24,8 @@ import 'package:weclimb_revive/presentation/pages/camera_page/widgets/recording_
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/capture_button.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/filter_button_stack.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/widgets/zoom_indicator.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/widgets/history_button.dart';
+import 'package:weclimb_revive/presentation/pages/camera_page/widgets/history_bottom_sheet.dart';
 
 class CameraPage extends ConsumerStatefulWidget {
   final ClimbingGym? selectedGym;
@@ -39,7 +42,7 @@ class CameraPage extends ConsumerStatefulWidget {
 class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObserver {
   // 앱 상태 감지를 위한 시간 기록 변수
   DateTime? _lastPausedTime;
-  
+
   @override
   void initState() {
     super.initState();
@@ -419,6 +422,49 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
             captureButtonBottom: captureButtonBottom,
             screenWidth: screenWidth,
           ),
+
+        // 히스토리 버튼 (좌측 하단)
+        if (!viewModel.isRecording && viewModel.shouldCreateNewProblem)
+          Positioned(
+            right: 24,
+            bottom: captureButtonBottom + (captureButtonSize - galleryButtonSize) / 2,
+            child: Consumer(
+              builder: (context, ref, _) {
+                // selectedGym은 providers.dart에서 정의된 프로바이더 사용
+                final selectedGym = viewModel.selectedGym;
+                
+                // boulderProblemProvider의 데이터 접근
+                return ref.watch(boulderProblemProvider).when(
+                  data: (problems) {
+                    if (selectedGym != null && problems.isNotEmpty) {
+                      // 한달 이내의 패스된 문제들 필터링
+                      final oneMonthAgo = DateTime.now().subtract(const Duration(days: 30));
+                      final passProblems = problems.where((p) => 
+                        !p.finish && // 패스된 문제 (finish=false)
+                        p.date.isAfter(oneMonthAgo) && // 한달 이내
+                        p.gymName == selectedGym.name // 현재 선택된 암장
+                      ).toList();
+
+                      // 패스된 문제가 있을 경우만 히스토리 버튼 표시
+                      if (passProblems.isNotEmpty) {
+                        return HistoryButton(
+                          captureButtonBottom: captureButtonBottom,
+                          screenHeight: screenHeight,
+                          screenWidth: screenWidth,
+                          buttonSize: galleryButtonSize,
+                          onHistoryPressed: () => _showHistoryBottomSheet(context, selectedGym),
+                        );
+                      }
+                    }
+                    // 패스된 문제가 없으면 공백 표시
+                    return const SizedBox.shrink();
+                  },
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
@@ -460,8 +506,7 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
           if (!mounted) return;
           
           if (success) {
-              setState(() {});
-              // 성공 스낵바는 이미 표시되었으므로 제거
+            setState(() {});
           } else {
             // 실패한 경우에만 스낵바 표시
             ScaffoldMessenger.of(context).showSnackBar(
@@ -473,20 +518,11 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
           }
         },
         onFinishWorkout: (satisfaction) async {
-          // 비동기 작업 전에 스낵바 먼저 표시
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('문제가 완료 처리되었습니다.'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-          
           // 만족도를 입력한 후 문제 완료 처리
           final success = await viewModel.markAsCompleted(satisfaction: satisfaction);
           if (!mounted) return;
           
           if (success) {
-              setState(() {});
             // 문제목록 화면으로 이동하고 등반 완료 후 홈 화면으로 이동하도록 설정
             Navigator.push(
               context,
@@ -602,7 +638,7 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Container(
+      child: Container(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -628,7 +664,7 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
                 SizedBox(height: 12),
                 // 버튼 영역
                 Row(
-                  children: [
+          children: [
                     // 좀만 더 하기 버튼
                     Expanded(
                       child: InkWell(
@@ -746,21 +782,21 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
 
   // 오류 다이얼로그 표시
   void _showErrorDialog(String message) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
         title: const Text('카메라 초기화 오류'),
         content: Text(message),
-        actions: [
-          TextButton(
+                      actions: [
+                        TextButton(
             onPressed: () {
               Navigator.of(context).pop();
               Navigator.of(context).pop(); // 카메라 화면도 닫기
             },
             child: const Text('뒤로가기'),
-          ),
-          TextButton(
-            onPressed: () {
+                        ),
+                        TextButton(
+                          onPressed: () {
               Navigator.of(context).pop();
               
               // 초기화 재시도
@@ -852,18 +888,22 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
                       child: InkWell(
                         onTap: () {
                           Navigator.pop(context);
+                          
+                          // ViewModel을 통해 세션 종료 처리
+                          viewModel.finishSession(ref: ref);
+                          
                           final problems = viewModel.problems;
-                          if (problems.isNotEmpty) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ProblemListScreen(
-                                  problems: problems,
-                                  navigateToHomeAfterComplete: true,
+                            if (problems.isNotEmpty) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ProblemListScreen(
+                                    problems: problems,
+                                    navigateToHomeAfterComplete: true,
+                                  ),
                                 ),
-                              ),
-                            );
-                          } else {
+                              );
+                            } else {
                             Navigator.of(context).pushNamedAndRemoveUntil('/homepage', (route) => false);
                           }
                         },
@@ -887,14 +927,30 @@ class CameraPageState extends ConsumerState<CameraPage> with WidgetsBindingObser
                       ),
                     ),
                   ],
-                ),
-              ],
             ),
-          ),
+          ],
+        ),
+      ),
         );
       },
     );
   }
-}
 
+  void _showHistoryBottomSheet(BuildContext context, ClimbingGym selectedGym) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      isDismissible: true,
+      enableDrag: true,
+      builder: (context) => HistoryBottomSheet(
+        selectedGym: selectedGym,
+        onClose: () => Navigator.pop(context),
+        onRetryProblem: (problem) {
+          ref.read(cameraViewModelProvider).retryProblem(problem);
+        },
+      ),
+    );
+  }
+}
 

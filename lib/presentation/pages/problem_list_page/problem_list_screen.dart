@@ -39,11 +39,8 @@ class ProblemListScreen extends ConsumerWidget {
 
     return WillPopScope(
       onWillPop: () async {
-        if (navigateToHomeAfterComplete) {
-          Navigator.of(context).popUntil((route) => route.isFirst);
-          return false;
-        }
-        return true; // 일반 뒤로가기 동작 허용
+        // 모든 경우에 일반 뒤로가기 동작 허용 (카메라 화면으로 돌아감)
+        return true;
       },
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -231,8 +228,7 @@ class ProblemListScreen extends ConsumerWidget {
                                                 ...List.generate(
                                                   problem.tryTimes,
                                                   (index) {
-                                                    final attemptIndex = problem.tryTimes - 1 - index;
-                                                    final attempt = problem.attempts[attemptIndex];
+                                                    final attempt = problem.attempts[index];
                                                     return Padding(
                                                       padding: const EdgeInsets.only(left: 8),
                                                       child: GestureDetector(
@@ -269,7 +265,7 @@ class ProblemListScreen extends ConsumerWidget {
                                                               // 시도 번호 텍스트 (항상 표시)
                                                               Center(
                                                                 child: Text(
-                                                                    '${attemptIndex + 1}', 
+                                                                    '${problem.tryTimes - index}', 
                                                                     style: const TextStyle(
                                                                       color: Colors.white,
                                                                       fontSize: 16,
@@ -410,6 +406,16 @@ class ProblemListScreen extends ConsumerWidget {
                               
                               return ElevatedButton(
                                 onPressed: () async {
+                                  final cameraViewModel = ref.read(cameraViewModelProvider);
+                                  // 최종 데이터 업로드 시도
+                                  try {
+                                    print("운동 종료: 최종 데이터 업로드 시도");
+                                    await cameraViewModel.finishSession(ref: ref);
+                                    print("최종 데이터 업로드 완료");
+                                  } catch (e) {
+                                    print("최종 데이터 업로드 실패: $e");
+                                  }
+                                  
                                   final saveOnlyCompleted = ref.read(saveOnlyCompletedVideosProvider);
                                   if (saveOnlyCompleted) {
                                     print('전체 문제 수: ${displayProblems.length}');

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/presentation/pages/camera_page/camera_view_model.dart';
 import 'package:weclimb_revive/presentation/providers/providers.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// 갤러리 버튼 위젯
 class GalleryButton extends ConsumerWidget {
@@ -67,11 +68,22 @@ class GalleryButton extends ConsumerWidget {
               ),
               // 썸네일이 없을 때 (갤러리 아이콘 또는 로딩 표시)
               child: latestAttempt?.thumbnailPath == null
-                  ? Icon(
-                      // 시도가 있지만 썸네일이 아직 생성 안된 경우 로딩 표시 가능
-                      hasAttempts ? Icons.hourglass_empty : Icons.photo_library,
-                      size: galleryButtonSize * 0.6,
-                      color: Colors.grey[600],
+                  ? Center(
+                      child: hasAttempts
+                        ? Icon(
+                            Icons.hourglass_empty,
+                            size: galleryButtonSize * 0.6,
+                            color: Colors.grey[600],
+                          )
+                        : SvgPicture.asset(
+                            'assets/icons/Group.svg',
+                            width: galleryButtonSize * 0.6,
+                            height: galleryButtonSize * 0.6,
+                            colorFilter: ColorFilter.mode(
+                              Colors.black!,
+                              BlendMode.srcIn,
+                            ),
+                          ),
                     )
                   : null,
             ),
