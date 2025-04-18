@@ -18,6 +18,7 @@ import 'package:weclimb_revive/presentation/pages/gym_detail_page/gym_detail_pag
 import 'package:weclimb_revive/presentation/pages/onboarding_page/signup_complete_page/signup_complete_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:weclimb_revive/presentation/pages/profile_page/profile_setting.dart';
+import 'package:weclimb_revive/presentation/pages/setting_page/preferences_page.dart';
 
 List<CameraDescription>? cameras;
 // 전역 Navigator 키 추가
@@ -48,7 +49,7 @@ void main() async {
           .read(cameraInitializerUsecaseProvider)
           .initializeCameras();
 
-  final initialRoute = FirebaseAuth.instance.currentUser == null ? '/' : '/';
+  final initialRoute = FirebaseAuth.instance.currentUser == null ? '/' : '/homepage';
 
   runApp(
     ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)),
@@ -97,6 +98,7 @@ class MyApp extends StatelessWidget {
         '/gym_detail': (context) => const GymDetailPage(),
         '/signupcompletepage': (context) => SignupCompletePage(),
         '/profilesettingpage': (context) => ProfileSettingPage(),
+        '/preferences': (context) => const PreferencesPage(),
       },
     );
   }

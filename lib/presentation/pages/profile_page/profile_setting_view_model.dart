@@ -11,7 +11,7 @@ class ProfileSettingState {
   final TextEditingController reachController;
   final bool isValidNickname;
   final String? profileImageUrl;
-  final String? homeGymName;
+  final String? homeGym;
 
   ProfileSettingState({
     required this.nicknameController,
@@ -19,7 +19,7 @@ class ProfileSettingState {
     required this.reachController,
     required this.isValidNickname,
     this.profileImageUrl,
-    this.homeGymName,
+    this.homeGym,
   });
 
   ProfileSettingState copyWith({
@@ -28,7 +28,7 @@ class ProfileSettingState {
     TextEditingController? reachController,
     bool? isValidNickname,
     String? profileImageUrl,
-    String? homeGymName,
+    String? homeGym,
   }) {
     return ProfileSettingState(
       nicknameController: nicknameController ?? this.nicknameController,
@@ -36,7 +36,7 @@ class ProfileSettingState {
       reachController: reachController ?? this.reachController,
       isValidNickname: isValidNickname ?? this.isValidNickname,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
-      homeGymName: homeGymName ?? this.homeGymName,
+      homeGym: homeGym ?? this.homeGym,
     );
   }
 }
@@ -48,9 +48,22 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     final heightController = TextEditingController();
     final reachController = TextEditingController();
 
-    final userReadUseCase = ref.read(userInfoUsecaseProvider);
+    nicknameController.addListener(_validateNickname);
 
-    userReadUseCase.execute().then((user) {
+    // Initial placeholder state
+    final initialState = ProfileSettingState(
+      nicknameController: nicknameController,
+      heightController: heightController,
+      reachController: reachController,
+      isValidNickname: false,
+      profileImageUrl: null,
+      homeGym: null,
+    );
+
+    // Load user data after initial build
+    Future.microtask(() async {
+      final user = await ref.read(userInfoUsecaseProvider).execute();
+      print('[DEBUG] user loaded: ${user?.userName}, homeGym: ${user?.homeGym}');
       if (user != null) {
         nicknameController.text = user.userName;
         if (user.height != null) {
@@ -59,25 +72,38 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
         if (user.armReach != null) {
           reachController.text = user.armReach.toString();
         }
-        // Set homeGymName from user data
-        state = state.copyWith(homeGymName: user.homeGym);
+
+        state = state.copyWith(
+          profileImageUrl: user.profileImageUrl,
+          homeGym: user.homeGym ?? '',
+        );
       }
     });
-
-    nicknameController.addListener(_validateNickname);
 
     ref.onDispose(() {
       dispose();
     });
 
-    return ProfileSettingState(
-      nicknameController: nicknameController,
-      heightController: heightController,
-      reachController: reachController,
-      isValidNickname: false,
-      profileImageUrl: null,
-      homeGymName: null,
-    );
+    return initialState;
+  }
+
+  Future<void> refreshUserInfo() async {
+    final user = await ref.read(userInfoUsecaseProvider).execute();
+    if (user != null) {
+      final nicknameController = TextEditingController(text: user.userName);
+      final heightController = TextEditingController(text: user.height?.toString() ?? '');
+      final reachController = TextEditingController(text: user.armReach?.toString() ?? '');
+
+      nicknameController.addListener(_validateNickname);
+
+      state = state.copyWith(
+        nicknameController: nicknameController,
+        heightController: heightController,
+        reachController: reachController,
+        profileImageUrl: user.profileImageUrl,
+        homeGym: user.homeGym ?? '',
+      );
+    }
   }
 
   void _validateNickname() {
@@ -103,7 +129,7 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
   }
 
   void updateHomeGym(String name) {
-    state = state.copyWith(homeGymName: name);
+    state = state.copyWith(homeGym: name);
   }
 
   void setProfileImageUrl(String url) {
@@ -131,8 +157,8 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
       await userInfoUpdateUsecase.execute<int>(armReach, 'armReach');
     }
 
-    if (state.homeGymName != null) {
-      await userInfoUpdateUsecase.execute<String>(state.homeGymName!, 'homeGym');
+    if (state.homeGym != null) {
+      await userInfoUpdateUsecase.execute<String>(state.homeGym!, 'homeGym');
     }
   }
 }
