@@ -38,15 +38,26 @@ class SimpleRecordResultPage extends ConsumerWidget {
               const SizedBox(height: 16),
               Expanded(
                 child: ListView.builder(
-                  itemCount: boulderProblems.length + 1,
+                  itemCount:
+                      (boulderProblems.isEmpty
+                          ? 1
+                          : boulderProblems.length + 1),
                   itemBuilder: (context, index) {
                     if (index == 0) {
                       return description();
                     }
-                    return DailyRecordInfoListItem(
-                      boulderProblem: boulderProblems[index - 1],
-                      pass: boulderProblems[index - 1].finish == false,
-                    );
+                    if (boulderProblems.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    final problemIndex = index - 1;
+                    if (problemIndex >= 0 &&
+                        problemIndex < boulderProblems.length) {
+                      final problem = boulderProblems[problemIndex];
+                      if (problem != null) {
+                        return DailyRecordInfoListItem(boulderProblem: problem);
+                      }
+                    }
+                    return const SizedBox.shrink();
                   },
                 ),
               ),
@@ -70,9 +81,11 @@ class SimpleRecordResultPage extends ConsumerWidget {
                     const Color(0xFF8726E3),
                     Colors.grey[300]!,
                     () {
-                      ref
-                          .read(boulderProblemProvider.notifier)
-                          .createBoulderProblems(boulderProblems);
+                      if (boulderProblems.isNotEmpty) {
+                        ref
+                            .read(boulderProblemProvider.notifier)
+                            .createBoulderProblems(boulderProblems);
+                      }
                       ref.read(currentRecordingProvider.notifier).init();
                       Navigator.pushAndRemoveUntil(
                         context,
@@ -91,62 +104,62 @@ class SimpleRecordResultPage extends ConsumerWidget {
       ),
     );
   }
-}
 
-Widget _resultPageButton(
-  WidgetRef ref,
-  String text,
-  Color textColor,
-  Color backgroundColor,
-  Color borderColor,
-  Function() onTap,
-) {
-  return GestureDetector(
-    onTap: () {
-      onTap();
-    },
-    child: Container(
-      width: 155,
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor, width: 1),
-      ),
-      child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: textColor,
+  Widget description() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              '오늘 등반 완료',
+              style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        Text(
+          '오늘도 고생하셨어요!',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
+        ),
+        Text(
+          "패스 문제는 '마이페이지 - 패스'에서 다시 시도할 수 있어요!",
+          style: TextStyle(fontSize: 10, color: Colors.grey),
+        ),
+      ],
+    );
+  }
+
+  Widget _resultPageButton(
+    WidgetRef ref,
+    String text,
+    Color textColor,
+    Color backgroundColor,
+    Color borderColor,
+    Function() onTap,
+  ) {
+    return GestureDetector(
+      onTap: () {
+        onTap();
+      },
+      child: Container(
+        width: 155,
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: borderColor, width: 1),
+        ),
+        child: Center(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
-
-Widget description() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          Text(
-            '오늘 등반 완료',
-            style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-      Text(
-        '오늘도 고생하셨어요!',
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
-      ),
-      Text(
-        "패스 문제는 '마이페이지 - 패스'에서 다시 시도할 수 있어요!",
-        style: TextStyle(fontSize: 10, color: Colors.grey),
-      ),
-    ],
-  );
+    );
+  }
 }

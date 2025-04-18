@@ -9,12 +9,10 @@ class DailyRecordInfoListItem extends StatelessWidget {
   const DailyRecordInfoListItem({
     super.key,
     required this.boulderProblem,
-    required this.pass,
     this.isSelected = false,
   });
 
   final BoulderProblem boulderProblem;
-  final bool pass;
 
   @override
   Widget build(BuildContext context) {
@@ -23,14 +21,6 @@ class DailyRecordInfoListItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (pass)
-            GestureDetector(
-              onTap: () {},
-              child: Text(
-                "재시도 하기",
-                style: TextStyle(fontSize: 12, color: Colors.grey[700]),
-              ),
-            ),
           SizedBox(height: 8),
           Container(
             width: double.infinity,

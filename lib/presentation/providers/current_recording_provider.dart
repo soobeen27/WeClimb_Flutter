@@ -151,7 +151,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         tryTimes: currentState.tryTimes!,
         date: currentState.date!,
         finish: currentState.finish!,
-        satisfaction: currentState.finish! ? currentState.satisfaction! : 0,
+        satisfaction: currentState.finish! ? currentState.satisfaction! : null,
       );
       state = currentState.copyWith(
         boulderProblem: [...currentState.boulderProblem, newBoulderProblem],

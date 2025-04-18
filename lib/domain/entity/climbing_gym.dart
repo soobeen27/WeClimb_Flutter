@@ -123,15 +123,11 @@ class ClimbingGym {
       hours = Map<String, String>.from(json['hours']);
     }
 
-    print('Hours from Firestore: $hours');
-
     // grade 데이터 처리
     List<Map<String, dynamic>> gradeList = [];
     final gradeData = json['grade'];
 
     if (gradeData != null) {
-      print('Grade data type: ${gradeData.runtimeType}');
-
       if (gradeData is List) {
         // List인 경우 각 항목을 변환
         gradeList =
@@ -149,8 +145,6 @@ class ClimbingGym {
             colors.map((color) => {'name': color, 'color': color}).toList();
       }
     }
-
-    print('Converting grade list: $gradeList');
 
     return ClimbingGym(
       id: json['id'] ?? '',
@@ -194,7 +188,6 @@ class ClimbingGym {
       }
       return null; // 일치하는 난이도가 없는 경우
     } catch (e) {
-      print('getGradeColor 에러: $e');
       return null;
     }
   }

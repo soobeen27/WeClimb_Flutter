@@ -83,7 +83,6 @@ class _RecordRetryModalState extends ConsumerState<RecordRetryModal> {
                   },
                   child: DailyRecordInfoListItem(
                     boulderProblem: boulderProblems[index],
-                    pass: !boulderProblems[index].finish,
                     isSelected: selectedIndex == index,
                   ),
                 );

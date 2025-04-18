@@ -32,7 +32,6 @@ class _UserNotifier extends AsyncNotifier<User> {
 
     final updatedUser = currentUser.copyWith(homeGym: gymName);
 
-    // 파이어베이스에 업데이트
     await ref.read(userInfoUpdateUsecaseProvider).execute(gymName, 'homeGym');
     state = AsyncData(updatedUser);
   }
@@ -46,7 +45,7 @@ class _UserNotifier extends AsyncNotifier<User> {
     updatedFavoriteGyms.add(gymName);
 
     final updatedUser = currentUser.copyWith(favoriteGyms: updatedFavoriteGyms);
-    // 파이어베이스에 업데이트
+
     await ref
         .read(userInfoUpdateUsecaseProvider)
         .execute(updatedFavoriteGyms, 'favoriteGyms');
@@ -63,7 +62,6 @@ class _UserNotifier extends AsyncNotifier<User> {
 
     final updatedUser = currentUser.copyWith(favoriteGyms: updatedFavoriteGyms);
 
-    // 파이어베이스에 업데이트
     await ref
         .read(userInfoUpdateUsecaseProvider)
         .execute(updatedFavoriteGyms, 'favoriteGyms');

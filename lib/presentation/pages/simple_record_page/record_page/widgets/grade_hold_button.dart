@@ -100,11 +100,13 @@ class _GradeHoldButtonState extends ConsumerState<GradeHoldButton> {
           children: [
             Text(gradeHold, style: TextStyle(fontSize: 14)),
             const SizedBox(width: 16),
-            if (selectedValue != 'init')
+            if (selectedValue != null && selectedValue != 'init')
               SvgPicture.asset(
                 widget.type == GradeHold.grade
-                    ? ColorConstants.difficultyChipAssets[selectedValue]!
-                    : ColorConstants.holdChipAssets[selectedValue]!,
+                    ? ColorConstants.difficultyChipAssets[selectedValue] ??
+                        ColorConstants.difficultyChipAssets['기타']!
+                    : ColorConstants.holdChipAssets[selectedValue] ??
+                        ColorConstants.holdChipAssets['기타']!,
                 width: 24,
                 height: 24,
               )
