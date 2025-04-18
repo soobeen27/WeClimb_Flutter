@@ -27,13 +27,10 @@ class PreferencesViewModel extends Notifier<void> {
       if (user != null) {
         final uid = user.uid;
 
-        // Firestore에서 유저 데이터 삭제
         await FirebaseFirestore.instance.collection('users').doc(uid).delete();
 
-        // Firebase Auth에서 유저 계정 삭제
         await user.delete();
 
-        // 로그인 화면으로 이동
         Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
       }
     } catch (e) {

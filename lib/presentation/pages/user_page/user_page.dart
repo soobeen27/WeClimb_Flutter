@@ -29,7 +29,7 @@ class UserPage extends ConsumerWidget with RouteAware {
                 IconButton(
                   icon: Icon(Icons.settings, color: Colors.black),
                   onPressed: () {
-                    Navigator.pushNamedAndRemoveUntil(context, '/preferences', (route) => false);
+                    Navigator.pushNamed(context, '/preferences');
                   },
                 ),
               ],

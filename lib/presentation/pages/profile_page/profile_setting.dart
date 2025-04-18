@@ -16,6 +16,10 @@ class ProfileSettingPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(profileSettingViewModelProvider);
+    
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(profileSettingViewModelProvider.notifier).refreshUserInfo();
+    });
 
     return Scaffold(
       appBar: AppBar(
@@ -119,7 +123,8 @@ class ProfileSettingPage extends ConsumerWidget {
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(state.homeGymName ?? '선택되지 않음', style: TextStyle(color: Colors.black54, fontSize: 14)),
+                    Text((state.homeGym ?? '').isNotEmpty ? state.homeGym! : '선택되지 않음',
+                        style: TextStyle(color: Colors.black54, fontSize: 14)),
                     Icon(Icons.chevron_right, color: Colors.grey),
                   ],
                 ),
