@@ -45,7 +45,23 @@ class PreferencesPage extends ConsumerWidget {
           _buildListTile(context, '로그아웃', onTap: () {
             ref.read(preferencesViewModelProvider.notifier).signOut(context);
           }),
-          _buildListTile(context, '회원 탈퇴'),
+          _buildListTile(context, '회원 탈퇴', onTap: () async {
+            final shouldDelete = await showDialog<bool>(
+              context: context,
+              builder: (_) => AlertDialog(
+                title: const Text('회원 탈퇴'),
+                content: const Text('정말로 탈퇴하시겠습니까?'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+                  TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('확인')),
+                ],
+              ),
+            );
+
+            if (shouldDelete == true) {
+              await ref.read(preferencesViewModelProvider.notifier).deleteAccount(context);
+            }
+          }),
         ],
       ),
     );
