@@ -41,34 +41,42 @@ class _BoulderProblemNotifier extends AsyncNotifier<List<BoulderProblem>> {
     if (userUID == null) {
       return;
     }
-    await ref
-        .watch(createBoulderProblemsUsecaseProvider)
-        .execute(userUID, problems);
-
     final currentProblems = state.value ?? [];
-    final newProblems = List<BoulderProblem>.from([
-      ...currentProblems,
-      ...problems,
-    ]);
-    newProblems.sort((a, b) => b.date.compareTo(a.date));
-    state = AsyncData<List<BoulderProblem>>(newProblems);
-  }
+    final updateProblems = <BoulderProblem>[];
+    final newProblems = <BoulderProblem>[];
 
-  Future<void> updateBoulderProblem(BoulderProblem problem) async {
-    final userUID = ref.watch(userProvider).value?.uid;
-    if (userUID == null) {
-      return;
+    for (var problem in problems) {
+      if (currentProblems.any((p) => p.uid == problem.uid)) {
+        updateProblems.add(problem);
+      } else {
+        newProblems.add(problem);
+      }
     }
-    await ref
-        .watch(updateBoulderProblemUsecaseProvider)
-        .execute(userUID, problem);
 
-    final currentProblems = state.value ?? [];
-    final newProblems = List<BoulderProblem>.from(
-      currentProblems.map((item) => item.uid == problem.uid ? problem : item),
-    );
-    newProblems.sort((a, b) => b.date.compareTo(a.date));
-    state = AsyncData<List<BoulderProblem>>(newProblems);
+    if (updateProblems.isNotEmpty) {
+      await ref
+          .watch(updateBoulderProblemUsecaseProvider)
+          .execute(userUID, updateProblems);
+    }
+
+    if (newProblems.isNotEmpty) {
+      await ref
+          .watch(createBoulderProblemsUsecaseProvider)
+          .execute(userUID, newProblems);
+    }
+
+    final updatedProblems = List<BoulderProblem>.from(currentProblems);
+
+    for (var problem in updateProblems) {
+      final index = updatedProblems.indexWhere((p) => p.uid == problem.uid);
+      if (index != -1) {
+        updatedProblems[index] = problem;
+      }
+    }
+
+    updatedProblems.addAll(newProblems);
+    updatedProblems.sort((a, b) => b.date.compareTo(a.date));
+    state = AsyncData<List<BoulderProblem>>(updatedProblems);
   }
 }
 

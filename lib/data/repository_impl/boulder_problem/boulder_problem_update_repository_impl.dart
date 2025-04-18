@@ -9,10 +9,10 @@ class BoulderProblemUpdateRepositoryImpl
   BoulderProblemUpdateRepositoryImpl(this._dataSource);
 
   @override
-  Future<void> updateBoulderProblem(
+  Future<void> updateBoulderProblems(
     String userUID,
-    BoulderProblem problem,
+    List<BoulderProblem> problems,
   ) async {
-    await _dataSource.updateBoulderProblem(userUID, problem);
+    await _dataSource.updateBoulderProblems(userUID, problems);
   }
 }

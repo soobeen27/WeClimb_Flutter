@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 class _CurrentRecordingState {
   final int recordCount;
+  final String? uid;
   final String? gymName;
   final String grade;
   final String hold;
@@ -11,10 +12,12 @@ class _CurrentRecordingState {
   final int? tryTimes;
   final bool? finish;
   final int? satisfaction;
+  final bool isUpdate;
   final List<BoulderProblem> boulderProblem;
 
   _CurrentRecordingState({
     required this.recordCount,
+    this.uid,
     this.gymName,
     this.grade = 'init',
     this.hold = 'init',
@@ -22,11 +25,13 @@ class _CurrentRecordingState {
     this.tryTimes,
     this.finish,
     this.satisfaction,
+    this.isUpdate = false,
     required this.boulderProblem,
   });
 
   _CurrentRecordingState copyWith({
     int? recordCount,
+    String? uid,
     String? gymName,
     String? grade,
     String? hold,
@@ -34,10 +39,12 @@ class _CurrentRecordingState {
     int? tryTimes,
     bool? finish,
     int? satisfaction,
+    bool? isUpdate,
     List<BoulderProblem>? boulderProblem,
   }) {
     return _CurrentRecordingState(
       recordCount: recordCount ?? this.recordCount,
+      uid: uid ?? this.uid,
       gymName: gymName ?? this.gymName,
       grade: grade ?? this.grade,
       hold: hold ?? this.hold,
@@ -45,6 +52,7 @@ class _CurrentRecordingState {
       tryTimes: tryTimes ?? this.tryTimes,
       finish: finish ?? this.finish,
       satisfaction: satisfaction ?? this.satisfaction,
+      isUpdate: isUpdate ?? this.isUpdate,
       boulderProblem: boulderProblem ?? this.boulderProblem,
     );
   }
@@ -60,6 +68,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       finish: true,
       satisfaction: 5,
       date: DateTime.now(),
+      isUpdate: false,
       grade: 'init',
       hold: 'init',
     );
@@ -73,6 +82,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       finish: true,
       satisfaction: 5,
       date: DateTime.now(),
+      isUpdate: false,
       grade: 'init',
       hold: 'init',
     );
@@ -83,6 +93,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     if (currentState == null) {
       state = _CurrentRecordingState(
         recordCount: 1,
+        isUpdate: false,
         boulderProblem: [],
         tryTimes: 1,
         finish: true,
@@ -91,6 +102,29 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       );
     } else {
       finishCurrentRecord();
+    }
+  }
+
+  void setUpdateProblem(bool isToday, BoulderProblem problem) {
+    final currentState = state;
+    state = currentState.copyWith(
+      uid: problem.uid,
+      gymName: problem.gymName,
+      grade: problem.grade,
+      hold: problem.hold,
+      tryTimes: problem.tryTimes,
+      finish: problem.finish,
+      satisfaction: problem.finish ? problem.satisfaction : null,
+      isUpdate: true,
+    );
+    if (isToday) {
+      final currentProblems = state.boulderProblem;
+      currentProblems.removeWhere((element) => element.uid == problem.uid);
+      final currentRecordCount = state.recordCount;
+      state = state.copyWith(
+        boulderProblem: currentProblems,
+        recordCount: currentRecordCount - 1,
+      );
     }
   }
 
@@ -130,6 +164,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         boulderProblem: [],
         tryTimes: 1,
         finish: true,
+        isUpdate: false,
         grade: 'init',
         hold: 'init',
       );
@@ -144,7 +179,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         return;
       }
       final newBoulderProblem = BoulderProblem(
-        uid: Uuid().v4(),
+        uid: currentState.uid ?? Uuid().v4(),
         gymName: currentState.gymName!,
         grade: currentState.grade,
         hold: currentState.hold,
@@ -162,16 +197,9 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         finish: true,
         satisfaction: 5,
         recordCount: currentState.recordCount + 1,
+        isUpdate: false,
       );
     }
-  }
-
-  void finishAllRecords() {
-    final currentState = state;
-    if (currentState == null || currentState.boulderProblem.isEmpty) {
-      return;
-    }
-    //파베 업로드
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
 import 'package:weclimb_revive/core/constants/color_constants.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_snack_message_widget.dart';
 
 class GradeHoldButton extends ConsumerStatefulWidget {
   const GradeHoldButton({super.key, required this.gym, required this.type});
@@ -86,7 +87,13 @@ class _GradeHoldButtonState extends ConsumerState<GradeHoldButton> {
 
     return GestureDetector(
       onTap: () {
-        showCustomMenu();
+        if (ref.read(currentRecordingProvider).isUpdate) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(customSnackMessageWidget(context, '수정중엔 변경할 수 없어요.'));
+        } else {
+          showCustomMenu();
+        }
       },
       child: Container(
         key: buttonKey,
@@ -100,7 +107,7 @@ class _GradeHoldButtonState extends ConsumerState<GradeHoldButton> {
           children: [
             Text(gradeHold, style: TextStyle(fontSize: 14)),
             const SizedBox(width: 16),
-            if (selectedValue != null && selectedValue != 'init')
+            if (selectedValue != 'init')
               SvgPicture.asset(
                 widget.type == GradeHold.grade
                     ? ColorConstants.difficultyChipAssets[selectedValue] ??
