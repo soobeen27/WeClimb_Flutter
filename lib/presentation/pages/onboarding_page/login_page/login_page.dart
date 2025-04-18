@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:weclimb_revive/presentation/pages/onboarding_page/login_page/login_view_model.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class LoginPage extends ConsumerWidget {
   const LoginPage({super.key});
@@ -29,7 +31,27 @@ class LoginPage extends ConsumerWidget {
                 children: [
                   _loginButton(
                     'assets/onboarding/login/kakaoLoginButton.svg',
-                    onPressed: () => viewModel.handleKakaoLogin(context),
+                    onPressed: () async {
+                      final userCredential = await viewModel.signInWithKakao();
+
+                      if (userCredential == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('카카오 로그인 실패')),
+                        );
+                        return;
+                      }
+
+                      final uid = userCredential.user?.uid;
+                      if (uid == null) return;
+
+                      final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+                      if (userDoc.exists) {
+                        Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
+                      } else {
+                        Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
+                      }
+                    },
                   ),
                   const SizedBox(height: 12),
                   _loginButton('assets/onboarding/login/appleLoginButton.svg',
