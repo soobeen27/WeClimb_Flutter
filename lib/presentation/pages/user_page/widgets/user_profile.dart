@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-
+import 'package:weclimb_revive/presentation/pages/gym_detail_page/gym_detail_page.dart';
 import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:weclimb_revive/presentation/pages/user_page/widgets/gym_button_widget.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,7 +71,9 @@ class UserProfile extends ConsumerWidget {
                             ),
                             TextButton(
                               onPressed: () {
-                                Navigator.of(context).pushNamed('/profilesettingpage');
+                                Navigator.of(
+                                  context,
+                                ).pushNamed('/profilesettingpage');
                               },
                               child: Text(
                                 '프로필 편집',
@@ -85,8 +88,18 @@ class UserProfile extends ConsumerWidget {
                         GymButtonWidget(
                           gymName: user?.homeGym ?? '홈짐을 설정해주세요',
                           onTap: () {
-                            print('홈짐 설정 페이지 이동');
-                            Navigator.pushNamed(context, '/gym_home');
+                            if (user?.homeGym == null) {
+                              print('홈짐 설정 페이지 이동');
+                              Navigator.pushNamed(context, '/gym_home');
+                            } else {
+                              Navigator.pushNamed(
+                                context,
+                                '/gym_detail',
+                                arguments: ref
+                                    .watch(gymsProvider.notifier)
+                                    .getGymByName(user?.homeGym ?? ''),
+                              );
+                            }
                           },
                         ),
                       ],

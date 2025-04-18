@@ -29,7 +29,7 @@ class UserPage extends ConsumerWidget with RouteAware {
                 IconButton(
                   icon: Icon(Icons.settings, color: Colors.black),
                   onPressed: () {
-                    // 설정 페이지로 이동
+                    Navigator.pushNamed(context, '/preferences');
                   },
                 ),
               ],

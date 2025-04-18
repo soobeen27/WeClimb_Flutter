@@ -44,7 +44,7 @@ class GymDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final gym = ModalRoute.of(context)!.settings.arguments as ClimbingGym;
     print('Instagram Link: ${gym.instagramLink}'); // 인스타그램 링크 확인용 로그
-    
+
     void showRecordBottomSheet() {
       showModalBottomSheet(
         context: context,
@@ -55,31 +55,32 @@ class GymDetailPage extends ConsumerWidget {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.95,
         ),
-        builder: (context) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(20),
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.of(context).viewInsets.bottom +
+        builder:
+            (context) => Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom:
+                      MediaQuery.of(context).viewInsets.bottom +
                       MediaQuery.of(context).padding.bottom,
+                ),
+                child: RecordTypeBottomSheet(
+                  onVideoRecord: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CameraPage(selectedGym: gym),
+                      ),
+                    );
+                  },
+                  gymName: gym.name,
+                ),
+              ),
             ),
-            child: RecordTypeBottomSheet(
-              onVideoRecord: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CameraPage(selectedGym: gym),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
       );
     }
 
@@ -104,9 +105,7 @@ class GymDetailPage extends ConsumerWidget {
       ),
       body: CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(
-            child: _buildProfileSection(gym),
-          ),
+          SliverToBoxAdapter(child: _buildProfileSection(gym)),
           SliverPersistentHeader(
             pinned: true,
             delegate: _SliverAppBarDelegate(
@@ -127,7 +126,10 @@ class GymDetailPage extends ConsumerWidget {
                             segments: const [
                               ButtonSegment<int>(
                                 value: 0,
-                                label: Text('정보', style: TextStyle(fontSize: 16)),
+                                label: Text(
+                                  '정보',
+                                  style: TextStyle(fontSize: 16),
+                                ),
                               ),
                             ],
                             selected: const {0},
@@ -138,24 +140,36 @@ class GymDetailPage extends ConsumerWidget {
                               ),
                               side: MaterialStateProperty.all(BorderSide.none),
                               padding: MaterialStateProperty.all(
-                                const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                               ),
-                              overlayColor: MaterialStateProperty.all(Colors.transparent),
-                              foregroundColor: MaterialStateProperty.resolveWith<Color>((
-                                states,
-                              ) {
+                              overlayColor: MaterialStateProperty.all(
+                                Colors.transparent,
+                              ),
+                              foregroundColor:
+                                  MaterialStateProperty.resolveWith<Color>((
+                                    states,
+                                  ) {
+                                    if (states.contains(
+                                      MaterialState.selected,
+                                    )) {
+                                      return Colors.black;
+                                    }
+                                    return Colors.grey;
+                                  }),
+                              textStyle: MaterialStateProperty.resolveWith<
+                                TextStyle
+                              >((states) {
                                 if (states.contains(MaterialState.selected)) {
-                                  return Colors.black;
+                                  return const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  );
                                 }
-                                return Colors.grey;
-                              }),
-                              textStyle: MaterialStateProperty.resolveWith<TextStyle>((
-                                states,
-                              ) {
-                                if (states.contains(MaterialState.selected)) {
-                                  return const TextStyle(fontWeight: FontWeight.bold);
-                                }
-                                return const TextStyle(fontWeight: FontWeight.normal);
+                                return const TextStyle(
+                                  fontWeight: FontWeight.normal,
+                                );
                               }),
                             ),
                           ),
@@ -213,10 +227,7 @@ class GymDetailPage extends ConsumerWidget {
                     const SizedBox(height: 16),
                     Text(
                       '테이프 색상이 난이도예요.\n홀드 색상은 난이도와 무관해요.\n동일한 난이도 안에 쉬운 문제와 어려운 문제가 있어요.',
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        height: 1.5,
-                      ),
+                      style: TextStyle(color: Colors.grey[600], height: 1.5),
                     ),
                   ],
                 ),
@@ -243,11 +254,10 @@ class GymDetailPage extends ConsumerWidget {
                               const SizedBox(width: 8),
                               const Text(
                                 '운영시간',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                ),
+                                style: TextStyle(fontSize: 15),
                               ),
-                              if (gym.hours!['detail'] != null && gym.hours!['detail']!.isNotEmpty) ...[
+                              if (gym.hours!['detail'] != null &&
+                                  gym.hours!['detail']!.isNotEmpty) ...[
                                 const SizedBox(width: 8),
                                 Text(
                                   gym.hours!['detail']!,
@@ -271,37 +281,64 @@ class GymDetailPage extends ConsumerWidget {
                           ].map((item) {
                             final time = gym.hours![item['key']];
                             final now = DateTime.now();
-                            final currentDay = now.weekday - 1; // 0: 월요일, 6: 일요일
-                            final isCurrentDay = item['key'] == ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][currentDay];
-                            
+                            final currentDay =
+                                now.weekday - 1; // 0: 월요일, 6: 일요일
+                            final isCurrentDay =
+                                item['key'] ==
+                                [
+                                  'mon',
+                                  'tue',
+                                  'wed',
+                                  'thu',
+                                  'fri',
+                                  'sat',
+                                  'sun',
+                                ][currentDay];
+
                             // 시간 비교를 위한 로직
                             bool isOpen = false;
                             if (time != null && time != '휴무') {
                               try {
-                                final times = time.replaceAll(' ', '').split('~');
+                                final times = time
+                                    .replaceAll(' ', '')
+                                    .split('~');
                                 if (times.length == 2) {
-                                  final openTime = times[0].padLeft(5, '0').split(':');
-                                  final closeTime = times[1].padLeft(5, '0').split(':');
-                                  
+                                  final openTime = times[0]
+                                      .padLeft(5, '0')
+                                      .split(':');
+                                  final closeTime = times[1]
+                                      .padLeft(5, '0')
+                                      .split(':');
+
                                   final currentHour = now.hour;
                                   final currentMinute = now.minute;
-                                  
-                                  final openHour = int.tryParse(openTime[0]) ?? 0;
-                                  final openMinute = int.tryParse(openTime[1]) ?? 0;
-                                  final closeHour = int.tryParse(closeTime[0]) ?? 0;
-                                  final closeMinute = int.tryParse(closeTime[1]) ?? 0;
-                                  
-                                  final currentTimeInMinutes = currentHour * 60 + currentMinute;
-                                  final openTimeInMinutes = openHour * 60 + openMinute;
-                                  var closeTimeInMinutes = closeHour * 60 + closeMinute;
-                                  
+
+                                  final openHour =
+                                      int.tryParse(openTime[0]) ?? 0;
+                                  final openMinute =
+                                      int.tryParse(openTime[1]) ?? 0;
+                                  final closeHour =
+                                      int.tryParse(closeTime[0]) ?? 0;
+                                  final closeMinute =
+                                      int.tryParse(closeTime[1]) ?? 0;
+
+                                  final currentTimeInMinutes =
+                                      currentHour * 60 + currentMinute;
+                                  final openTimeInMinutes =
+                                      openHour * 60 + openMinute;
+                                  var closeTimeInMinutes =
+                                      closeHour * 60 + closeMinute;
+
                                   // 24시간제로 변환
                                   if (closeTimeInMinutes < openTimeInMinutes) {
                                     closeTimeInMinutes += 24 * 60;
                                   }
-                                  
-                                  isOpen = currentTimeInMinutes >= openTimeInMinutes && 
-                                          currentTimeInMinutes <= closeTimeInMinutes;
+
+                                  isOpen =
+                                      currentTimeInMinutes >=
+                                          openTimeInMinutes &&
+                                      currentTimeInMinutes <=
+                                          closeTimeInMinutes;
                                 }
                               } catch (e) {
                                 print('Error parsing time: $e');
@@ -309,15 +346,24 @@ class GymDetailPage extends ConsumerWidget {
                             }
 
                             return Padding(
-                              padding: const EdgeInsets.only(left: 24, bottom: 8),
+                              padding: const EdgeInsets.only(
+                                left: 24,
+                                bottom: 8,
+                              ),
                               child: Row(
                                 children: [
                                   Text(
                                     item['day']!,
                                     style: TextStyle(
                                       fontSize: 15,
-                                      fontWeight: isCurrentDay ? FontWeight.bold : FontWeight.normal,
-                                      color: isCurrentDay ? const Color(0xFF8726E3) : Colors.black,
+                                      fontWeight:
+                                          isCurrentDay
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
+                                      color:
+                                          isCurrentDay
+                                              ? const Color(0xFF8726E3)
+                                              : Colors.black,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -325,9 +371,16 @@ class GymDetailPage extends ConsumerWidget {
                                     time ?? '휴무',
                                     style: TextStyle(
                                       fontSize: 15,
-                                      color: isCurrentDay && isOpen ? const Color(0xFF8726E3) : 
-                                             time == null ? Colors.red : Colors.black,
-                                      fontWeight: isCurrentDay && isOpen ? FontWeight.bold : FontWeight.normal,
+                                      color:
+                                          isCurrentDay && isOpen
+                                              ? const Color(0xFF8726E3)
+                                              : time == null
+                                              ? Colors.red
+                                              : Colors.black,
+                                      fontWeight:
+                                          isCurrentDay && isOpen
+                                              ? FontWeight.bold
+                                              : FontWeight.normal,
                                     ),
                                   ),
                                   if (isCurrentDay && isOpen) ...[
@@ -374,9 +427,7 @@ class GymDetailPage extends ConsumerWidget {
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(gym.address),
-                            ],
+                            children: [Text(gym.address)],
                           ),
                         ),
                       ],
@@ -401,7 +452,8 @@ class GymDetailPage extends ConsumerWidget {
                       text: '인스타그램',
                       showArrow: true,
                       onTap: () {
-                        if (gym.instagramLink != null && gym.instagramLink!.isNotEmpty) {
+                        if (gym.instagramLink != null &&
+                            gym.instagramLink!.isNotEmpty) {
                           _launchUrl(gym.instagramLink!);
                         }
                       },
@@ -465,17 +517,15 @@ class GymDetailPage extends ConsumerWidget {
                               price: fee['price'] ?? '',
                               detail: fee['detail'] ?? '',
                             ),
-                            if (gym.fees.last != fee) const SizedBox(height: 16),
+                            if (gym.fees.last != fee)
+                              const SizedBox(height: 16),
                           ],
                         );
                       }).toList()
                     else
                       Text(
                         '요금 정보 없음',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 14,
-                        ),
+                        style: TextStyle(color: Colors.grey[600], fontSize: 14),
                       ),
                   ],
                 ),
@@ -497,10 +547,7 @@ class GymDetailPage extends ConsumerWidget {
           ),
           label: const Text(
             '해당 암장에서 기록하기',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
         ),
       ),
@@ -516,10 +563,7 @@ class GymDetailPage extends ConsumerWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           content,
@@ -536,81 +580,85 @@ class GymDetailPage extends ConsumerWidget {
           margin: const EdgeInsets.only(top: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.grey.withOpacity(0.3),
-              width: 1,
-            ),
+            border: Border.all(color: Colors.grey.withOpacity(0.3), width: 1),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Row(
-              children: gym.grades.map((grade) {
-                final gradeName = grade['name'].toString();
-                
-                // 훅클라이밍 성수점과 왕십리점의 '별' 난이도 처리
-                if ((gym.name.contains('훅클라이밍 성수점') || gym.name.contains('훅클라이밍 왕십리점')) && 
-                    gradeName == '별') {
-                  return Expanded(
-                    flex: 100,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // 배경 색상 (노란색)
-                        Container(color: Color.fromARGB(255, 255, 255, 255)), // 별과 동일한 노란색
-                        // 별 아이콘
-                        SvgPicture.asset(
-                          'assets/chips/GradesImage/star.svg',
-                          width: 18,
-                          height: 18,
+              children:
+                  gym.grades.map((grade) {
+                    final gradeName = grade['name'].toString();
+
+                    // 훅클라이밍 성수점과 왕십리점의 '별' 난이도 처리
+                    if ((gym.name.contains('훅클라이밍 성수점') ||
+                            gym.name.contains('훅클라이밍 왕십리점')) &&
+                        gradeName == '별') {
+                      return Expanded(
+                        flex: 100,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // 배경 색상 (노란색)
+                            Container(
+                              color: Color.fromARGB(255, 255, 255, 255),
+                            ), // 별과 동일한 노란색
+                            // 별 아이콘
+                            SvgPicture.asset(
+                              'assets/chips/GradesImage/star.svg',
+                              width: 18,
+                              height: 18,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                }
-                
-                // '검' 난이도는 그냥 검은색으로 채우기
-                if (gradeName == '검') {
-                  return Expanded(
-                    flex: 100,
-                    child: Container(color: Colors.black),
-                  );
-                }
-                
-                // 에픽클라임 특수 난이도 처리 (노검, 초검, 파검, 빨검)
-                if (gradeName.contains('검') && gradeName != '검') {
-                  Color backgroundColor = switch (gradeName) {
-                    '노검' => Colors.yellow,
-                    '초검' => Color(0xFF008000), // 진한 초록색
-                    '파검' => Color(0xFF4FB3E8), // 하늘색/파랑색
-                    '빨검' => Colors.red,
-                    _ => Colors.grey,
-                  };
-                  
-                  // 색상 배경에 중앙 검은 점 표시
-                  return Expanded(
-                    flex: 100,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // 배경 색상
-                        Container(color: backgroundColor),
-                        // 중앙 검은 점
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: Colors.black,
-                            shape: BoxShape.circle,
-                          ),
+                      );
+                    }
+
+                    // '검' 난이도는 그냥 검은색으로 채우기
+                    if (gradeName == '검') {
+                      return Expanded(
+                        flex: 100,
+                        child: Container(color: Colors.black),
+                      );
+                    }
+
+                    // 에픽클라임 특수 난이도 처리 (노검, 초검, 파검, 빨검)
+                    if (gradeName.contains('검') && gradeName != '검') {
+                      Color backgroundColor = switch (gradeName) {
+                        '노검' => Colors.yellow,
+                        '초검' => Color(0xFF008000), // 진한 초록색
+                        '파검' => Color(0xFF4FB3E8), // 하늘색/파랑색
+                        '빨검' => Colors.red,
+                        _ => Colors.grey,
+                      };
+
+                      // 색상 배경에 중앙 검은 점 표시
+                      return Expanded(
+                        flex: 100,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // 배경 색상
+                            Container(color: backgroundColor),
+                            // 중앙 검은 점
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: Colors.black,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                }
-                
-                // 일반 난이도 처리
-                return _buildColorBar(ColorConstants.getDifficultyColor(gradeName), 1);
-              }).toList(),
+                      );
+                    }
+
+                    // 일반 난이도 처리
+                    return _buildColorBar(
+                      ColorConstants.getDifficultyColor(gradeName),
+                      1,
+                    );
+                  }).toList(),
             ),
           ),
         ),
@@ -638,10 +686,7 @@ class GymDetailPage extends ConsumerWidget {
   }
 
   Widget _buildColorBar(Color color, double flex) {
-    return Expanded(
-      flex: (flex * 100).toInt(),
-      child: Container(color: color),
-    );
+    return Expanded(flex: (flex * 100).toInt(), child: Container(color: color));
   }
 
   Widget _buildContactItem({
@@ -661,10 +706,7 @@ class GymDetailPage extends ConsumerWidget {
             color: Colors.grey[600],
           ),
           const SizedBox(width: 8),
-          Text(
-            text,
-            style: const TextStyle(fontSize: 15),
-          ),
+          Text(text, style: const TextStyle(fontSize: 15)),
           if (showArrow) ...[
             const SizedBox(width: 4),
             SvgPicture.asset(
@@ -687,12 +729,7 @@ class GymDetailPage extends ConsumerWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SvgPicture.asset(
-          icon,
-          width: 16,
-          height: 16,
-          color: Colors.grey[600],
-        ),
+        SvgPicture.asset(icon, width: 16, height: 16, color: Colors.grey[600]),
         const SizedBox(width: 8),
         Expanded(
           child: Column(
@@ -731,22 +768,13 @@ class GymDetailPage extends ConsumerWidget {
             Text(title, style: const TextStyle(fontSize: 15)),
             Text(
               price,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
           ],
         ),
         if (detail.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(
-            detail,
-            style: TextStyle(
-              fontSize: 14,
-              color: Colors.grey[600],
-            ),
-          ),
+          Text(detail, style: TextStyle(fontSize: 14, color: Colors.grey[600])),
         ],
       ],
     );
@@ -766,27 +794,28 @@ class GymDetailPage extends ConsumerWidget {
               border: Border.all(color: Colors.grey[300]!),
             ),
             child: ClipOval(
-              child: gym.profileImageUrl != null
-                  ? Image.network(
-                      gym.profileImageUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return const Center(
-                          child: Icon(
-                            Icons.landscape,
-                            size: 30,
-                            color: Colors.grey,
-                          ),
-                        );
-                      },
-                    )
-                  : const Center(
-                      child: Icon(
-                        Icons.landscape,
-                        size: 30,
-                        color: Colors.grey,
+              child:
+                  gym.profileImageUrl != null
+                      ? Image.network(
+                        gym.profileImageUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Center(
+                            child: Icon(
+                              Icons.landscape,
+                              size: 30,
+                              color: Colors.grey,
+                            ),
+                          );
+                        },
+                      )
+                      : const Center(
+                        child: Icon(
+                          Icons.landscape,
+                          size: 30,
+                          color: Colors.grey,
+                        ),
                       ),
-                    ),
             ),
           ),
           const SizedBox(width: 16),
@@ -795,10 +824,7 @@ class GymDetailPage extends ConsumerWidget {
             children: [
               Text(
                 gym.formattedLocation?.split(' ').take(2).join(' ') ?? '',
-                style: TextStyle(
-                  color: Colors.grey[600],
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: Colors.grey[600], fontSize: 14),
               ),
               const SizedBox(height: 4),
               Text(
@@ -818,7 +844,7 @@ class GymDetailPage extends ConsumerWidget {
   String _getFacilityText(ClimbingGym gym) {
     final hasShower = gym.shower ?? false;
     final hasFootWasher = gym.footWasher ?? false;
-    
+
     if (hasShower && hasFootWasher) {
       return '샤워실 · 세족실';
     } else if (hasShower) {
@@ -831,12 +857,12 @@ class GymDetailPage extends ConsumerWidget {
 
   String _getSystemBoardText(ClimbingGym gym) {
     if (gym.systemBoard == null) return '';
-    
+
     List<String> boards = [];
     if (gym.systemBoard!['kilter'] == true) boards.add('킬터보드');
     if (gym.systemBoard!['moon'] == true) boards.add('문보드');
     if (gym.systemBoard!['spray'] == true) boards.add('스프레이 월');
-    
+
     if (boards.isEmpty) return '시스템 보드';
     return boards.join(' · ');
   }
@@ -860,7 +886,11 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => maxHeight;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     return SizedBox.expand(child: child);
   }
 
@@ -876,34 +906,36 @@ class _SliverAppBarDelegate extends SliverPersistentHeaderDelegate {
 class DiagonalColorPainter extends CustomPainter {
   final Color colorBottomLeft;
   final Color colorTopRight;
-  
+
   DiagonalColorPainter({
     required this.colorBottomLeft,
     required this.colorTopRight,
   });
-  
+
   @override
   void paint(Canvas canvas, Size size) {
     // 좌측 하단 삼각형 (메인 색상)
     final paint1 = Paint()..color = colorBottomLeft;
-    final path1 = Path()
-      ..moveTo(0, 0)
-      ..lineTo(0, size.height)
-      ..lineTo(size.width, size.height)
-      ..close();
-    
+    final path1 =
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(0, size.height)
+          ..lineTo(size.width, size.height)
+          ..close();
+
     // 우측 상단 삼각형 (검은색)
     final paint2 = Paint()..color = colorTopRight;
-    final path2 = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..close();
-    
+    final path2 =
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(size.width, 0)
+          ..lineTo(size.width, size.height)
+          ..close();
+
     canvas.drawPath(path1, paint1);
     canvas.drawPath(path2, paint2);
   }
-  
+
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-} 
+}

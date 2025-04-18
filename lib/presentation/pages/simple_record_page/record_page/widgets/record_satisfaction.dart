@@ -9,7 +9,7 @@ class RecordSatisfaction extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String description =
         ref.watch(currentRecordingProvider).finish ?? false
-            ? switch (ref.watch(currentRecordingProvider).satisfaction!) {
+            ? switch (ref.watch(currentRecordingProvider).satisfaction ?? 0) {
               1 => 'uhm...',
               2 => '그냥 저냥 괜찮아요',
               3 => '재밌게 즐겼어요',

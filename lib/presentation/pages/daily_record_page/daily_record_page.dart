@@ -33,7 +33,6 @@ class DailyRecordPage extends ConsumerWidget {
                 itemBuilder: (context, index) {
                   return DailyRecordInfoListItem(
                     boulderProblem: recordProblem.boulderProblems[index],
-                    pass: recordProblem.done! == 0,
                   );
                 },
               ),

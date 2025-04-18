@@ -180,7 +180,9 @@ final videoProcessorRepositoryProvider = Provider<VideoProcessorRepository>((
 ) {
   return VideoProcessorRepositoryImpl(ref.read(videoProcessorProvider));
 });
-final boulderProblemRepositoryProvider = Provider<BoulderProblemRepository>((ref) {
+final boulderProblemRepositoryProvider = Provider<BoulderProblemRepository>((
+  ref,
+) {
   return BoulderProblemRepositoryImpl(firestore: FirebaseFirestore.instance);
 });
 final _userReadRepositoryProvider = Provider<UserReadRepository>((ref) {

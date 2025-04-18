@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
+import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/simple_record_page.dart';
 
 class RecordTypeBottomSheet extends StatelessWidget {
   const RecordTypeBottomSheet({Key? key, this.onVideoRecord, this.gymName})
@@ -61,8 +62,23 @@ class RecordTypeBottomSheet extends StatelessWidget {
                 title: '일반 기록',
                 subtitle: '등반 기록만 간단하게 남겨요!',
                 onTap: () {
-                  Navigator.pop(context);
-                  Navigator.pushNamed(context, '/gym_record');
+                  if (gymName == null) {
+                    Navigator.pop(context);
+                    Navigator.pushNamed(
+                      context,
+                      '/gym_record',
+                      arguments: gymName,
+                    );
+                  } else {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (context) => SimpleRecordPage(gymName: gymName!),
+                      ),
+                    );
+                  }
                 },
               ),
             ],
