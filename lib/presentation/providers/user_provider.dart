@@ -27,7 +27,9 @@ class _UserNotifier extends AsyncNotifier<User> {
 
     final updatedFavoriteGyms = [...?currentUser.favoriteGyms, gymName];
     final updatedUser = currentUser.copyWith(favoriteGyms: updatedFavoriteGyms);
-    await ref.read(userInfoUpdateUsecaseProvider).execute(updatedFavoriteGyms, 'favoriteGyms');
+    await ref
+        .read(userInfoUpdateUsecaseProvider)
+        .execute(updatedFavoriteGyms, 'favoriteGyms');
     state = AsyncData(updatedUser);
   }
 
@@ -37,7 +39,9 @@ class _UserNotifier extends AsyncNotifier<User> {
 
     final updatedFavoriteGyms = [...?currentUser.favoriteGyms]..remove(gymName);
     final updatedUser = currentUser.copyWith(favoriteGyms: updatedFavoriteGyms);
-    await ref.read(userInfoUpdateUsecaseProvider).execute(updatedFavoriteGyms, 'favoriteGyms');
+    await ref
+        .read(userInfoUpdateUsecaseProvider)
+        .execute(updatedFavoriteGyms, 'favoriteGyms');
     state = AsyncData(updatedUser);
   }
 }

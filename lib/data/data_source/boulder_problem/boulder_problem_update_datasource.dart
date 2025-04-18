@@ -3,7 +3,10 @@ import 'package:weclimb_revive/data/dto/boulder_problem_dto.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 
 abstract class BoulderProblemUpdateDataSource {
-  Future<void> updateBoulderProblem(String userUID, BoulderProblem problem);
+  Future<void> updateBoulderProblems(
+    String userUID,
+    List<BoulderProblem> problems,
+  );
 }
 
 class BoulderProblemUpdateDataSourceImpl
@@ -13,16 +16,22 @@ class BoulderProblemUpdateDataSourceImpl
   BoulderProblemUpdateDataSourceImpl(this._firestore);
 
   @override
-  Future<void> updateBoulderProblem(
+  Future<void> updateBoulderProblems(
     String userUID,
-    BoulderProblem problem,
+    List<BoulderProblem> problems,
   ) async {
-    final problemDto = BoulderProblemDTO.toFirestore(problem);
-    await _firestore
-        .collection('users')
-        .doc(userUID)
-        .collection('boulderProblems')
-        .doc(problem.uid)
-        .update(problemDto);
+    final batch = _firestore.batch();
+    for (var problem in problems) {
+      final problemDto = BoulderProblemDTO.toFirestore(problem);
+      batch.update(
+        _firestore
+            .collection('users')
+            .doc(userUID)
+            .collection('boulderProblems')
+            .doc(problem.uid),
+        problemDto,
+      );
+    }
+    await batch.commit();
   }
 }

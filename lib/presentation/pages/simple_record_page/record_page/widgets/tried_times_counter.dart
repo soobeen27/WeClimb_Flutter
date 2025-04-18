@@ -29,7 +29,9 @@ class TriedTimesCounter extends ConsumerWidget {
                 onTap: () {
                   final triedTimes =
                       ref.watch(currentRecordingProvider).tryTimes ?? 1;
-                  if (triedTimes > 1) {
+                  final initialTryTimes =
+                      ref.read(currentRecordingProvider).tryTimes ?? 1;
+                  if (triedTimes > initialTryTimes) {
                     ref
                         .read(currentRecordingProvider.notifier)
                         .setTryTimes(triedTimes - 1);

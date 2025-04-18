@@ -9,6 +9,7 @@ import 'package:weclimb_revive/presentation/pages/gym_search_page/widgets/gym_fa
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_view_model.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/simple_record_page.dart';
+import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
 
 enum GymSearchType { search, camera, favourite, homeGym, record }
 
@@ -50,7 +51,9 @@ class _GymSearchPageState extends ConsumerState<GymSearchPage> {
       MaterialPageRoute(
         builder: (context) => SimpleRecordPage(gymName: gym.name),
       ),
-    );
+    ).then((value) {
+      ref.read(currentRecordingProvider.notifier).init();
+    });
   }
 
   void _cellTap(ClimbingGym gym) {

@@ -8,6 +8,7 @@ import 'package:weclimb_revive/presentation/providers/current_recording_provider
 import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/record_retry_modal.dart';
 import 'package:weclimb_revive/presentation/pages/simple_record_page/record_result_page/simple_record_result_page.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_snack_message_widget.dart';
 
 class RecordDetail extends ConsumerStatefulWidget {
   const RecordDetail({super.key, required this.gym});
@@ -22,6 +23,22 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
   @override
   Widget build(BuildContext context) {
     DateTime date = ref.watch(currentRecordingProvider).date ?? DateTime.now();
+
+    void showRetryModal(RetryModalType type) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder:
+            (context) => Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+              ),
+              child: RecordRetryModal(retryModalType: type),
+            ),
+      );
+    }
 
     return SizedBox(
       width: double.infinity,
@@ -38,24 +55,20 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                 const Spacer(),
                 GestureDetector(
                   onTap: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder:
-                          (context) => Container(
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(20),
-                              ),
-                            ),
-                            child: const RecordRetryModal(),
-                          ),
-                    );
+                    showRetryModal(RetryModalType.today);
                   },
                   child: Text(
-                    '자세히',
+                    '📝오늘 기록',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                GestureDetector(
+                  onTap: () {
+                    showRetryModal(RetryModalType.history);
+                  },
+                  child: Text(
+                    '🧾과거 기록',
                     style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                   ),
                 ),
@@ -124,6 +137,9 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                 GestureDetector(
                   onTap: () {
                     ref.read(currentRecordingProvider.notifier).newRecord();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      customSnackMessageWidget(context, '새로운 기록을 시작합니다!'),
+                    );
                   },
                   child: Container(
                     width: 155,

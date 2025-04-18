@@ -109,6 +109,8 @@ class ColorConstants {
     'B7': 'assets/chips/GradesImage/B7.svg',
     'B8': 'assets/chips/GradesImage/B8.svg',
     'B9': 'assets/chips/GradesImage/B9.svg',
+
+    '기타': 'assets/chips/ColorsImage/etc.svg', // 기타는 ETC 칩 사용
   };
 
   // 홀드 컬러칩 SVG 경로 맵
@@ -212,48 +214,48 @@ class ColorConstants {
     return baseColors[colorName] ?? Colors.grey;
   }
 
-/// 난이도에 해당하는 컬러칩 SVG 경로 반환
-static String? getDifficultyChipAsset(String difficulty) {
-  if (difficulty == AppConstants.defaultDifficulty) return null;
-  
-  // 더클라임 B 홍대점 난이도인 경우 대문자로 변환
-  String upperDifficulty = difficulty.toUpperCase();
-  if (kDebugMode) {
-    developer.log(
-      'getDifficultyChipAsset - difficulty: $difficulty, upperDifficulty: $upperDifficulty',
-      name: 'ColorConstants',
-    );
-  }
-  
-  // '별' 난이도 처리
-  if (difficulty == '별') {
-    String starAssetPath = 'assets/chips/GradesImage/star.svg';
+  /// 난이도에 해당하는 컬러칩 SVG 경로 반환
+  static String? getDifficultyChipAsset(String difficulty) {
+    if (difficulty == AppConstants.defaultDifficulty) return null;
+
+    // 더클라임 B 홍대점 난이도인 경우 대문자로 변환
+    String upperDifficulty = difficulty.toUpperCase();
     if (kDebugMode) {
       developer.log(
-        'getDifficultyChipAsset - 별 난이도 에셋: $starAssetPath',
+        'getDifficultyChipAsset - difficulty: $difficulty, upperDifficulty: $upperDifficulty',
         name: 'ColorConstants',
       );
     }
-    return starAssetPath;
-  }
-  
-  // B 시리즈 난이도 처리 (B1-B9)
-  if (upperDifficulty.startsWith('B') && upperDifficulty.length == 2) {
-    // 직접 파일 경로 생성 - 맵 사용하지 않음
-    String assetPath = 'assets/chips/GradesImage/$upperDifficulty.svg';
+
+    // '별' 난이도 처리
+    if (difficulty == '별') {
+      String starAssetPath = 'assets/chips/GradesImage/star.svg';
+      if (kDebugMode) {
+        developer.log(
+          'getDifficultyChipAsset - 별 난이도 에셋: $starAssetPath',
+          name: 'ColorConstants',
+        );
+      }
+      return starAssetPath;
+    }
+
+    // B 시리즈 난이도 처리 (B1-B9)
+    if (upperDifficulty.startsWith('B') && upperDifficulty.length == 2) {
+      // 직접 파일 경로 생성 - 맵 사용하지 않음
+      String assetPath = 'assets/chips/GradesImage/$upperDifficulty.svg';
+      if (kDebugMode) {
+        developer.log(
+          'getDifficultyChipAsset - B 난이도 에셋: $assetPath',
+          name: 'ColorConstants',
+        );
+      }
+      return assetPath;
+    }
+
+    final asset = difficultyChipAssets[difficulty];
     if (kDebugMode) {
       developer.log(
-        'getDifficultyChipAsset - B 난이도 에셋: $assetPath',
-        name: 'ColorConstants',
-      );
-    }
-    return assetPath;
-  }
-  
-  final asset = difficultyChipAssets[difficulty];
-  if (kDebugMode) {
-    developer.log(
-      'getDifficultyChipAsset - 일반 난이도 에셋: $asset',
+        'getDifficultyChipAsset - 일반 난이도 에셋: $asset',
         name: 'ColorConstants',
       );
     }
@@ -263,7 +265,7 @@ static String? getDifficultyChipAsset(String difficulty) {
   /// 홀드 색상에 해당하는 컬러칩 SVG 경로 반환
   static String? getHoldChipAsset(String holdColor) {
     if (holdColor == AppConstants.defaultHoldColor) return null;
-    
+
     // '기타' 홀드색 처리
     if (holdColor == '기타') {
       String etcAssetPath = 'assets/chips/ColorsImage/etc.svg';
@@ -275,7 +277,7 @@ static String? getDifficultyChipAsset(String difficulty) {
       }
       return etcAssetPath;
     }
-    
+
     return holdChipAssets[holdColor];
   }
 }

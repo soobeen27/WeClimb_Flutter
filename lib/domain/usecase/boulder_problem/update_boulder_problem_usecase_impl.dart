@@ -8,7 +8,7 @@ class UpdateBoulderProblemUsecaseImpl implements UpdateBoulderProblemUsecase {
   UpdateBoulderProblemUsecaseImpl(this._repository);
 
   @override
-  Future<void> execute(String userUID, BoulderProblem problem) async {
-    await _repository.updateBoulderProblem(userUID, problem);
+  Future<void> execute(String userUID, List<BoulderProblem> problems) async {
+    await _repository.updateBoulderProblems(userUID, problems);
   }
 }
