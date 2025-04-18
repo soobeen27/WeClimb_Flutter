@@ -40,38 +40,55 @@ class RecordSatisfaction extends ConsumerWidget {
                 duration: Duration(milliseconds: 300),
                 child:
                     ref.watch(currentRecordingProvider).finish ?? true
-                        ? Row(
-                          children: List.generate(
-                            5,
-                            (index) => Padding(
-                              padding: const EdgeInsets.only(left: 16),
-                              child: GestureDetector(
-                                onTap: () {
-                                  ref
-                                      .read(currentRecordingProvider.notifier)
-                                      .setSatisfaction(index + 1);
-                                },
-                                child: Icon(
-                                  index <
-                                          (ref
-                                                  .watch(
-                                                    currentRecordingProvider,
-                                                  )
-                                                  .satisfaction ??
-                                              5)
-                                      ? Icons.star_rounded
-                                      : Icons.star_border_rounded,
-                                  size: 35,
-                                  color:
-                                      index <
-                                              (ref
-                                                      .watch(
-                                                        currentRecordingProvider,
-                                                      )
-                                                      .satisfaction ??
-                                                  5)
-                                          ? const Color(0xFF8726E3)
-                                          : Colors.grey[300],
+                        ? GestureDetector(
+                          onHorizontalDragUpdate: (details) {
+                            final RenderBox box =
+                                context.findRenderObject() as RenderBox;
+                            final localPosition = box.globalToLocal(
+                              details.globalPosition,
+                            );
+                            final width = box.size.width;
+                            final index =
+                                (localPosition.dx / (width / 5))
+                                    .clamp(0, 4)
+                                    .floor();
+                            ref
+                                .read(currentRecordingProvider.notifier)
+                                .setSatisfaction(index + 1);
+                          },
+                          child: Row(
+                            children: List.generate(
+                              5,
+                              (index) => Padding(
+                                padding: const EdgeInsets.only(left: 16),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    ref
+                                        .read(currentRecordingProvider.notifier)
+                                        .setSatisfaction(index + 1);
+                                  },
+                                  child: Icon(
+                                    index <
+                                            (ref
+                                                    .watch(
+                                                      currentRecordingProvider,
+                                                    )
+                                                    .satisfaction ??
+                                                5)
+                                        ? Icons.star_rounded
+                                        : Icons.star_border_rounded,
+                                    size: 35,
+                                    color:
+                                        index <
+                                                (ref
+                                                        .watch(
+                                                          currentRecordingProvider,
+                                                        )
+                                                        .satisfaction ??
+                                                    5)
+                                            ? const Color(0xFF8726E3)
+                                            : Colors.grey[300],
+                                  ),
                                 ),
                               ),
                             ),

@@ -65,7 +65,6 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       recordCount: 0,
       boulderProblem: [],
       tryTimes: 1,
-      finish: true,
       satisfaction: 5,
       date: DateTime.now(),
       isUpdate: false,
@@ -79,7 +78,6 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       recordCount: 0,
       boulderProblem: [],
       tryTimes: 1,
-      finish: true,
       satisfaction: 5,
       date: DateTime.now(),
       isUpdate: false,
@@ -96,7 +94,6 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         isUpdate: false,
         boulderProblem: [],
         tryTimes: 1,
-        finish: true,
         grade: 'init',
         hold: 'init',
       );
@@ -156,6 +153,22 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     state = state.copyWith(satisfaction: satisfaction);
   }
 
+  bool validateCurrentRecord() {
+    final currentState = state;
+    if (currentState.gymName == null ||
+        currentState.grade == 'init' ||
+        currentState.hold == 'init' ||
+        currentState.tryTimes == null ||
+        currentState.date == null ||
+        currentState.finish == null) {
+      return false;
+    }
+    if (currentState.finish == true && currentState.satisfaction == null) {
+      return false;
+    }
+    return true;
+  }
+
   void finishCurrentRecord() {
     final currentState = state;
     if (currentState == null) {
@@ -163,7 +176,6 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         recordCount: 1,
         boulderProblem: [],
         tryTimes: 1,
-        finish: true,
         isUpdate: false,
         grade: 'init',
         hold: 'init',
@@ -194,11 +206,21 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         hold: 'init',
         tryTimes: 1,
         date: DateTime.now(),
-        finish: true,
         satisfaction: 5,
         recordCount: currentState.recordCount + 1,
         isUpdate: false,
       );
+
+      // state = _CurrentRecordingState(
+      //   recordCount: currentState.recordCount + 1,
+      //   boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
+      //   grade: 'init',
+      //   hold: 'init',
+      //   tryTimes: 1,
+      //   date: DateTime.now(),
+      //   satisfaction: 0,
+      //   isUpdate: false,
+      // );
     }
   }
 }

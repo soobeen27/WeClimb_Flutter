@@ -11,19 +11,34 @@ class FinishPassButton extends ConsumerWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _buildToggleButton(ref, '완등', const Color(0xFF8726E3), isSelected, () {
-          ref.read(currentRecordingProvider.notifier).setFinish(true);
-        }),
+        _buildToggleButton(
+          ref,
+          ref.read(currentRecordingProvider).finish == null,
+          '완등',
+          const Color(0xFF8726E3),
+          isSelected,
+          () {
+            ref.read(currentRecordingProvider.notifier).setFinish(true);
+          },
+        ),
         Spacer(),
-        _buildToggleButton(ref, '패스', Colors.grey[300]!, !isSelected, () {
-          ref.read(currentRecordingProvider.notifier).setFinish(false);
-        }),
+        _buildToggleButton(
+          ref,
+          ref.read(currentRecordingProvider).finish == null,
+          '패스',
+          Colors.grey[300]!,
+          !isSelected,
+          () {
+            ref.read(currentRecordingProvider.notifier).setFinish(false);
+          },
+        ),
       ],
     );
   }
 
   Widget _buildToggleButton(
     WidgetRef ref,
+    bool isInit,
     String text,
     Color selectedColor,
     bool isSelected,
@@ -37,10 +52,20 @@ class FinishPassButton extends ConsumerWidget {
         width: 136,
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         decoration: BoxDecoration(
-          color: isSelected ? selectedColor : Colors.white,
+          color:
+              isInit
+                  ? Colors.white
+                  : isSelected
+                  ? selectedColor
+                  : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? Colors.transparent : Colors.grey[300]!,
+            color:
+                isInit
+                    ? Colors.grey[300]!
+                    : isSelected
+                    ? Colors.transparent
+                    : Colors.grey[300]!,
             width: 1,
           ),
         ),
@@ -50,7 +75,12 @@ class FinishPassButton extends ConsumerWidget {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.white : Colors.black,
+              color:
+                  isInit
+                      ? Colors.black
+                      : isSelected
+                      ? Colors.white
+                      : Colors.black,
             ),
           ),
         ),

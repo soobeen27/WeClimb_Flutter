@@ -49,7 +49,8 @@ void main() async {
           .read(cameraInitializerUsecaseProvider)
           .initializeCameras();
 
-  final initialRoute = FirebaseAuth.instance.currentUser == null ? '/' : '/homepage';
+  final initialRoute =
+      FirebaseAuth.instance.currentUser == null ? '/' : '/homepage';
 
   runApp(
     ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)),
@@ -74,7 +75,9 @@ class MyApp extends StatelessWidget {
         splashColor: Colors.transparent,
         scaffoldBackgroundColor: AppColors.systemBackground,
         appBarTheme: AppBarTheme(
+          scrolledUnderElevation: 0,
           backgroundColor: AppColors.systemBackground,
+          elevation: 0,
           foregroundColor: Colors.black,
         ),
       ),
