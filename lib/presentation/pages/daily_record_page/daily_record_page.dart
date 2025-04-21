@@ -52,6 +52,9 @@ class DailyRecordPage extends ConsumerWidget {
                                             .boulderProblems[index]
                                             .uid,
                                       );
+                                  Navigator.popUntil(context, (route) {
+                                    return route.settings.name == '/user';
+                                  });
                                 }
                               },
                               context,
