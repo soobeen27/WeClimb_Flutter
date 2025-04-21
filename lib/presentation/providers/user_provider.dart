@@ -44,7 +44,7 @@ class _UserNotifier extends AsyncNotifier<User> {
     state = AsyncData(updatedUser);
   }
 
-  Future<void>updateHeightName(int? height) async {
+  Future<void>updateUserHeight(int? height) async {
     final currentUser = state.value;
     if (currentUser == null) return;
 
@@ -53,12 +53,21 @@ class _UserNotifier extends AsyncNotifier<User> {
     state = AsyncData(updatedUser);
   }
 
-  Future<void>updateArmReachName(int? armReach) async {
+  Future<void>updateUserArmReach(int? armReach) async {
     final currentUser = state.value;
     if (currentUser == null) return;
 
     final updatedUser = currentUser.copyWith(armReach: armReach);
     await ref.read(userInfoUpdateUsecaseProvider).execute(armReach, 'armReach');
+    state = AsyncData(updatedUser);
+  }
+  
+  Future<void>updateUserProfileImage(String profileImageUrl) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedUser = currentUser.copyWith(profileImageUrl: profileImageUrl);
+    await ref.read(userInfoUpdateUsecaseProvider).execute(profileImageUrl, 'profileImageUrl');
     state = AsyncData(updatedUser);
   }
 

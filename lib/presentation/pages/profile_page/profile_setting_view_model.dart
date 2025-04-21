@@ -12,14 +12,12 @@ class ProfileSettingState {
   final TextEditingController heightController;
   final TextEditingController reachController;
   final bool isValidNickname;
-  final String? profileImageUrl;
 
   ProfileSettingState({
     required this.nicknameController,
     required this.heightController,
     required this.reachController,
     required this.isValidNickname,
-    this.profileImageUrl,
   });
 
   ProfileSettingState copyWith({
@@ -35,7 +33,6 @@ class ProfileSettingState {
       heightController: heightController ?? this.heightController,
       reachController: reachController ?? this.reachController,
       isValidNickname: isValidNickname ?? this.isValidNickname,
-      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
     );
   }
 }
@@ -54,7 +51,6 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
       heightController: heightController,
       reachController: reachController,
       isValidNickname: false,
-      profileImageUrl: null,
     );
 
     ref.onDispose(() {
@@ -107,31 +103,30 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
   void updateHomeGym(String homeGym) async {
   await ref.read(userInfoUpdateUsecaseProvider).execute<String>(homeGym, 'homeGym');
   state = state.copyWith(homeGym: homeGym);
-}
+  }
 
   Future<void> uploadProfileImage(File file) async {
     final url = await ref.read(userProfileImageUpdateUsecaseProvider).execute(file);
-    await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
+    await ref.read(userProvider.notifier).updateUserProfileImage(url);
     state = state.copyWith(profileImageUrl: url);
+    // await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
   }
 
   Future<void> saveProfileInfo() async {
-    final userInfoUpdateUsecase = ref.read(userInfoUpdateUsecaseProvider);
-
     final nickname = state.nicknameController.text;
     final height = int.tryParse(state.heightController.text);
     final reach = int.tryParse(state.reachController.text);
 
     if (nickname.isNotEmpty) {
-    await ref.read(userProvider.notifier).updateUserName(nickname);
+      await ref.read(userProvider.notifier).updateUserName(nickname);
     }
 
     if (height != null) {
-      await ref.read(userProvider.notifier).updateHeightName(height);
+      await ref.read(userProvider.notifier).updateUserHeight(height);
     }
 
     if (reach != null) {
-      await ref.read(userProvider.notifier).updateArmReachName(reach);
+      await ref.read(userProvider.notifier).updateUserArmReach(reach);
     }
   }
 }

@@ -75,10 +75,10 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
                 child: CircleAvatar(
                   radius: 48,
                   backgroundColor: const Color(0xFFE0E0E0),
-                  backgroundImage: state.profileImageUrl != null
-                      ? NetworkImage(state.profileImageUrl!)
+                  backgroundImage: user?.profileImageUrl != null
+                      ? NetworkImage(user!.profileImageUrl!)
                       : null,
-                  child: state.profileImageUrl == null
+                  child: (user?.profileImageUrl ?? '').isEmpty
                       ? const Icon(Icons.photo, size: 40, color: Colors.white)
                       : null,
                 ),
@@ -187,7 +187,7 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
                 maxLength: counter ? 12 : null,
                 keyboardType: suffix == 'cm' ? TextInputType.number : TextInputType.text,
                 inputFormatters: label == '닉네임'
-                    ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\uac00-\ud7a3]'))]
+                    ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣]'))]
                     : [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
                   hintText: hint,
