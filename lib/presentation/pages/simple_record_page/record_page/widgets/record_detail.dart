@@ -53,6 +53,20 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
       ).showSnackBar(customSnackMessageWidget(context, '새로운 기록을 시작합니다!'));
     }
 
+    void pushResultPage() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder:
+              (context) => SimpleRecordResultPage(
+                gym: widget.gym,
+                boulderProblems:
+                    ref.read(currentRecordingProvider).boulderProblem,
+              ),
+        ),
+      );
+    }
+
     void showDoneDialog() {
       showDialog(
         context: context,
@@ -63,7 +77,14 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
               '종료하기',
               '계속하기',
               (bool value) {
-                if (value) {}
+                if (value) {
+                  try {
+                    ref
+                        .read(currentRecordingProvider.notifier)
+                        .finishCurrentRecord();
+                  } catch (e) {}
+                  pushResultPage();
+                }
               },
               context,
             ),
@@ -80,7 +101,14 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
               '종료하기',
               '계속하기',
               (bool value) {
-                if (value) {}
+                if (value) {
+                  try {
+                    ref
+                        .read(currentRecordingProvider.notifier)
+                        .finishCurrentRecord();
+                  } catch (e) {}
+                  pushResultPage();
+                }
               },
               context,
             ),
@@ -202,13 +230,9 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                       ref
                           .read(currentRecordingProvider.notifier)
                           .finishCurrentRecord();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        customSnackMessageWidget(context, '새로운 기록을 시작합니다!'),
-                      );
+                      showNewProblemMessage();
                     } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        customSnackMessageWidget(context, '모든 항목을 입력해주세요!'),
-                      );
+                      showWrittenNothingMessage();
                     }
                   },
                   child: Container(
@@ -233,103 +257,21 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                 Spacer(),
                 GestureDetector(
                   onTap: () {
-                    try {
-                      ref
-                          .read(currentRecordingProvider.notifier)
-                          .finishCurrentRecord();
-                      showDialog(
-                        context: context,
-                        builder:
-                            (context) => customDialog(
-                              '운동을 종료할까요?.',
-                              '지금까지의 기록을 저장하고 종료합니다.',
-                              '종료하기',
-                              '계속하기',
-                              (bool value) {
-                                if (value) {
-                                  if (ref
-                                      .read(currentRecordingProvider.notifier)
-                                      .validateCurrentRecord()) {
-                                    ref
-                                        .read(currentRecordingProvider.notifier)
-                                        .finishCurrentRecord();
-                                  }
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder:
-                                          (context) => SimpleRecordResultPage(
-                                            gym: widget.gym,
-                                            boulderProblems:
-                                                ref
-                                                    .read(
-                                                      currentRecordingProvider,
-                                                    )
-                                                    .boulderProblem,
-                                          ),
-                                    ),
-                                  );
-                                }
-                              },
-                              context,
-                            ),
-                      );
-                    } catch (e) {
-                      if (ref
-                          .watch(currentRecordingProvider)
-                          .boulderProblem
-                          .isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          customSnackMessageWidget(context, '모든 항목을 입력해주세요!'),
-                        );
-                      } else {
-                        showDialog(
-                          context: context,
-                          builder:
-                              (context) => customDialog(
-                                '아직 완성하지 않은 기록이 있어요!',
-                                '그래도 종료할까요?',
-                                '종료하기',
-                                '계속하기',
-                                (bool value) {
-                                  if (value) {
-                                    try {
-                                      ref
-                                          .read(
-                                            currentRecordingProvider.notifier,
-                                          )
-                                          .finishCurrentRecord();
-                                    } catch (e) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        customSnackMessageWidget(
-                                          context,
-                                          '모든 항목을 입력해주세요!',
-                                        ),
-                                      );
-                                    }
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder:
-                                            (context) => SimpleRecordResultPage(
-                                              gym: widget.gym,
-                                              boulderProblems:
-                                                  ref
-                                                      .read(
-                                                        currentRecordingProvider,
-                                                      )
-                                                      .boulderProblem,
-                                            ),
-                                      ),
-                                    );
-                                  }
-                                },
-                                context,
-                              ),
-                        );
-                      }
+                    switch (ref
+                        .read(currentRecordingProvider.notifier)
+                        .recordState()) {
+                      case SimpleRecordType.done:
+                        showDoneDialog();
+                        break;
+                      case SimpleRecordType.writtenNothing:
+                        showWrittenNothingMessage();
+                        break;
+                      case SimpleRecordType.writtenButCurrent:
+                        showWrittenButCurrentDialog();
+                        break;
+                      default:
+                        showWrittenNothingMessage();
+                        break;
                     }
                   },
                   child: Container(

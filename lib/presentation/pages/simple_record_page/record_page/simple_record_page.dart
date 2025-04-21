@@ -40,8 +40,8 @@ class _SimpleRecordPageState extends ConsumerState<SimpleRecordPage> {
                 context: context,
                 builder:
                     (context) => customDialog(
-                      '운동을 종료할까요?.',
-                      '지금까지의 기록을 저장하고 종료합니다.',
+                      '저장하지 않고 종료할까요?',
+                      '지금까지의 기록을 저장하지 않고 종료합니다.',
                       '종료하기',
                       '계속하기',
                       (bool value) {

@@ -86,21 +86,34 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     );
   }
 
-  void newRecord() {
+  void initCurrentRecord() {
     final currentState = state;
-    if (currentState == null) {
-      state = _CurrentRecordingState(
-        recordCount: 1,
-        isUpdate: false,
-        boulderProblem: [],
-        tryTimes: 1,
-        grade: 'init',
-        hold: 'init',
-      );
-    } else {
-      finishCurrentRecord();
-    }
+    state = state.copyWith(
+      recordCount: currentState.recordCount + 1,
+      grade: 'init',
+      hold: 'init',
+      tryTimes: 1,
+      date: DateTime.now(),
+      satisfaction: 0,
+      isUpdate: false,
+      gymName: currentState.gymName,
+    );
   }
+
+  // void newRecord(BoulderProblem newBoulderProblem) {
+  //   final currentState = state;
+  //   state = _CurrentRecordingState(
+  //     recordCount: currentState.recordCount + 1,
+  //     boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
+  //     grade: 'init',
+  //     hold: 'init',
+  //     tryTimes: 1,
+  //     date: DateTime.now(),
+  //     satisfaction: 0,
+  //     isUpdate: false,
+  //     gymName: currentState.gymName,
+  //   );
+  // }
 
   void setUpdateProblem(bool isToday, BoulderProblem problem) {
     final currentState = state;
@@ -205,16 +218,19 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         satisfaction: currentState.finish! ? currentState.satisfaction! : null,
       );
 
-      state = _CurrentRecordingState(
-        recordCount: currentState.recordCount + 1,
+      // state = _CurrentRecordingState(
+      //   recordCount: currentState.recordCount + 1,
+      //   boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
+      //   grade: 'init',
+      //   hold: 'init',
+      //   tryTimes: 1,
+      //   date: DateTime.now(),
+      //   satisfaction: 0,
+      //   isUpdate: false,
+      //   gymName: currentState.gymName,
+      // );
+      state = state.copyWith(
         boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
-        grade: 'init',
-        hold: 'init',
-        tryTimes: 1,
-        date: DateTime.now(),
-        satisfaction: 0,
-        isUpdate: false,
-        gymName: currentState.gymName,
       );
     }
   }
@@ -261,24 +277,40 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     }
   }
 
-  SimpleRecordType finishWholeRecord() {
+  // SimpleRecordType finishWholeRecord() {
+  //   final currentState = state;
+  //   if (currentState == null) {
+  //     return SimpleRecordType.writtenNothing;
+  //   }
+  //   try {
+  //     finishCurrentRecord();
+  //     return SimpleRecordType.done;
+  //   } catch (e) {
+  //     switch (e) {
+  //       case SimpleRecordType.writtenNothing:
+  //         if (boulderProblemExist()) {
+  //           return SimpleRecordType.writtenButCurrent;
+  //         } else {
+  //           return SimpleRecordType.writtenNothing;
+  //         }
+  //       default:
+  //         return SimpleRecordType.unknownError;
+  //     }
+  //   }
+  // }
+
+  SimpleRecordType recordState() {
     final currentState = state;
     if (currentState == null) {
       return SimpleRecordType.writtenNothing;
     }
-    try {
-      finishCurrentRecord2();
+    if (validateCurrentRecord()) {
       return SimpleRecordType.done;
-    } catch (e) {
-      switch (e) {
-        case SimpleRecordType.writtenNothing:
-          if (boulderProblemExist()) {
-            return SimpleRecordType.writtenButCurrent;
-          } else {
-            return SimpleRecordType.writtenNothing;
-          }
-        default:
-          return SimpleRecordType.unknownError;
+    } else {
+      if (boulderProblemExist()) {
+        return SimpleRecordType.writtenButCurrent;
+      } else {
+        return SimpleRecordType.writtenNothing;
       }
     }
   }

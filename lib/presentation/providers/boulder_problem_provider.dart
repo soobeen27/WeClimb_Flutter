@@ -85,6 +85,14 @@ class _BoulderProblemNotifier extends AsyncNotifier<List<BoulderProblem>> {
     updatedProblems.sort((a, b) => b.date.compareTo(a.date));
     state = AsyncData<List<BoulderProblem>>(updatedProblems);
   }
+
+  Future<void> deleteBoulderProblem(String uid) async {
+    await ref.watch(deleteBoulderProblemUsecaseProvider).execute(uid);
+    final currentProblems = state.value ?? [];
+    final updatedProblems = currentProblems.where((p) => p.uid != uid).toList();
+    updatedProblems.sort((a, b) => b.date.compareTo(a.date));
+    state = AsyncData<List<BoulderProblem>>(updatedProblems);
+  }
 }
 
 final boulderProblemProvider =
