@@ -109,7 +109,6 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     final url = await ref.read(userProfileImageUpdateUsecaseProvider).execute(file);
     await ref.read(userProvider.notifier).updateUserProfileImage(url);
     state = state.copyWith(profileImageUrl: url);
-    // await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
   }
 
   Future<void> saveProfileInfo() async {

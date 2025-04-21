@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:weclimb_revive/presentation/pages/onboarding_page/login_page/login_view_model.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
 class LoginPage extends ConsumerWidget {
   const LoginPage({super.key});
@@ -41,47 +42,62 @@ class LoginPage extends ConsumerWidget {
                         return;
                       }
 
-                      final uid = userCredential.user?.uid;
-                      if (uid == null) return;
-
-                      final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-
-                      if (userDoc.exists) {
-                        Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
-                      } else {
-                        Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
+                      await _handlePostLoginNavigation(userCredential, context, ref);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  _loginButton(
+                    'assets/onboarding/login/appleLoginButton.svg',
+                    onPressed: () async {
+                      final userCredential = await viewModel.handleAppleLogin(context);
+                      if (userCredential != null) {
+                        await _handlePostLoginNavigation(userCredential, context, ref);
                       }
                     },
                   ),
                   const SizedBox(height: 12),
-                  _loginButton('assets/onboarding/login/appleLoginButton.svg',
-                      onPressed: () => viewModel.handleAppleLogin(context)),
-                  const SizedBox(height: 12),
                   _loginButton(
                     'assets/onboarding/login/googleLoginButton.svg',
-                    onPressed: () => viewModel.handleGoogleLogin(context),
-                  ),
-                  const SizedBox(height: 12),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.of(context).pushReplacementNamed('/homepage');
+                    onPressed: () async {
+                      final userCredential = await viewModel.handleGoogleLogin(context);
+                      if (userCredential != null) {
+                        await _handlePostLoginNavigation(userCredential, context, ref);
+                      }
                     },
-                    child: const Text(
-                      '비회원으로 둘러보기',
-                      style: TextStyle(
-                        color: Color(0xff9a9a9a),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 56),
+              const SizedBox(height: 96),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _handlePostLoginNavigation(
+    UserCredential userCredential,
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    await FirebaseAuth.instance.authStateChanges().firstWhere((user) => user != null);
+
+    final currentUser = FirebaseAuth.instance.currentUser;
+    if (currentUser == null) {
+      print("User not authenticated after login");
+      return;
+    }
+
+    ref.invalidate(userProvider);
+
+    final uid = currentUser.uid;
+    final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+    if (userDoc.exists) {
+      Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
+    } else {
+      Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
+    }
   }
 
   Widget _loginButton(String assetPath, {VoidCallback? onPressed}) {
