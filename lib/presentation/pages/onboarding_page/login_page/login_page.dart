@@ -67,7 +67,7 @@ class LoginPage extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 56),
+              const SizedBox(height: 96),
             ],
           ),
         ),
