@@ -186,57 +186,6 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     return true;
   }
 
-  void finishCurrentRecord2() {
-    final currentState = state;
-    if (currentState == null) {
-      state = _CurrentRecordingState(
-        recordCount: 1,
-        boulderProblem: [],
-        tryTimes: 1,
-        isUpdate: false,
-        grade: 'init',
-        hold: 'init',
-      );
-    } else {
-      if (currentState.gymName == null ||
-          currentState.grade == 'init' ||
-          currentState.hold == 'init' ||
-          currentState.tryTimes == null ||
-          currentState.date == null ||
-          currentState.finish == null ||
-          currentState.satisfaction == null) {
-        if (currentState.finish == true && currentState.satisfaction == 0) {
-          throw Exception('정보 없음');
-        }
-      }
-      final newBoulderProblem = BoulderProblem(
-        uid: currentState.uid ?? Uuid().v4(),
-        gymName: currentState.gymName!,
-        grade: currentState.grade,
-        hold: currentState.hold,
-        tryTimes: currentState.tryTimes!,
-        date: currentState.date!,
-        finish: currentState.finish!,
-        satisfaction: currentState.finish! ? currentState.satisfaction! : null,
-      );
-
-      // state = _CurrentRecordingState(
-      //   recordCount: currentState.recordCount + 1,
-      //   boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
-      //   grade: 'init',
-      //   hold: 'init',
-      //   tryTimes: 1,
-      //   date: DateTime.now(),
-      //   satisfaction: 0,
-      //   isUpdate: false,
-      //   gymName: currentState.gymName,
-      // );
-      state = state.copyWith(
-        boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
-      );
-    }
-  }
-
   bool boulderProblemExist() {
     final currentState = state;
     if (currentState == null) {
@@ -279,28 +228,6 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     }
   }
 
-  // SimpleRecordType finishWholeRecord() {
-  //   final currentState = state;
-  //   if (currentState == null) {
-  //     return SimpleRecordType.writtenNothing;
-  //   }
-  //   try {
-  //     finishCurrentRecord();
-  //     return SimpleRecordType.done;
-  //   } catch (e) {
-  //     switch (e) {
-  //       case SimpleRecordType.writtenNothing:
-  //         if (boulderProblemExist()) {
-  //           return SimpleRecordType.writtenButCurrent;
-  //         } else {
-  //           return SimpleRecordType.writtenNothing;
-  //         }
-  //       default:
-  //         return SimpleRecordType.unknownError;
-  //     }
-  //   }
-  // }
-
   SimpleRecordType recordState() {
     final currentState = state;
     if (currentState == null) {
@@ -322,11 +249,11 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
     if (currentState == null || currentState.boulderProblem.isEmpty) {
       return;
     }
-    
+
     // 파이어베이스에 일괄 업로드
     final problemProvider = ref.read(boulderProblemProvider.notifier);
     problemProvider.createBoulderProblems(currentState.boulderProblem);
-    
+
     // 업로드 후 상태 초기화
     init();
   }
