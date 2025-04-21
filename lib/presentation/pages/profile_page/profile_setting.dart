@@ -191,7 +191,7 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
             children: [
               TextField(
                 controller: controller,
-                maxLength: counter ? 12 : null,
+                maxLength: counter ? 10 : null,
                 keyboardType: suffix == 'cm' ? TextInputType.number : TextInputType.text,
                 inputFormatters: label == '닉네임'
                     ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣]'))]
@@ -217,7 +217,7 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: Text(
-                    '${_effectiveTextLength(controller)} / 12',
+                    '${_effectiveTextLength(controller)} / 10',
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ),

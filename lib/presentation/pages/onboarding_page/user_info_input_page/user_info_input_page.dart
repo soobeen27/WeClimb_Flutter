@@ -133,7 +133,7 @@ class UserInfoInputPage extends ConsumerWidget {
           children: [
             TextField(
               controller: controller,
-              maxLength: counter ? 12 : null,
+              maxLength: counter ? 10 : null,
               keyboardType: suffix == 'cm' ? TextInputType.number : TextInputType.text,
               inputFormatters: label == '닉네임'
                   ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\uac00-\ud7a3\u3131-\u318E]'))]
@@ -157,7 +157,7 @@ class UserInfoInputPage extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: Text(
-                  '${controller.text.length} / 12',
+                  '${controller.text.length} / 10',
                   style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ),
