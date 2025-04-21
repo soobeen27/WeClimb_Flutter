@@ -65,7 +65,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       recordCount: 0,
       boulderProblem: [],
       tryTimes: 1,
-      satisfaction: 5,
+      satisfaction: 0,
       date: DateTime.now(),
       isUpdate: false,
       grade: 'init',
@@ -78,7 +78,7 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
       recordCount: 0,
       boulderProblem: [],
       tryTimes: 1,
-      satisfaction: 5,
+      satisfaction: 0,
       date: DateTime.now(),
       isUpdate: false,
       grade: 'init',
@@ -163,13 +163,15 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         currentState.finish == null) {
       return false;
     }
-    if (currentState.finish == true && currentState.satisfaction == null) {
-      return false;
+    if (currentState.finish == true) {
+      if (currentState.satisfaction == 0) {
+        return false;
+      }
     }
     return true;
   }
 
-  void finishCurrentRecord() {
+  void finishCurrentRecord2() {
     final currentState = state;
     if (currentState == null) {
       state = _CurrentRecordingState(
@@ -188,7 +190,9 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
           currentState.date == null ||
           currentState.finish == null ||
           currentState.satisfaction == null) {
-        return;
+        if (currentState.finish == true && currentState.satisfaction == 0) {
+          throw Exception('정보 없음');
+        }
       }
       final newBoulderProblem = BoulderProblem(
         uid: currentState.uid ?? Uuid().v4(),
@@ -200,27 +204,82 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         finish: currentState.finish!,
         satisfaction: currentState.finish! ? currentState.satisfaction! : null,
       );
-      state = currentState.copyWith(
+
+      state = _CurrentRecordingState(
+        recordCount: currentState.recordCount + 1,
         boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
         grade: 'init',
         hold: 'init',
         tryTimes: 1,
         date: DateTime.now(),
-        satisfaction: 5,
-        recordCount: currentState.recordCount + 1,
+        satisfaction: 0,
         isUpdate: false,
+        gymName: currentState.gymName,
+      );
+    }
+  }
+
+  bool boulderProblemExist() {
+    final currentState = state;
+    if (currentState == null) {
+      return false;
+    }
+    return currentState.boulderProblem.isNotEmpty;
+  }
+
+  void finishCurrentRecord() {
+    final currentState = state;
+    if (currentState == null) {
+      throw SimpleRecordType.writtenNothing;
+    }
+
+    if (validateCurrentRecord()) {
+      final newBoulderProblem = BoulderProblem(
+        uid: currentState.uid ?? Uuid().v4(),
+        gymName: currentState.gymName!,
+        grade: currentState.grade,
+        hold: currentState.hold,
+        tryTimes: currentState.tryTimes!,
+        date: currentState.date!,
+        finish: currentState.finish!,
+        satisfaction: currentState.finish! ? currentState.satisfaction! : null,
       );
 
-      // state = _CurrentRecordingState(
-      //   recordCount: currentState.recordCount + 1,
-      //   boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
-      //   grade: 'init',
-      //   hold: 'init',
-      //   tryTimes: 1,
-      //   date: DateTime.now(),
-      //   satisfaction: 0,
-      //   isUpdate: false,
-      // );
+      state = _CurrentRecordingState(
+        recordCount: currentState.recordCount + 1,
+        boulderProblem: [...currentState.boulderProblem, newBoulderProblem],
+        grade: 'init',
+        hold: 'init',
+        tryTimes: 1,
+        date: DateTime.now(),
+        satisfaction: 0,
+        isUpdate: false,
+        gymName: currentState.gymName,
+      );
+    } else {
+      throw SimpleRecordType.writtenNothing;
+    }
+  }
+
+  SimpleRecordType finishWholeRecord() {
+    final currentState = state;
+    if (currentState == null) {
+      return SimpleRecordType.writtenNothing;
+    }
+    try {
+      finishCurrentRecord2();
+      return SimpleRecordType.done;
+    } catch (e) {
+      switch (e) {
+        case SimpleRecordType.writtenNothing:
+          if (boulderProblemExist()) {
+            return SimpleRecordType.writtenButCurrent;
+          } else {
+            return SimpleRecordType.writtenNothing;
+          }
+        default:
+          return SimpleRecordType.unknownError;
+      }
     }
   }
 }
@@ -229,3 +288,5 @@ final currentRecordingProvider =
     NotifierProvider<_CurrentRecordingNotifier, _CurrentRecordingState>(
       () => _CurrentRecordingNotifier(),
     );
+
+enum SimpleRecordType { writtenNothing, done, writtenButCurrent, unknownError }

@@ -8,16 +8,15 @@ class RecordSatisfaction extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String description =
-        ref.watch(currentRecordingProvider).finish ?? false
-            ? switch (ref.watch(currentRecordingProvider).satisfaction ?? 0) {
-              1 => 'uhm...',
-              2 => '그냥 저냥 괜찮아요',
-              3 => '재밌게 즐겼어요',
-              4 => '완전 맘에 들어요',
-              5 => '이런 문제만 맨날 풀고싶어요🔥',
-              _ => '오늘은 패스지만, 다음엔 완등으로...',
-            }
-            : '';
+        switch (ref.watch(currentRecordingProvider).satisfaction ?? 0) {
+          1 => 'uhm...',
+          2 => '그냥 저냥 괜찮아요',
+          3 => '재밌게 즐겼어요',
+          4 => '완전 맘에 들어요',
+          5 => '이런 문제만 맨날 풀고싶어요🔥',
+          0 => '해당 문제는 어떠셨어요?',
+          _ => '',
+        };
 
     return Container(
       padding: EdgeInsets.only(left: 16, right: 16, top: 8, bottom: 8),
@@ -102,7 +101,7 @@ class RecordSatisfaction extends ConsumerWidget {
             ],
           ),
           SizedBox(height: 8),
-          if (description.isNotEmpty)
+          if (ref.watch(currentRecordingProvider).finish ?? true)
             Center(child: Text(description, style: TextStyle(fontSize: 10))),
         ],
       ),

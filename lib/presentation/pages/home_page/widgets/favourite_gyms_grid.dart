@@ -4,7 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:weclimb_revive/core/constants/app_constants.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
-import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_dialog.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_snack_message_widget.dart';
 
 class GymItem {
   final String name;
@@ -24,28 +25,17 @@ class FavouriteGymsGrid extends ConsumerWidget {
       showDialog(
         context: context,
         builder:
-            (context) => AlertDialog(
-              title: Text('즐겨찾기 관리'),
-              content: Text('$gymName을 즐겨찾기에서 삭제하시겠습니까?'),
-              backgroundColor: Colors.white,
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    ref.read(userProvider.notifier).removeFavoriteGym(gymName);
-                  },
-                  child: Text(
-                    '삭제',
-                    style: TextStyle(color: const Color(0xFF8726E3)),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                  },
-                  child: Text('취소', style: TextStyle(color: Colors.black)),
-                ),
-              ],
+            (context) => customDialog(
+              '즐겨찾기 관리',
+              '$gymName을 즐겨찾기에서 삭제하시겠습니까?',
+              '삭제',
+              '취소',
+              (value) {
+                if (value) {
+                  ref.read(userProvider.notifier).removeFavoriteGym(gymName);
+                }
+              },
+              context,
             ),
       );
     }
@@ -54,11 +44,7 @@ class FavouriteGymsGrid extends ConsumerWidget {
       final gyms = ref.read(gymsProvider).value;
       if (gyms != null) {
         final gym = gyms.firstWhere((g) => g.name == gymName);
-        Navigator.pushNamed(
-          context,
-          '/gym_detail',
-          arguments: gym,
-        );
+        Navigator.pushNamed(context, '/gym_detail', arguments: gym);
       }
     }
 
@@ -78,13 +64,19 @@ class FavouriteGymsGrid extends ConsumerWidget {
                     child: GestureDetector(
                       onTap: () {
                         if (gym.imageUrl == null) {
-                          // 암장 추가 페이지로 이동
-                          Navigator.pushNamed(
-                            context,
-                            '/gym_favourite',
-                          );
+                          final user = ref.watch(userProvider);
+                          if ((user.value?.favoriteGyms?.length ?? 0) >= 10) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              customSnackMessageWidget(
+                                context,
+                                '즐겨찾기는 최대 10개까지 등록할 수 있어요',
+                              ),
+                            );
+                            return;
+                          } else {
+                            Navigator.pushNamed(context, '/gym_favourite');
+                          }
                         } else {
-                          // 암장 상세 페이지로 이동
                           navigateToGymDetail(gym.name);
                         }
                       },
@@ -94,26 +86,18 @@ class FavouriteGymsGrid extends ConsumerWidget {
                             aspectRatio: 1,
                             child:
                                 gym.imageUrl == null
-                                    ? GestureDetector(
-                                      onTap: () {
-                                        Navigator.pushNamed(
-                                          context,
-                                          '/gym_favourite',
-                                        );
-                                      },
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.grey,
-                                            width: 1,
-                                          ),
+                                    ? Container(
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.grey,
+                                          width: 1,
                                         ),
-                                        child: Center(
-                                          child: Icon(
-                                            Icons.add,
-                                            color: Colors.grey,
-                                          ),
+                                      ),
+                                      child: Center(
+                                        child: Icon(
+                                          Icons.add,
+                                          color: Colors.grey,
                                         ),
                                       ),
                                     )

@@ -14,6 +14,7 @@ import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 import 'package:weclimb_revive/presentation/providers/gyms_provider.dart';
 import 'package:weclimb_revive/presentation/providers/banner_provider.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_snack_message_widget.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -124,6 +125,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                     Spacer(),
                     GestureDetector(
                       onTap: () {
+                        final user = ref.watch(userProvider);
+                        if ((user.value?.favoriteGyms?.length ?? 0) >= 10) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            customSnackMessageWidget(
+                              context,
+                              '즐겨찾기는 최대 10개까지 등록할 수 있어요',
+                            ),
+                          );
+                          return;
+                        }
                         Navigator.pushNamed(context, '/gym_favourite');
                       },
                       child: Text(
