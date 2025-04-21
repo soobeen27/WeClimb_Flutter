@@ -1,25 +1,23 @@
+import 'dart:io';
 import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/usecase/user/user_info_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/user/user_info_update_usecase.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
 class ProfileSettingState {
   final TextEditingController nicknameController;
   final TextEditingController heightController;
   final TextEditingController reachController;
   final bool isValidNickname;
-  final String? profileImageUrl;
-  final String? homeGym;
 
   ProfileSettingState({
     required this.nicknameController,
     required this.heightController,
     required this.reachController,
     required this.isValidNickname,
-    this.profileImageUrl,
-    this.homeGym,
   });
 
   ProfileSettingState copyWith({
@@ -35,8 +33,6 @@ class ProfileSettingState {
       heightController: heightController ?? this.heightController,
       reachController: reachController ?? this.reachController,
       isValidNickname: isValidNickname ?? this.isValidNickname,
-      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
-      homeGym: homeGym ?? this.homeGym,
     );
   }
 }
@@ -50,35 +46,12 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
 
     nicknameController.addListener(_validateNickname);
 
-    // Initial placeholder state
     final initialState = ProfileSettingState(
       nicknameController: nicknameController,
       heightController: heightController,
       reachController: reachController,
       isValidNickname: false,
-      profileImageUrl: null,
-      homeGym: null,
     );
-
-    // Load user data after initial build
-    Future.microtask(() async {
-      final user = await ref.read(userInfoUsecaseProvider).execute();
-      print('[DEBUG] user loaded: ${user?.userName}, homeGym: ${user?.homeGym}');
-      if (user != null) {
-        nicknameController.text = user.userName;
-        if (user.height != null) {
-          heightController.text = user.height.toString();
-        }
-        if (user.armReach != null) {
-          reachController.text = user.armReach.toString();
-        }
-
-        state = state.copyWith(
-          profileImageUrl: user.profileImageUrl,
-          homeGym: user.homeGym ?? '',
-        );
-      }
-    });
 
     ref.onDispose(() {
       dispose();
@@ -90,18 +63,17 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
   Future<void> refreshUserInfo() async {
     final user = await ref.read(userInfoUsecaseProvider).execute();
     if (user != null) {
-      final nicknameController = TextEditingController(text: user.userName);
-      final heightController = TextEditingController(text: user.height?.toString() ?? '');
-      final reachController = TextEditingController(text: user.armReach?.toString() ?? '');
 
-      nicknameController.addListener(_validateNickname);
+      state.nicknameController.text = user.userName;
+      state.heightController.text = user.height?.toString() ?? '';
+      state.reachController.text = user.armReach?.toString() ?? '';
 
       state = state.copyWith(
-        nicknameController: nicknameController,
-        heightController: heightController,
-        reachController: reachController,
-        profileImageUrl: user.profileImageUrl,
-        homeGym: user.homeGym ?? '',
+      nicknameController: state.nicknameController,
+      heightController: state.heightController,
+      reachController: state.reachController,
+      profileImageUrl: user.profileImageUrl,
+      homeGym: user.homeGym,
       );
     }
   }
@@ -128,37 +100,33 @@ class ProfileSettingViewModel extends Notifier<ProfileSettingState> {
     state.reachController.dispose();
   }
 
-  void updateHomeGym(String name) {
-    state = state.copyWith(homeGym: name);
+  void updateHomeGym(String homeGym) async {
+  await ref.read(userInfoUpdateUsecaseProvider).execute<String>(homeGym, 'homeGym');
+  state = state.copyWith(homeGym: homeGym);
   }
 
-  void setProfileImageUrl(String url) {
+  Future<void> uploadProfileImage(File file) async {
+    final url = await ref.read(userProfileImageUpdateUsecaseProvider).execute(file);
+    await ref.read(userProvider.notifier).updateUserProfileImage(url);
     state = state.copyWith(profileImageUrl: url);
+    // await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
   }
 
   Future<void> saveProfileInfo() async {
-    final userInfoUpdateUsecase = ref.read(userInfoUpdateUsecaseProvider);
-
     final nickname = state.nicknameController.text;
-    final heightText = state.heightController.text;
-    final reachText = state.reachController.text;
+    final height = int.tryParse(state.heightController.text);
+    final reach = int.tryParse(state.reachController.text);
 
     if (nickname.isNotEmpty) {
-      await userInfoUpdateUsecase.execute<String>(nickname, 'userName');
+      await ref.read(userProvider.notifier).updateUserName(nickname);
     }
 
-    final height = int.tryParse(heightText);
     if (height != null) {
-      await userInfoUpdateUsecase.execute<int>(height, 'height');
+      await ref.read(userProvider.notifier).updateUserHeight(height);
     }
 
-    final armReach = int.tryParse(reachText);
-    if (armReach != null) {
-      await userInfoUpdateUsecase.execute<int>(armReach, 'armReach');
-    }
-
-    if (state.homeGym != null) {
-      await userInfoUpdateUsecase.execute<String>(state.homeGym!, 'homeGym');
+    if (reach != null) {
+      await ref.read(userProvider.notifier).updateUserArmReach(reach);
     }
   }
 }

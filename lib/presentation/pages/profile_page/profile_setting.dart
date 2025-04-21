@@ -7,19 +7,33 @@ import 'dart:io';
 import 'package:weclimb_revive/domain/usecase/user/user_profile_image_update_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/user/user_info_update_usecase.dart';
 import 'package:weclimb_revive/presentation/pages/profile_page/profile_setting_view_model.dart';
-import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 import 'package:weclimb_revive/presentation/pages/gym_search_page/gym_search_page.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
-class ProfileSettingPage extends ConsumerWidget {
+class ProfileSettingPage extends ConsumerStatefulWidget {
   const ProfileSettingPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(profileSettingViewModelProvider);
-    
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+  ConsumerState<ProfileSettingPage> createState() => _ProfileSettingPageState();
+}
+
+class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
       ref.read(profileSettingViewModelProvider.notifier).refreshUserInfo();
-    });
+      _initialized = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(profileSettingViewModelProvider);
+    final userAsync = ref.watch(userProvider);
+    final user = userAsync.asData?.value;
 
     return Scaffold(
       appBar: AppBar(
@@ -55,77 +69,51 @@ class ProfileSettingPage extends ConsumerWidget {
                   final pickedFile = await picker.pickImage(source: ImageSource.gallery);
                   if (pickedFile != null) {
                     final file = File(pickedFile.path);
-                    final url = await ref.read(userProfileImageUpdateUsecaseProvider).execute(file);
-                    await ref.read(userInfoUpdateUsecaseProvider).execute<String>(url, 'profileImageUrl');
-                    ref.read(profileSettingViewModelProvider.notifier).setProfileImageUrl(url);
+                    await ref.read(profileSettingViewModelProvider.notifier).uploadProfileImage(file);
                   }
                 },
                 child: CircleAvatar(
                   radius: 48,
                   backgroundColor: const Color(0xFFE0E0E0),
-                  backgroundImage: state.profileImageUrl != null
-                      ? NetworkImage(state.profileImageUrl!)
+                  backgroundImage: user?.profileImageUrl != null
+                      ? NetworkImage(user!.profileImageUrl!)
                       : null,
-                  child: state.profileImageUrl == null
+                  child: (user?.profileImageUrl ?? '').isEmpty
                       ? const Icon(Icons.photo, size: 40, color: Colors.white)
                       : null,
                 ),
               ),
               const SizedBox(height: 24),
-              Container(
-                width: double.infinity,
-                color: const Color(0xFFF5F5F5),
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                child: const Text(
-                  '프로필',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
+              _sectionTitle('프로필'),
               _buildLabeledField(
-                context,
                 label: '닉네임',
                 controller: state.nicknameController,
                 hint: '닉네임을 입력해주세요',
                 counter: true,
               ),
               _buildLabeledField(
-                context,
                 label: '신장',
                 controller: state.heightController,
                 hint: '신장을 입력해주세요',
                 suffix: 'cm',
               ),
               _buildLabeledField(
-                context,
                 label: '암리치',
                 controller: state.reachController,
                 hint: '리치를 모르면 0을 적어주세요',
                 suffix: 'cm',
               ),
               const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                color: const Color(0xFFF5F5F5),
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                child: const Text(
-                  '활동',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
+              _sectionTitle('활동'),
               ListTile(
                 title: const Text('홈짐', style: TextStyle(fontWeight: FontWeight.w500)),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text((state.homeGym ?? '').isNotEmpty ? state.homeGym! : '선택되지 않음',
-                        style: TextStyle(color: Colors.black54, fontSize: 14)),
-                    Icon(Icons.chevron_right, color: Colors.grey),
+                    Text(
+                      (user?.homeGym ?? '').trim().isNotEmpty ? user!.homeGym!.trim() : '선택되지 않음',
+                        style: const TextStyle(color: Colors.black54, fontSize: 14)),
+                    const Icon(Icons.chevron_right, color: Colors.grey),
                   ],
                 ),
                 onTap: () async {
@@ -135,7 +123,6 @@ class ProfileSettingPage extends ConsumerWidget {
                       builder: (_) => const GymSearchPage(searchType: GymSearchType.homeGym),
                     ),
                   );
-
                   if (selectedGymName != null) {
                     ref.read(profileSettingViewModelProvider.notifier).updateHomeGym(selectedGymName);
                   }
@@ -165,11 +152,7 @@ class ProfileSettingPage extends ConsumerWidget {
             ),
             child: const Text(
               '저장',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
             ),
           ),
         ),
@@ -177,8 +160,7 @@ class ProfileSettingPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildLabeledField(
-    BuildContext context, {
+  Widget _buildLabeledField({
     required String label,
     required TextEditingController controller,
     required String hint,
@@ -205,23 +187,21 @@ class ProfileSettingPage extends ConsumerWidget {
                 maxLength: counter ? 12 : null,
                 keyboardType: suffix == 'cm' ? TextInputType.number : TextInputType.text,
                 inputFormatters: label == '닉네임'
-                    ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\uac00-\ud7a3\u3131-\u318E]'))]
+                    ? [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ가-힣]'))]
                     : [FilteringTextInputFormatter.digitsOnly],
-                onSubmitted: (_) => FocusScope.of(context).unfocus(),
                 decoration: InputDecoration(
                   hintText: hint,
-                  filled: true,
-                  fillColor: const Color.fromARGB(255, 255, 255, 255),
                   counterText: '',
                   suffixText: suffix,
-                  suffixStyle: const TextStyle(color: Color.fromARGB(255, 255, 255, 255)),              
+                  filled: true,
+                  fillColor: Colors.white,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Color(0xFF7F818A)),
+                    borderSide: const BorderSide(color: Color(0xFF7F818A)),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Color(0xFF7F818A), width: 1.5),
+                    borderSide: const BorderSide(color: Color(0xFF7F818A), width: 1.5),
                   ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
@@ -237,6 +217,18 @@ class ProfileSettingPage extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFF5F5F5),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      child: Text(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black87),
       ),
     );
   }
