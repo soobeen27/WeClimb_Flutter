@@ -18,6 +18,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:weclimb_revive/domain/repository/boulder_problem_repository.dart';
 import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource.dart';
 import 'package:weclimb_revive/data/data_source/gallery/gallery_datasource_impl.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:weclimb_revive/presentation/providers/current_recording_provider.dart';
+import 'package:weclimb_revive/presentation/providers/boulder_problem_provider.dart';
+import 'package:weclimb_revive/presentation/providers/retrying_problem_id_provider.dart';
 
 class CameraViewModel extends ChangeNotifier {
   final CameraUsecase _cameraUsecase;
@@ -151,48 +155,37 @@ class CameraViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // 1. 권한 요청
       _hasPermission = await _permissionUsecase.requestPermissions();
 
       if (!_hasPermission) {
         throw Exception('카메라 또는 저장소 권한이 거부되었습니다.');
       }
 
-      // 2. 임시 파일 정리
       await _galleryUsecase.cleanupTemporaryFiles();
-      
-      // 3. 운동 세션 시작 시간 설정 (썸네일 보호를 위해)
       _setWorkoutSessionStartTime();
 
-      // 4. 카메라 초기화
       _initializeControllerFuture = _cameraUsecase.initialize();
       await _initializeControllerFuture;
 
-      // 5. 최소/최대 줌 레벨 가져오기
       try {
         _minZoom = await controller.getMinZoomLevel();
         _maxZoom = await controller.getMaxZoomLevel();
         
-        // 일부 기기에서 최소 줌이 1보다 작은 경우 1로 제한
         if (_minZoom < 1.0) {
           _minZoom = 1.0;
         }
         
-        // iOS에서 최대 줌이 너무 높게 나오는 경우 10으로 제한
         if (_maxZoom > 10.0) {
-          print('카메라 최대 줌 제한: 원래 $_maxZoom -> 10.0으로 제한');
           _maxZoom = 10.0;
         }
         
         _currentZoom = 1.0;
       } catch (e) {
-        // 기본값 사용
         _minZoom = 1.0;
         _maxZoom = 5.0;
         _currentZoom = 1.0;
       }
 
-      // 6. 설정 초기화
       resetSettings();
 
       _isInitialized = true;
@@ -205,20 +198,14 @@ class CameraViewModel extends ChangeNotifier {
       rethrow;
     }
   }
-  
-  // 운동 세션 시작 시간 설정 (썸네일 보호용)
+
   void _setWorkoutSessionStartTime() {
     try {
       final now = DateTime.now();
-      print('운동 세션 시작 시간 설정: $now');
-      
-      // 기존 캐시 정리
       _galleryUsecase.clearCache();
-      
-      // GalleryUsecase를 통해 운동 세션 시작 시간 설정
       _galleryUsecase.setWorkoutSessionStartTime(now);
     } catch (e) {
-      print('운동 세션 시작 시간 설정 실패: $e');
+      // 에러 무시
     }
   }
 
@@ -297,8 +284,7 @@ class CameraViewModel extends ChangeNotifier {
       _isRecording = true;
       _startRecordingTimer(); // 녹화 시작 시 타이머도 시작
       notifyListeners();
-    } catch (e) {
-      print('Error starting recording: $e');
+        } catch (e) {
       rethrow;
     }
   }
@@ -344,18 +330,7 @@ class CameraViewModel extends ChangeNotifier {
         );
         _problems.insert(0, problem);
         _shouldCreateNewProblem = false;
-        
-        // 파이어스토어에 저장 (사용자가 로그인한 경우만)
-        if (currentUser != null) {
-          try {
-            await _boulderProblemRepository.saveProblem(
-              currentUser.uid, 
-              problem
-          );
-        } catch (e) {
-            print('파이어스토어에 문제 저장 중 오류: $e');
-          }
-        }
+
       } else if (_problems.isNotEmpty) {
         final problem = _problems.first;
         final updatedProblem = problem.copyWith(
@@ -364,17 +339,7 @@ class CameraViewModel extends ChangeNotifier {
         );
         _problems[0] = updatedProblem;
         
-        // 파이어스토어에 문제 업데이트 (사용자가 로그인한 경우만)
-        if (currentUser != null) {
-          try {
-            await _boulderProblemRepository.updateProblem(
-              currentUser.uid, 
-              updatedProblem
-            );
-      } catch (e) {
-            print('파이어스토어에 문제 업데이트 중 오류: $e');
-          }
-        }
+
       } else {
         _unassignedAttempts.insert(0, newAttempt);
       }
@@ -387,8 +352,7 @@ class CameraViewModel extends ChangeNotifier {
         originalVideoPath: originalVideoPath,
         attemptId: newAttempt.id,
       ));
-    } catch (e) {
-      print('녹화 중지 오류: $e');
+      } catch (e) {
       rethrow;
     }
   }
@@ -399,64 +363,42 @@ class CameraViewModel extends ChangeNotifier {
     required String attemptId,
   }) async {
     String? thumbnailPath;
-    // --- 0. 크롭 정보 미리 계산 --- 
-    // 이 로직은 cropVideoToAspectRatio에서도 사용되므로, 별도 함수로 분리하거나 여기서 계산
-    // TODO: 비디오 크기(inputWidth, inputHeight) 가져오는 로직 필요
-    int inputWidth = 1080; // 임시값
-    int inputHeight = 1920; // 임시값
-    // ViewModel의 현재 aspectRatio와 alignment 사용
+    int inputWidth = 1080;
+    int inputHeight = 1920;
     final Map<String, double>? cropDimensions = _calculateCropDimensions(
-        inputWidth, inputHeight, _currentAspectRatio, const Alignment(0, 0)); // Alignment 임시
+        inputWidth, inputHeight, _currentAspectRatio, const Alignment(0, 0));
     
-    // 크롭 정보가 없으면 썸네일 생성 실패 처리 (또는 원본 비율 썸네일 생성)
     if (cropDimensions == null) {
-       print('[$attemptId] Failed to calculate crop dimensions for thumbnail.');
-       _updateAttemptProcessingStatus(attemptId, false); 
-       return;
+      _updateAttemptProcessingStatus(attemptId, false); 
+      return;
     }
     
     try {
-      // --- 1. 썸네일 생성 (크롭 정보 전달) ---
-      print('[$attemptId] Starting thumbnail generation...');
       final tempDir = await getTemporaryDirectory();
       thumbnailPath = await _videoProcessorUsecase.generateThumbnail(
         videoPath: originalVideoPath,
         outputDir: tempDir.path,
-        timeMs: 20, // 1초(1000ms)에서 20ms로 변경 (거의 첫 프레임)
-        // 계산된 크롭 정보 전달
+        timeMs: 20,
         cropX: cropDimensions['x']!,
         cropY: cropDimensions['y']!,
         cropWidth: cropDimensions['width']!,
         cropHeight: cropDimensions['height']!,
-        originalAspectRatio: _currentAspectRatio, // 원본 비율 전달
+        originalAspectRatio: _currentAspectRatio,
       );
       
       if (thumbnailPath != null) {
-        print('[$attemptId] Thumbnail generated: $thumbnailPath');
-        // 생성된 썸네일 경로로 Attempt 업데이트 (UI 업데이트 발생)
         _updateAttemptThumbnail(attemptId, thumbnailPath);
-      } else {
-        print('[$attemptId] Thumbnail generation failed.');
-        // 썸네일 생성 실패 시에도 비디오 처리는 계속 진행 (선택적)
       }
 
-      // --- 2. 비디오 처리 (기존 로직) ---
       if (_currentAspectRatio == '1:1' || _currentAspectRatio == '4:5') {
-         print('[$attemptId] Starting background video cropping...');
-         // _processVideoInBackground 호출 시에도 cropDimensions 전달 고려 가능
         await _processVideoInBackground(
           originalVideoPath: originalVideoPath,
           attemptId: attemptId,
-          // cropDimensions: cropDimensions, // 필요 시 전달
         );
       } else {
-         print('[$attemptId] Starting background video save to gallery...');
         await _saveToGalleryInBackground(originalVideoPath, attemptId);
       }
     } catch (e) {
-      print('[$attemptId] Error during video/thumbnail processing: $e');
-      // 썸네일 생성에 실패했더라도 비디오 처리 상태는 업데이트해야 할 수 있음
-      // 또는 썸네일 경로 업데이트 실패 시 isProcessing을 false로 변경
       _updateAttemptProcessingStatus(attemptId, false); 
     }
   }
@@ -533,17 +475,13 @@ class CameraViewModel extends ChangeNotifier {
     String? croppedPath;
     bool cropSuccess = false;
     try {
-      // 카메라 미리보기에서 설정된 Alignment 값 사용
       final cropAlignment = const Alignment(0, 0);
-      
-      // 비디오 크롭 처리 (시간 소요)
       croppedPath = await _videoProcessorUsecase.cropVideoToAspectRatio(
         originalVideoPath,
         _currentAspectRatio,
         cropAlignment,
       );
       
-      // 크롭된 파일 검증
       if (croppedPath != null && croppedPath.isNotEmpty) {
         final croppedFile = File(croppedPath);
         if (croppedFile.existsSync() && await croppedFile.length() > 0) {
@@ -551,16 +489,12 @@ class CameraViewModel extends ChangeNotifier {
         }
       }
     } catch (e) {
-      print('비디오 크롭 처리 오류: $e');
       cropSuccess = false;
     }
 
-    // 크롭 결과에 따른 처리
     if (cropSuccess && croppedPath != null) {
-      // 크롭 성공시 크롭된 파일로 갤러리 저장
       await _saveProcessedVideoToGallery(croppedPath, attemptId, true);
     } else {
-      // 크롭 실패시 원본 파일로 갤러리 저장
       await _saveProcessedVideoToGallery(originalVideoPath, attemptId, false);
     }
 
@@ -583,7 +517,6 @@ class CameraViewModel extends ChangeNotifier {
       
       // 갤러리 저장 실패 시 처리
       if (savedVideoPath == null || assetId == null) {
-        print('갤러리 저장 실패: 경로 또는 assetId가 null');
         _updateAttemptProcessingStatus(attemptId, false);
         return;
       }
@@ -632,11 +565,10 @@ class CameraViewModel extends ChangeNotifier {
       try {
         await _galleryUsecase.cleanupTemporaryFiles();
     } catch (e) {
-        print('임시 파일 정리 오류: $e');
+        // 정리 실패 시에도 계속 진행
       }
       
     } catch (e) {
-      print('갤러리 저장 및 정보 업데이트 오류: $e');
       _updateAttemptProcessingStatus(attemptId, false);
     }
   }
@@ -644,22 +576,17 @@ class CameraViewModel extends ChangeNotifier {
   // 파일 존재하면 삭제하는 헬퍼 메서드 (기존 함수 유지)
   Future<void> _deleteFileIfExists(String filePath, String fileType) async {
     try {
-      // 미리보기 중인 파일인지 확인
       final isProtected = VideoPreviewNotifier.isFileProtected(filePath);
       if (isProtected) {
-        print('$fileType 파일이 미리보기 중이므로 삭제하지 않음: $filePath');
         return;
       }
       
       final file = File(filePath);
       if (await file.exists()) {
         await file.delete();
-        print('$fileType 파일 삭제 성공: $filePath');
-      } else {
-        print('$fileType 파일이 이미 존재하지 않음: $filePath');
       }
     } catch (e) {
-      print('$fileType 파일 삭제 오류: $filePath, $e');
+      // 에러 무시
     }
   }
 
@@ -703,7 +630,6 @@ class CameraViewModel extends ChangeNotifier {
       // 현재 사용자 ID 가져오기
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('사용자 인증 정보가 없습니다.');
         return;
       }
       
@@ -723,11 +649,13 @@ class CameraViewModel extends ChangeNotifier {
     _problems.insert(0, problem);
     _unassignedAttempts.removeAt(0);
 
-      // 파이어스토어에 문제 저장
+      // 파이어스토어에 문제 저장 - 일괄 처리를 위해 주석 처리
+      /*
       await _boulderProblemRepository.saveProblem(
         currentUser.uid, 
         problem
       );
+      */
 
       // 문제 생성 후 홀드색만 초기화
       resetHoldColor();
@@ -737,7 +665,7 @@ class CameraViewModel extends ChangeNotifier {
 
     notifyListeners();
     } catch (e) {
-      print('새 문제 저장 중 오류 발생: $e');
+      // 에러 무시
     }
   }
 
@@ -751,7 +679,6 @@ class CameraViewModel extends ChangeNotifier {
       // 현재 사용자 ID 가져오기
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('사용자 인증 정보가 없습니다.');
         return false;
       }
 
@@ -776,13 +703,15 @@ class CameraViewModel extends ChangeNotifier {
       );
       _problems[problemIndex] = updatedProblem;
       
-      // 파이어스토어에 완등 상태 업데이트
+      // 파이어스토어에 완등 상태 업데이트 - 일괄 처리를 위해 주석 처리
+      /*
       await _boulderProblemRepository.markProblemAsComplete(
         currentUser.uid, 
         problem.uid, 
         problem.tryTimes,
         satisfaction
       );
+      */
 
       // 다음 촬영을 위해 새 문제 생성 플래그 활성화
       _shouldCreateNewProblem = true;
@@ -793,7 +722,6 @@ class CameraViewModel extends ChangeNotifier {
       notifyListeners();
       return true;
     } catch (e) {
-      print('완등 처리 중 오류 발생: $e');
       return false;
     }
   }
@@ -808,7 +736,6 @@ class CameraViewModel extends ChangeNotifier {
       // 현재 사용자 ID 가져오기
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('사용자 인증 정보가 없습니다.');
         return false;
       }
       
@@ -821,19 +748,12 @@ class CameraViewModel extends ChangeNotifier {
         return false;
       }
 
-      // 패스 상태로 업데이트 (만족도를 null로 설정)
+      // 패스 상태로 업데이트 (finish = false, satisfaction = null로 설정)
       final updatedProblem = problem.copyWith(
-        finish: true,
+        finish: false,
         satisfaction: null,  // 패스한 문제는 만족도를 null로 설정
       );
       _problems[problemIndex] = updatedProblem;
-      
-      // 파이어스토어에 패스 상태 업데이트
-      await _boulderProblemRepository.markProblemAsPassed(
-        currentUser.uid, 
-        problem.uid, 
-        problem.tryTimes
-      );
 
     // 다음 촬영을 위해 새 문제 생성 플래그 활성화
     _shouldCreateNewProblem = true;
@@ -844,7 +764,6 @@ class CameraViewModel extends ChangeNotifier {
     notifyListeners();
       return true;
     } catch (e) {
-      print('패스 처리 중 오류 발생: $e');
       return false;
     }
   }
@@ -855,12 +774,8 @@ class CameraViewModel extends ChangeNotifier {
       // 현재 사용자 ID 가져오기
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        print('사용자 인증 정보가 없습니다.');
         return;
       }
-    
-      // 기존 문제를 파이어스토어에서 삭제
-      await _boulderProblemRepository.deleteProblem(currentUser.uid, problem.uid);
       
       // 메모리에서 기존 문제 삭제
       _problems.removeWhere((p) => p.uid == problem.uid);
@@ -882,11 +797,6 @@ class CameraViewModel extends ChangeNotifier {
       // 메모리에 새 문제 추가
       _problems.insert(0, newProblem);
       
-      // 파이어스토어에 새 문제 저장
-      await _boulderProblemRepository.saveProblem(
-        currentUser.uid, 
-        newProblem
-      );
       
       // 새 문제 생성 플래그 비활성화
       _shouldCreateNewProblem = false;
@@ -897,7 +807,7 @@ class CameraViewModel extends ChangeNotifier {
       
     notifyListeners();
     } catch (e) {
-      print('문제 재시도 처리 중 오류 발생: $e');
+      // 에러 무시
     }
   }
 
@@ -932,6 +842,53 @@ class CameraViewModel extends ChangeNotifier {
       // 오류 처리 (더 단순화됨)
       _currentAspectRatio = AppConstants.defaultAspectRatio;
     notifyListeners();
+    }
+  }
+
+  // 세션 종료 및 모든 녹화 데이터 저장 (Firebase 업로드)
+  Future<void> finishSession({required WidgetRef ref}) async {
+    try {
+      if (_problems.isEmpty) {
+        return;
+      }
+      
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        return;
+      }
+      
+      final retryingProblemId = ref.read(retryingProblemIdProvider);
+      if (retryingProblemId != null) {
+        try {
+          await _boulderProblemRepository.deleteProblem(currentUser.uid, retryingProblemId);
+          final currentProblems = ref.read(boulderProblemProvider).value ?? [];
+          final updatedProblems = currentProblems.where((p) => p.uid != retryingProblemId).toList();
+          ref.read(boulderProblemProvider.notifier).state = AsyncData(updatedProblems);
+        } catch (e) {
+          // 에러 무시
+        }
+      }
+      
+      final provider = ref.read(currentRecordingProvider.notifier);
+      
+      for (final problem in _problems) {
+        provider.setGym(problem.gymName);
+        provider.setGrade(problem.grade);
+        provider.setHold(problem.hold);
+        provider.setDate(problem.date);
+        provider.setTryTimes(problem.tryTimes);
+        provider.setFinish(problem.finish);
+        if (problem.satisfaction != null) {
+          provider.setSatisfaction(problem.satisfaction!);
+        }
+        
+        provider.finishCurrentRecord();
+      }
+      
+      provider.finishAllRecords();
+      ref.read(retryingProblemIdProvider.notifier).state = null;
+    } catch (e) {
+      rethrow;
     }
   }
 
@@ -983,7 +940,7 @@ class CameraViewModel extends ChangeNotifier {
       await _cameraUsecase.setFocusPoint(point);
       notifyListeners();
     } catch (e) {
-      print('포커스 설정 오류: $e');
+      // 에러 무시
     }
   }
   
@@ -994,7 +951,7 @@ class CameraViewModel extends ChangeNotifier {
       await _cameraUsecase.setFocusMode(mode);
       notifyListeners();
     } catch (e) {
-      print('포커스 모드 설정 오류: $e');
+      // 에러 무시
     }
   }
 

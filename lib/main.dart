@@ -49,8 +49,7 @@ void main() async {
           .read(cameraInitializerUsecaseProvider)
           .initializeCameras();
 
-  final initialRoute =
-      FirebaseAuth.instance.currentUser == null ? '/' : '/homepage';
+  final initialRoute = FirebaseAuth.instance.currentUser == null ? '/' : '/';
 
   runApp(
     ProviderScope(child: MyApp(cameras: cameras!, initialRoute: initialRoute)),

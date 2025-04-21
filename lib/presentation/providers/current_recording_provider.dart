@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:weclimb_revive/domain/entity/boulder_problem.dart';
 import 'package:uuid/uuid.dart';
+import 'package:weclimb_revive/presentation/providers/boulder_problem_provider.dart';
+import 'package:weclimb_revive/presentation/providers/user_provider.dart';
 
 class _CurrentRecordingState {
   final int recordCount;
@@ -313,6 +315,20 @@ class _CurrentRecordingNotifier extends Notifier<_CurrentRecordingState> {
         return SimpleRecordType.writtenNothing;
       }
     }
+  }
+
+  void finishAllRecords() {
+    final currentState = state;
+    if (currentState == null || currentState.boulderProblem.isEmpty) {
+      return;
+    }
+    
+    // 파이어베이스에 일괄 업로드
+    final problemProvider = ref.read(boulderProblemProvider.notifier);
+    problemProvider.createBoulderProblems(currentState.boulderProblem);
+    
+    // 업로드 후 상태 초기화
+    init();
   }
 }
 

@@ -27,10 +27,10 @@ class PreferencesPage extends ConsumerWidget {
             Navigator.pushNamed(context, '/profilesettingpage');
           }),
           _buildSectionHeader('정책'),
-          _buildListTile(context, '위를 인스타그램 바로가기', onTap: () {
+          _buildListTile(context, '위클 인스타그램 바로가기', onTap: () {
             launchUrlString('https://www.instagram.com/weclimb_official/');
           }),
-          _buildListTile(context, '별점 5점주고 위를 사랑받기', onTap: () {
+          _buildListTile(context, '별점 5점주고 위클 사랑받기', onTap: () {
             // Do nothing or navigate to placeholder
           }),
           _buildListTile(context, '하고 싶은 말, 원하는 기능, 이상한 오류 전달하기', onTap: () {
