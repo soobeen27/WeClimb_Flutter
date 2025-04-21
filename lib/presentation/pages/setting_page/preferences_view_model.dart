@@ -17,6 +17,9 @@ class PreferencesViewModel extends Notifier<void> {
 
   Future<void> signOut(BuildContext context) async {
     await FirebaseAuth.instance.signOut();
+      
+      _ref.invalidate(userProvider);
+      
     Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
   }
 

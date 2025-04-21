@@ -45,10 +45,10 @@ class LoginViewModel extends StateNotifier<void> {
     }
   }
 
-  Future<void> handleGoogleLogin(BuildContext context) async {
+    Future<UserCredential?> handleGoogleLogin(BuildContext context) async {
     try {
       final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) return;
+      if (googleUser == null) return null;
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
       final credential = GoogleAuthProvider.credential(
@@ -57,18 +57,8 @@ class LoginViewModel extends StateNotifier<void> {
       );
 
       final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
-      final uid = userCredential.user?.uid;
-      if (uid == null) throw Exception('구글 로그인 실패: UID 없음');
-
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-
-      if (context.mounted) {
-        if (userDoc.exists) {
-          Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
-        } else {
-          Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
-        }
-      }
+      debugPrint('Firebase UID (구글): ${userCredential.user?.uid}');
+      return userCredential;
     } catch (error) {
       if (context.mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -77,16 +67,14 @@ class LoginViewModel extends StateNotifier<void> {
           );
         });
       }
+      return null;
     }
   }
 
-  Future<void> handleAppleLogin(BuildContext context) async {
+    Future<UserCredential?> handleAppleLogin(BuildContext context) async {
     try {
       final credential = await SignInWithApple.getAppleIDCredential(
-        scopes: [
-          AppleIDAuthorizationScopes.email,
-          AppleIDAuthorizationScopes.fullName,
-        ],
+        scopes: [AppleIDAuthorizationScopes.email, AppleIDAuthorizationScopes.fullName],
       );
 
       final oauthCredential = OAuthProvider('apple.com').credential(
@@ -95,18 +83,8 @@ class LoginViewModel extends StateNotifier<void> {
       );
 
       final userCredential = await FirebaseAuth.instance.signInWithCredential(oauthCredential);
-      final uid = userCredential.user?.uid;
-      if (uid == null) throw Exception('애플 로그인 실패: UID 없음');
-
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
-
-      if (context.mounted) {
-        if (userDoc.exists) {
-          Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
-        } else {
-          Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
-        }
-      }
+      debugPrint('Firebase UID (애플): ${userCredential.user?.uid}');
+      return userCredential;
     } catch (error) {
       if (context.mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -115,8 +93,82 @@ class LoginViewModel extends StateNotifier<void> {
           );
         });
       }
+      return null;
     }
   }
+
+  // Future<void> handleGoogleLogin(BuildContext context) async {
+  //   try {
+  //     final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
+  //     if (googleUser == null) return;
+
+  //     final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+  //     final credential = GoogleAuthProvider.credential(
+  //       accessToken: googleAuth.accessToken,
+  //       idToken: googleAuth.idToken,
+  //     );
+
+  //     final userCredential = await FirebaseAuth.instance.signInWithCredential(credential);
+  //     final uid = userCredential.user?.uid;
+  //     if (uid == null) throw Exception('구글 로그인 실패: UID 없음');
+
+  //     final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+  //     if (context.mounted) {
+  //       if (userDoc.exists) {
+  //         Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
+  //       } else {
+  //         Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
+  //       }
+  //     }
+  //   } catch (error) {
+  //     if (context.mounted) {
+  //       WidgetsBinding.instance.addPostFrameCallback((_) {
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           SnackBar(content: Text('구글 로그인 실패: $error')),
+  //         );
+  //       });
+  //     }
+  //   }
+  // }
+
+  // Future<void> handleAppleLogin(BuildContext context) async {
+  //   try {
+  //     final credential = await SignInWithApple.getAppleIDCredential(
+  //       scopes: [
+  //         AppleIDAuthorizationScopes.email,
+  //         AppleIDAuthorizationScopes.fullName,
+  //       ],
+  //     );
+
+  //     final oauthCredential = OAuthProvider('apple.com').credential(
+  //       idToken: credential.identityToken,
+  //       accessToken: credential.authorizationCode,
+  //     );
+
+  //     final userCredential = await FirebaseAuth.instance.signInWithCredential(oauthCredential);
+  //     final uid = userCredential.user?.uid;
+  //     if (uid == null) throw Exception('애플 로그인 실패: UID 없음');
+
+  //     final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+
+  //     if (context.mounted) {
+  //       if (userDoc.exists) {
+  //         Navigator.pushNamedAndRemoveUntil(context, '/homepage', (route) => false);
+  //       } else {
+  //         Navigator.pushNamedAndRemoveUntil(context, '/userinfoinput', (route) => false);
+  //       }
+  //     }
+  //   } catch (error) {
+  //     if (context.mounted) {
+  //       WidgetsBinding.instance.addPostFrameCallback((_) {
+  //         ScaffoldMessenger.of(context).showSnackBar(
+  //           SnackBar(content: Text('애플 로그인 실패: $error')),
+  //         );
+  //       });
+  //     }
+  //   }
+  // }
 
   void handlePrivacyPolicy(BuildContext context) {
     Navigator.push(
