@@ -56,7 +56,7 @@ class SignupCompletePage extends StatelessWidget {
                   );
                   },
                   child: const Text(
-                    '위를 시작하기',
+                    '위클 시작하기',
                     style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
                 ),

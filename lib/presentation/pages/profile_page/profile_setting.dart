@@ -57,7 +57,10 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
         ),
         centerTitle: true,
       ),
-      body: SafeArea(
+          body: GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Column(
@@ -95,43 +98,47 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
                 label: '신장',
                 controller: state.heightController,
                 hint: '신장을 입력해주세요',
-                suffix: 'cm',
-              ),
-              _buildLabeledField(
-                label: '암리치',
-                controller: state.reachController,
-                hint: '리치를 모르면 0을 적어주세요',
-                suffix: 'cm',
-              ),
-              const SizedBox(height: 12),
-              _sectionTitle('활동'),
-              ListTile(
-                title: const Text('홈짐', style: TextStyle(fontWeight: FontWeight.w500)),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      (user?.homeGym ?? '').trim().isNotEmpty ? user!.homeGym!.trim() : '선택되지 않음',
-                        style: const TextStyle(color: Colors.black54, fontSize: 14)),
-                    const Icon(Icons.chevron_right, color: Colors.grey),
-                  ],
-                ),
-                onTap: () async {
-                  final selectedGymName = await Navigator.push<String>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const GymSearchPage(searchType: GymSearchType.homeGym),
-                    ),
-                  );
-                  if (selectedGymName != null) {
-                    ref.read(profileSettingViewModelProvider.notifier).updateHomeGym(selectedGymName);
-                  }
-                },
-              ),
-            ],
+            suffix: 'cm',
           ),
-        ),
+          _buildLabeledField(
+            label: '암리치',
+            controller: state.reachController,
+            hint: '리치를 모르면 0을 적어주세요',
+            suffix: 'cm',
+          ),
+          const SizedBox(height: 12),
+          _sectionTitle('활동'),
+          ListTile(
+            title: const Text('홈짐', style: TextStyle(fontWeight: FontWeight.w500)),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  (user?.homeGym ?? '').trim().isNotEmpty
+                      ? user!.homeGym!.trim()
+                      : '선택되지 않음',
+                  style: const TextStyle(color: Colors.black54, fontSize: 14),
+                ),
+                const Icon(Icons.chevron_right, color: Colors.grey),
+              ],
+            ),
+            onTap: () async {
+              final selectedGymName = await Navigator.push<String>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GymSearchPage(searchType: GymSearchType.homeGym),
+                ),
+              );
+              if (selectedGymName != null) {
+                ref.read(profileSettingViewModelProvider.notifier).updateHomeGym(selectedGymName);
+              }
+            },
+          ),
+        ],
       ),
+    ),
+  ),
+),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: SizedBox(
@@ -210,7 +217,7 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: Text(
-                    '${controller.text.length} / 12',
+                    '${_effectiveTextLength(controller)} / 12',
                     style: const TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ),
@@ -219,6 +226,14 @@ class _ProfileSettingPageState extends ConsumerState<ProfileSettingPage> {
         ],
       ),
     );
+  }
+
+  int _effectiveTextLength(TextEditingController controller) {
+    final composing = controller.value.composing;
+    final composingText = composing.isValid
+        ? composing.textInside(controller.text)
+        : '';
+    return controller.text.length + composingText.length;
   }
 
   Widget _sectionTitle(String title) {
