@@ -1,3 +1,5 @@
+import 'dart:ffi';
+
 import 'package:weclimb_revive/core/dicontainer/dicontainer.dart';
 import 'package:weclimb_revive/domain/entity/user.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +32,33 @@ class _UserNotifier extends AsyncNotifier<User> {
     await ref
         .read(userInfoUpdateUsecaseProvider)
         .execute(updatedFavoriteGyms, 'favoriteGyms');
+    state = AsyncData(updatedUser);
+  }
+
+  Future<void>updateUserName(String userName) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedUser = currentUser.copyWith(userName: userName);
+    await ref.read(userInfoUpdateUsecaseProvider).execute(userName, 'userName');
+    state = AsyncData(updatedUser);
+  }
+
+  Future<void>updateHeightName(int? height) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedUser = currentUser.copyWith(height: height);
+    await ref.read(userInfoUpdateUsecaseProvider).execute(height, 'height');
+    state = AsyncData(updatedUser);
+  }
+
+  Future<void>updateArmReachName(int? armReach) async {
+    final currentUser = state.value;
+    if (currentUser == null) return;
+
+    final updatedUser = currentUser.copyWith(armReach: armReach);
+    await ref.read(userInfoUpdateUsecaseProvider).execute(armReach, 'armReach');
     state = AsyncData(updatedUser);
   }
 

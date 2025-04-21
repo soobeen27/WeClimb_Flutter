@@ -31,7 +31,7 @@ class User {
 
   User copyWith({
     bool? marketingAggrement,
-    String? name,
+    String? userName,
     String? uid,
     String? profileImageUrl,
     int? height,
@@ -45,7 +45,7 @@ class User {
   }) {
     return User(
       marketingAggrement: marketingAggrement ?? this.marketingAggrement,
-      userName: name ?? this.userName,
+      userName: userName ?? this.userName,
       uid: uid ?? this.uid,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       height: height ?? this.height,

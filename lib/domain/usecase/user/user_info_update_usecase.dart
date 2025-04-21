@@ -12,6 +12,7 @@ class UserInfoUpdateUsecaseImpl implements UserInfoUpdateUsecase {
 
   @override
   Future<void> execute<T>(T data, String field) {
+    print('[Firestore] Updating $field to "$data"');
     return _repository.updateUser(data, field);
   }
 }
