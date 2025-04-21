@@ -74,7 +74,9 @@ class MyApp extends StatelessWidget {
         splashColor: Colors.transparent,
         scaffoldBackgroundColor: AppColors.systemBackground,
         appBarTheme: AppBarTheme(
+          scrolledUnderElevation: 0,
           backgroundColor: AppColors.systemBackground,
+          elevation: 0,
           foregroundColor: Colors.black,
         ),
       ),

@@ -9,6 +9,7 @@ import 'package:weclimb_revive/domain/entity/climbing_gym.dart';
 import 'package:weclimb_revive/presentation/pages/simple_record_page/record_page/widgets/record_retry_modal.dart';
 import 'package:weclimb_revive/presentation/pages/simple_record_page/record_result_page/simple_record_result_page.dart';
 import 'package:weclimb_revive/presentation/widgets/custom_snack_message_widget.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_dialog.dart';
 
 class RecordDetail extends ConsumerStatefulWidget {
   const RecordDetail({super.key, required this.gym});
@@ -36,6 +37,80 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: RecordRetryModal(retryModalType: type),
+            ),
+      );
+    }
+
+    void showWrittenNothingMessage() {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(customSnackMessageWidget(context, '모든 항목을 입력해주세요!'));
+    }
+
+    void showNewProblemMessage() {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(customSnackMessageWidget(context, '새로운 기록을 시작합니다!'));
+    }
+
+    void pushResultPage() {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder:
+              (context) => SimpleRecordResultPage(
+                gym: widget.gym,
+                boulderProblems:
+                    ref.read(currentRecordingProvider).boulderProblem,
+              ),
+        ),
+      );
+    }
+
+    void showDoneDialog() {
+      showDialog(
+        context: context,
+        builder:
+            (context) => customDialog(
+              '운동을 종료할까요?.',
+              '지금까지의 기록을 저장하고 종료합니다.',
+              '종료하기',
+              '계속하기',
+              (bool value) {
+                if (value) {
+                  try {
+                    ref
+                        .read(currentRecordingProvider.notifier)
+                        .finishCurrentRecord();
+                  } catch (e) {}
+                  pushResultPage();
+                }
+              },
+              context,
+            ),
+      );
+    }
+
+    void showWrittenButCurrentDialog() {
+      showDialog(
+        context: context,
+        builder:
+            (context) => customDialog(
+              '아직 완성하지 않은 기록이 있어요!',
+              '그래도 종료할까요?',
+              '종료하기',
+              '계속하기',
+              (bool value) {
+                if (value) {
+                  try {
+                    ref
+                        .read(currentRecordingProvider.notifier)
+                        .finishCurrentRecord();
+                  } catch (e) {}
+                  pushResultPage();
+                }
+              },
+              context,
             ),
       );
     }
@@ -95,6 +170,21 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                     firstDate: DateTime(2020),
                     lastDate: DateTime(2030),
                     helpText: '등반 날짜를 선택해주세요',
+                    cancelText: '취소',
+                    confirmText: '확인',
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: ColorScheme.light(
+                            primary: const Color(0xFF8726E3),
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: child!,
+                      );
+                    },
                   );
                   if (selectedDate != null) {
                     ref
@@ -136,10 +226,14 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
               children: [
                 GestureDetector(
                   onTap: () {
-                    ref.read(currentRecordingProvider.notifier).newRecord();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      customSnackMessageWidget(context, '새로운 기록을 시작합니다!'),
-                    );
+                    try {
+                      ref
+                          .read(currentRecordingProvider.notifier)
+                          .finishCurrentRecord();
+                      showNewProblemMessage();
+                    } catch (e) {
+                      showWrittenNothingMessage();
+                    }
                   },
                   child: Container(
                     width: 155,
@@ -163,20 +257,22 @@ class _RecordDetailState extends ConsumerState<RecordDetail> {
                 Spacer(),
                 GestureDetector(
                   onTap: () {
-                    ref.read(currentRecordingProvider.notifier).newRecord();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder:
-                            (context) => SimpleRecordResultPage(
-                              gym: widget.gym,
-                              boulderProblems:
-                                  ref
-                                      .read(currentRecordingProvider)
-                                      .boulderProblem,
-                            ),
-                      ),
-                    );
+                    switch (ref
+                        .read(currentRecordingProvider.notifier)
+                        .recordState()) {
+                      case SimpleRecordType.done:
+                        showDoneDialog();
+                        break;
+                      case SimpleRecordType.writtenNothing:
+                        showWrittenNothingMessage();
+                        break;
+                      case SimpleRecordType.writtenButCurrent:
+                        showWrittenButCurrentDialog();
+                        break;
+                      default:
+                        showWrittenNothingMessage();
+                        break;
+                    }
                   },
                   child: Container(
                     width: 155,

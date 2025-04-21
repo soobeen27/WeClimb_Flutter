@@ -27,6 +27,7 @@ import 'package:weclimb_revive/data/data_source/user/user_update_datasource_impl
 import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_read_datasource.dart';
 import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_create_datasource.dart';
 import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_update_datasource.dart';
+import 'package:weclimb_revive/data/data_source/boulder_problem/boulder_problem_delete_datasource.dart';
 
 // Repositories
 import 'package:weclimb_revive/data/repository_impl/gym/gym_repositoryImpl.dart';
@@ -43,6 +44,7 @@ import 'package:weclimb_revive/data/repository_impl/user/user_update_repository_
 import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_read_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_create_repository_impl.dart';
 import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_update_repository_impl.dart';
+import 'package:weclimb_revive/data/repository_impl/boulder_problem/boulder_problem_delete_repository_impl.dart';
 
 // Domain - Repositories
 import 'package:weclimb_revive/domain/repository/gym/gym_repository.dart';
@@ -59,6 +61,7 @@ import 'package:weclimb_revive/domain/repository/user/user_update_repository.dar
 import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_read_repository.dart';
 import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_create_repository.dart';
 import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_update_repository.dart';
+import 'package:weclimb_revive/domain/repository/boulder_problem/boulder_problem_delete_repository.dart';
 
 // Domain - Usecases
 import 'package:weclimb_revive/domain/usecase/gym/gym_usecase.dart';
@@ -81,6 +84,7 @@ import 'package:weclimb_revive/domain/usecase/boulder_problem/create_boulder_pro
 import 'package:weclimb_revive/domain/usecase/boulder_problem/create_boulder_problems_usecase_impl.dart';
 import 'package:weclimb_revive/domain/usecase/boulder_problem/update_boulder_problem_usecase.dart';
 import 'package:weclimb_revive/domain/usecase/boulder_problem/update_boulder_problem_usecase_impl.dart';
+import 'package:weclimb_revive/domain/usecase/boulder_problem/delete_boulder_problem_usecase.dart';
 
 // FFmpeg Integration
 import 'package:weclimb_revive/ffmpeg_integration/video_processor.dart';
@@ -133,6 +137,10 @@ final _boulderProblemCreateDataSourceProvider =
 final _boulderProblemUpdateDataSourceProvider =
     Provider<BoulderProblemUpdateDataSource>((ref) {
       return BoulderProblemUpdateDataSourceImpl(FirebaseFirestore.instance);
+    });
+final _boulderProblemDeleteDataSourceProvider =
+    Provider<BoulderProblemDeleteDataSource>((ref) {
+      return BoulderProblemDeleteDataSourceImpl();
     });
 
 // Platform-based VideoProcessor Provider
@@ -209,6 +217,12 @@ final _boulderProblemUpdateRepositoryProvider =
         ref.read(_boulderProblemUpdateDataSourceProvider),
       );
     });
+final _boulderProblemDeleteRepositoryProvider =
+    Provider<BoulderProblemDeleteRepository>((ref) {
+      return BoulderProblemDeleteRepositoryImpl(
+        ref.read(_boulderProblemDeleteDataSourceProvider),
+      );
+    });
 
 // Usecase Providers
 final gymUsecaseProvider = Provider<GymUsecase>((ref) {
@@ -282,4 +296,10 @@ final updateBoulderProblemUsecaseProvider =
       return UpdateBoulderProblemUsecaseImpl(
         ref.read(_boulderProblemUpdateRepositoryProvider),
       );
-});
+    });
+final deleteBoulderProblemUsecaseProvider =
+    Provider<DeleteBoulderProblemUsecase>((ref) {
+      return DeleteBoulderProblemUsecaseImpl(
+        ref.read(_boulderProblemDeleteRepositoryProvider),
+      );
+    });

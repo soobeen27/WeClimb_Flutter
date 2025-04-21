@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:weclimb_revive/presentation/providers/user_provider.dart';
+import 'package:weclimb_revive/presentation/widgets/custom_snack_message_widget.dart';
 
 class GymFavouriteButton extends ConsumerStatefulWidget {
   final String gymName;
@@ -43,6 +44,16 @@ class _GymFavouriteButtonState extends ConsumerState<GymFavouriteButton> {
                       .read(userProvider.notifier)
                       .removeFavoriteGym(widget.gymName);
                 } else {
+                  final user = ref.watch(userProvider);
+                  if ((user.value?.favoriteGyms?.length ?? 0) >= 10) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      customSnackMessageWidget(
+                        context,
+                        '즐겨찾기는 최대 10개까지 등록할 수 있어요',
+                      ),
+                    );
+                    return;
+                  }
                   ref
                       .read(userProvider.notifier)
                       .addFavoriteGym(widget.gymName);

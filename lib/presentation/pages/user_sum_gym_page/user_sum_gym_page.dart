@@ -54,8 +54,14 @@ class _UserSumGymPageState extends State<UserSumGymPage> {
             gymName: widget.recordProblem.gymName,
             gym: widget.recordProblem.gym,
             visit: problems.length,
-            tryTimes: problems.length,
-            done: problems.length,
+            tryTimes: problems.fold<int>(
+              0,
+              (sum, problem) => sum + problem.tryTimes,
+            ),
+            done: problems.fold<int>(
+              0,
+              (sum, problem) => sum + (problem.finish ? 1 : 0),
+            ),
             date: problems.first.date,
             gradeItems: createGradeItems(problems),
             boulderProblems: problems,
@@ -73,7 +79,7 @@ class _UserSumGymPageState extends State<UserSumGymPage> {
           UserSumGymProfile(
             gymProfileUrl: widget.recordProblem.gym.profileImageUrl ?? '',
             gymName: widget.recordProblem.gymName,
-            visitCount: widget.recordProblem.visit ?? 0,
+            visitCount: _dailyProblems.length,
             finishCount: widget.recordProblem.done ?? 0,
             gradeItems: widget.recordProblem.gradeItems,
           ),

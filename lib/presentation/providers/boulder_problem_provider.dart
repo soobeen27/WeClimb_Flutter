@@ -47,7 +47,14 @@ class _BoulderProblemNotifier extends AsyncNotifier<List<BoulderProblem>> {
 
     for (var problem in problems) {
       if (currentProblems.any((p) => p.uid == problem.uid)) {
-        updateProblems.add(problem);
+        final existingProblem = currentProblems.firstWhere(
+          (p) => p.uid == problem.uid,
+        );
+        final updatedProblem = problem.copyWith(
+          tryTimes: problem.tryTimes + existingProblem.tryTimes,
+        );
+        updateProblems.add(updatedProblem);
+        continue;
       } else {
         newProblems.add(problem);
       }
@@ -75,6 +82,14 @@ class _BoulderProblemNotifier extends AsyncNotifier<List<BoulderProblem>> {
     }
 
     updatedProblems.addAll(newProblems);
+    updatedProblems.sort((a, b) => b.date.compareTo(a.date));
+    state = AsyncData<List<BoulderProblem>>(updatedProblems);
+  }
+
+  Future<void> deleteBoulderProblem(String uid) async {
+    await ref.watch(deleteBoulderProblemUsecaseProvider).execute(uid);
+    final currentProblems = state.value ?? [];
+    final updatedProblems = currentProblems.where((p) => p.uid != uid).toList();
     updatedProblems.sort((a, b) => b.date.compareTo(a.date));
     state = AsyncData<List<BoulderProblem>>(updatedProblems);
   }

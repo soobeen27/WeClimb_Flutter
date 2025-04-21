@@ -42,7 +42,7 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
   @override
   Future<UserState> build() async {
     final userData = await ref.read(userProvider.future);
-    
+
     final initialState = UserState(
       sumProblems: [],
       recordProblems: [],
@@ -52,7 +52,7 @@ class UserViewModel extends AutoDisposeAsyncNotifier<UserState> {
 
     state = AsyncData(initialState);
 
-    final problems = await ref.read(boulderProblemProvider.future);
+    final problems = await ref.watch(boulderProblemProvider.future);
     final now = DateTime.now();
     final dateProblems =
         problems
